@@ -1,0 +1,18 @@
+{
+  "id": "CON-006",
+  "kind": "contract",
+  "status": "active",
+  "scope": [
+    "runtime",
+    "verification",
+    "packaging"
+  ],
+  "depends_on": [
+    "CON-003"
+  ],
+  "data": {
+    "contract_file": "governance/contracts/execution-budget.json",
+    "generated": "generated/execution-budget",
+    "purpose": "XDG checks its own declared execution and context budgets through its typed contract engine."
+  }
+}

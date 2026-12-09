@@ -1,7 +1,8 @@
 # Independent XDG and future Hub integration
 
-The optional `devgov verify` CLI is a local host adapter for executing a project's
-declared mechanical checks. Its receipts are untrusted local observations; it
+The optional `devgov verify` CLI executes a project's declared mechanical checks.
+The independently replaceable `devgov.host` adapter adds single-machine durable
+claims, dispatch and completion when no Hub host is available. Its receipts are untrusted local observations; it
 does not move scheduler, identity, agent dispatch or permit ownership into the
 XDG core. Consumers can use the pure evaluators without running this adapter.
 
@@ -23,8 +24,8 @@ refactor, modifying Hub, or fetching its source at build/runtime.
 
 No circular source/runtime dependency. A standalone CLI/CI consumer can evaluate
 without Hub; a host integrates through a versioned library or JSON protocol.
-Use external host adapters for side effects, not a competing scheduler,
-credential service or orchestration database.
+Keep side effects behind host adapters. A Hub consumer uses its existing queue
+and identities; it does not need the optional local SQLite host or its key store.
 
 ## First import
 
@@ -36,7 +37,7 @@ assertions are retained; added public tests ensure evidence assessment cannot
 grant authority. A synthetic CI display adapter and operational work-claim,
 role roster, scheduler and runner code were deliberately not imported.
 Upstream source file/blob mapping, license and notice are in PROVENANCE.json
-and licenses/hub. New API/package version is provisional; no public release.
+and licenses/hub. The copied Node API is versioned separately; no package registry publication is implied.
 
 Keep the temporary duplicate source in separate repositories during independent
 development, but do not maintain permanent bidirectional synchronization.
@@ -47,7 +48,7 @@ diverged, explicitly decide which change is normative; do not overwrite newer
 behavior automatically. Hub deployment and dependency changes require their
 own verification. XDG progress must not wait for that migration.
 
-The existing Python CLI remains the registry/reconciliation reference while
+The Python CLI supplies registry, contracts, policy, qualification and reconciliation while
 Node handles imported predicates. This is a transitional split by capability,
 not two competing implementations of each rule. Consolidation is a later
 decision supported by portability/performance and parity tests.

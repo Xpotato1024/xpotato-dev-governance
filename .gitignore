@@ -5,3 +5,7 @@ __pycache__/
 
 node_modules/
 *.tgz
+.xdg/
+build/
+dist/
+*.egg-info/

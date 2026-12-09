@@ -1,4 +1,4 @@
-# Verification architecture (draft)
+# Verification architecture
 
 Define review acceptance criteria and test strategy before writing tests.
 Mechanical obligations must be executed, semantic obligations independently

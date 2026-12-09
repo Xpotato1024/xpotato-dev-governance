@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "draft",
+  "status": "active",
   "components": {
     "runtime": [
       "devgov/*"
@@ -20,6 +20,14 @@
     ],
     "node_core": [
       "packages/xdg-core/*"
+    ],
+    "packaging": [
+      "pyproject.toml",
+      "setup.py",
+      "MANIFEST.in",
+      "scripts/*",
+      "examples/*",
+      "generated/*"
     ]
   },
   "protected_paths": [
@@ -28,7 +36,11 @@
     "tests/*",
     ".github/*",
     "AGENTS.md",
-    "packages/xdg-core/*"
+    "packages/xdg-core/*",
+    "pyproject.toml",
+    "setup.py",
+    "MANIFEST.in",
+    "scripts/*"
   ],
   "budgets": {
     "max_same_fingerprint_attempts": 2,
@@ -100,26 +112,88 @@
         "POL-008",
         "CON-005"
       ]
+    },
+    "CHK-005": {
+      "layer": "static",
+      "argv": [
+        "{python}",
+        "scripts/check_contracts.py"
+      ],
+      "timeout_s": 10,
+      "covers": [
+        "CON-006"
+      ]
+    },
+    "CHK-006": {
+      "layer": "acceptance",
+      "argv": [
+        "{python}",
+        "scripts/acceptance.py",
+        "--output",
+        ".evidence/product-acceptance.json"
+      ],
+      "timeout_s": 90,
+      "covers": [
+        "CON-001",
+        "CON-004",
+        "CON-005",
+        "CON-006",
+        "POL-005",
+        "POL-007",
+        "POL-008"
+      ]
+    },
+    "CHK-007": {
+      "layer": "nonfunctional",
+      "argv": [
+        "{python}",
+        "scripts/benchmark_product.py",
+        "--output",
+        ".evidence/product-benchmark.json"
+      ],
+      "timeout_s": 10,
+      "covers": [
+        "CON-001",
+        "CON-004",
+        "CON-006",
+        "POL-007"
+      ]
     }
   },
   "stages": {
     "local": {
-      "budget_s": 105,
+      "budget_s": 110,
       "checks": [
         "CHK-001",
+        "CHK-005",
         "CHK-002",
-        "CHK-003",
-        "CHK-004"
+        "CHK-003"
       ]
     },
     "pr": {
-      "budget_s": 105,
+      "budget_s": 210,
       "checks": [
         "CHK-001",
+        "CHK-005",
         "CHK-002",
         "CHK-003",
-        "CHK-004"
+        "CHK-004",
+        "CHK-006",
+        "CHK-007"
+      ]
+    },
+    "release": {
+      "budget_s": 210,
+      "checks": [
+        "CHK-001",
+        "CHK-005",
+        "CHK-002",
+        "CHK-003",
+        "CHK-004",
+        "CHK-006",
+        "CHK-007"
       ]
     }
-  }
+  },
+  "id": "xpotato-dev-governance"
 }

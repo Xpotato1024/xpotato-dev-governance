@@ -1,4 +1,4 @@
-# Velocity and bounded incompleteness (draft)
+# Velocity and bounded incompleteness
 
 Quality, continuity, governance and velocity are coequal design objectives.
 Hard constraints are not tradeable by an agent. Within feasible choices,

@@ -60,6 +60,9 @@ class Registry:
         self.framework = read_json(self.root / "governance/framework.json")
         self.project = read_json(self.root / "governance/project.json")
         self.continuity = read_json(self.root / "governance/continuity.json")
+        target_path = self.root / "governance/development-target.json"
+        self.development_target = read_json(target_path) if target_path.exists() else None
+        self.contracts = {path.stem: read_json(path) for path in sorted((self.root / "governance/contracts").glob("*.json"))}
         rows = []
         for path in sorted((self.root / "governance/records").glob("*.json")):
             row = read_json(path)
@@ -68,7 +71,8 @@ class Registry:
         unique_ids(rows)
         self.records = {r["id"]: r for r in rows}
         self.validate()
-        self.snapshot = hashlib.sha256(canonical([self.framework, self.project, self.records, self.continuity])).hexdigest()
+        self.snapshot = hashlib.sha256(canonical([self.framework, self.project, self.records, self.continuity,
+                                                  self.development_target, self.contracts])).hexdigest()
 
     def validate(self):
         f, p, records = self.framework, self.project, self.records
@@ -78,6 +82,19 @@ class Registry:
         roles = unique_ids(f["roles"])
         from .continuity import validate_manifest
         validate_manifest(self.continuity, records, roles)
+        if self.development_target is not None:
+            target = self.development_target
+            require(type(target.get("schema_version")) is int and target["schema_version"] == 1,
+                    "unsupported development target schema")
+            unique_ids(target["requirements"])
+            obligation_ids = {row["id"] for row in self.continuity["obligations"]}
+            require(target["requirements"] and all(row["obligation"] in obligation_ids and row["acceptance"] and row["verification"]
+                    for row in target["requirements"]), "incomplete development acceptance inventory")
+        if self.contracts:
+            from .contracts import validate_contract
+            for key, contract in self.contracts.items():
+                require(key == contract["id"], "contract filename mismatch")
+                validate_contract(contract)
         profiles = f["model_profiles"]
         classes = unique_ids(profiles["classes"])
         require(classes == {"D0","T0","T1","T2","T3"}, "invalid workload classes")
@@ -270,11 +287,30 @@ def main(argv=None):
     rc.add_argument("--state")
     rc.add_argument("--check",action="store_true",
                     help="exit 1 unless structurally ready; does not grant completion")
+    from .cli import register as register_extensions
+    extended=register_extensions(sub)
     a=p.parse_args(argv)
     try:
+        if a.cmd=="init":
+            from .project import initialize_project
+            out=initialize_project(a.root,a.project_id,a.goal,a.criterion,json.loads(a.check_argv))
+            sys.stdout.buffer.write(canonical(out)+b"\n")
+            return 0
+        if a.cmd=="mcp":
+            from .mcp import main as mcp_main
+            options=["--root",a.root]
+            if a.allow_execution:
+                options.append("--allow-execution")
+            for name in ("database","trust_dir","policy"):
+                if getattr(a,name):
+                    options.extend(["--"+name.replace("_","-"),getattr(a,name)])
+            return mcp_main(options)
         reg=Registry(a.root)
         exit_code=0
-        if a.cmd=="validate":
+        if a.cmd in extended:
+            from .cli import dispatch
+            out,exit_code=dispatch(reg,a)
+        elif a.cmd=="validate":
             out={"status":"pass","snapshot":reg.snapshot,"records":len(reg.records)}
         elif a.cmd=="context":
             out=reg.context(a.path,a.id,a.max_bytes)

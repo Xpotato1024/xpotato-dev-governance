@@ -1,0 +1,17 @@
+{
+  "id": "ADR-003",
+  "kind": "decision",
+  "status": "active",
+  "scope": [
+    "*"
+  ],
+  "depends_on": [
+    "POL-007",
+    "POL-008"
+  ],
+  "data": {
+    "decision": "Develop XDG using its own contracts, durable targets, scoped context, verification receipts and independent acceptance. User authorized implementation and merges; use hotfixes for discovered regressions.",
+    "scope": "governance/development-target.json",
+    "host": "Ship an optional standalone local host adapter so XDG does not wait for Hub; keep the pure evaluation core separately consumable."
+  }
+}

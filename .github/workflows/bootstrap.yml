@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Install XDG and declared Python dependencies
+        run: python -m pip install .
       - name: Execute the declared PR verification plan
         run: python -m devgov verify --stage pr --output "$RUNNER_TEMP/xdg-verification"
       - name: Preserve check receipts and logs

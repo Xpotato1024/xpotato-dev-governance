@@ -1,0 +1,230 @@
+# Durable local host adapter
+
+`devgov.host.LocalHost` supplies an optional single-machine host for XDG. It
+persists observations, work, leases, receipts, incident fingerprints and events
+in SQLite (WAL, full synchronization, schema version 1). Hub remains optional;
+the pure registry, evidence and reconciliation evaluators do not import the
+host. A Hub consumer may keep its own queue and call the same evaluators.
+
+## Trust and initialization
+
+Construct the host with a `Registry`, a host-owned database path, an external
+`EvidenceAuthority.verify_receipt` callback, a host-selected
+action and deferral callbacks from the selected `PolicyEngine`, and the matching
+project ID:
+
+```python
+with LocalHost(registry, database_path,
+               verify_receipt=authority.verify_receipt,
+               authorize_action=engine.evaluate_host_action,
+               authorize_deferral=engine.evaluate,
+               project_id="my-project") as host:
+    host.initialize("product", candidate_revision, ["implementation-actor"])
+    report = host.sync("product")
+```
+
+No receipt verifier means no acceptance. No action authorizer means no dispatch.
+No deferral authorizer means no deferral. `evaluate_host_action` forwards bound
+approvals in the dispatch request; `evaluate` receives the complete deferred-debt
+ledger derived by the host. The candidate must not select its policy, verifier
+or signing keys. Store keys outside the checkout;
+protect the database and execution profiles with the host's OS permissions.
+If persisted evidence exists but the required verifier or deferral authorizer
+is missing on reopen, scanning fails with a configuration error and preserves
+the evidence. Missing configuration does not turn valid receipts into invalid
+proofs. Supply the same trusted configuration when resuming the controller.
+
+`current_source()` fingerprints the actual Git worktree, including dirty tracked
+files and nonignored untracked files. Every accepted receipt also binds this
+`source_sha256`; preserving the same HEAD while editing source cannot preserve
+completion. A scan pins one source digest and verifies it again before returning.
+An implementation command may edit source, but its exit only creates review
+work and invalidates previous evidence. Reviewers sign the current post-change
+digest. A different source observer may be supplied by another trusted host;
+the reference default uses the verification module's explicit source boundary.
+
+Initialization is idempotent only for the same target, candidate, policy and
+implementers. `rebase(target, new_revision)` explicitly invalidates acceptance
+and in-flight claims after a revision or policy change. It preserves events,
+old jobs and discovered findings; findings reopen under the new binding.
+This supports developing XDG under XDG without silently reusing evidence from
+the previous candidate.
+
+## Queue, independent review and termination
+
+`sync` authenticates stored receipts again, applies expiry/revocation, reconciles
+the target and stores the entire currently actionable frontier. The public
+reconciliation proposal limit remains unchanged; registration of the full
+frontier prevents blocked early items from starving unrelated work.
+
+Work identity binds target, revision, policy, kind, subject, generation and
+phase. `claim` runs in an immediate SQLite transaction, checks the caller's
+scoped authorization, increments a fencing token and assigns an expiring lease.
+The same request ID returns the same live claim. A durable request ledger rejects
+reuse after completion, expiry or supersession instead of dispatching a different
+job. `heartbeat` and `finish` reject
+expired, superseded or older fencing tokens and recheck authorization. Concurrent
+connections cannot claim the same row.
+Actor capacity is also checked inside that transaction; `max_concurrency`
+defaults to one and is included in the authorized request.
+
+An implementation or finding-resolution command exiting successfully creates
+an independent `review` job. It never marks the capability accepted. Review or
+audit exit without authenticated evidence remains `awaiting_evidence` with a
+persisted review deadline. Missing evidence at that deadline queues an
+investigation. Blocked work retains a future reconsideration time. Queued work
+whose prerequisite evidence expires is suspended until its dependencies recover;
+running claims are fenced if their dependencies cease to be accepted.
+Accepted observations come through `ingest`, with a signed target/revision/policy
+binding, appropriate trusted role and a signer outside the implementer set.
+The signed payload is authoritative over cached database observation fields.
+
+Completion needs all required capabilities, complete audits and explicit finding
+dispositions, followed by a signed `completion` receipt from a release authority.
+Its `observation_digest` must equal the current complete observation state.
+Changing observations, discovering new work, expiring/revoking evidence or
+rebasing the target prevents the old completion from remaining valid.
+`completed`, `active`, `waiting`, `blocked` and `paused_budget` are distinct.
+An agent session exit or exhausted run budget never means completion.
+
+## Bounded deferral and durable debt
+
+Only optional obligations and findings registered as `nonblocking` can be
+deferred. Required obligations, blocking findings and findings of unknown
+severity remain work. A review cannot lower a finding's severity or change its
+registered identity or scope to bypass that boundary.
+
+A deferred review observation must contain an embedded signed governance
+`waiver`, its matching `waiver_ref`, independent `evidence_ref`, and a future
+`next_review_at`. The waiver binds the current project, target, revision, policy
+snapshot and actual source digest. It also names `subject_kind` and `subject_id`,
+so approval for one item cannot be reused for another. For example, the signed
+waiver payload for a finding includes:
+
+```json
+{
+  "project_id": "my-project",
+  "target_id": "product",
+  "revision": "candidate-revision",
+  "snapshot": "current-policy-snapshot",
+  "source_sha256": "current-64-character-source-digest",
+  "kind": "waiver",
+  "id": "W-cleanup",
+  "subject_kind": "finding",
+  "subject_id": "F-cleanup",
+  "scope": ["src/example.py"],
+  "record_ids": ["CON-001"],
+  "profile": "standard",
+  "target_stage": "local",
+  "category": "technical_debt",
+  "risk": 1,
+  "reason": "Bounded optional cleanup",
+  "owner": "implementation-actor",
+  "expires_at": "2026-12-11T00:00:00+00:00",
+  "exit_condition": "Cleanup independently reviewed",
+  "evidence_ref": "sha256:assessment-artifact"
+}
+```
+
+The actual payload must use current bindings and a future expiry. The signer
+must have an independent governance role and a trusted `waive` grant covering
+that target, profile, stage, paths and records. A role alone does not grant
+permission. The waiver's scope must match the registered obligation or finding:
+obligations use their declared `record_ids`; findings may supply `paths` and
+`record_ids` to `add_finding`, which preserves them as scope. Without explicit
+path or record scope, those finding lists are empty; the signed subject identity
+still binds the specific finding. No governance waiver can replace mandatory
+checks or authorize a nonwaivable condition.
+
+The host derives all current deferred obligations and findings for the target
+from persisted authenticated receipt rows. It supplies every other active
+waiver to the policy engine when accepting a new one, including debt authorized
+under other profiles or stages. Caller-supplied debt lists are ignored. Count
+and total-risk ceilings apply to the whole target ledger, and a refused receipt
+rolls back without replacing existing evidence. Reports expose the derived
+`active_debt` count, risk and items; authorization events retain the signed
+deferral for audit after its active receipt is replaced or invalidated.
+
+Every scan and live-claim check revalidates governance signatures, grants,
+categories, budgets and expiry. The next wakeup includes the earliest review,
+evidence, waiver or policy-grant deadline. Expiry, revocation, source changes or
+policy denial reopen the item and revoke an earlier completion. An authorized
+deferral can permit completion within the declared product boundary; it never
+counts as implementation or a passing test.
+
+## Actual execution
+
+`run_once(target, profiles)` executes at most one ready job. `run(...,
+max_steps=10, max_seconds=60)` bounds a local control-loop invocation. Restarting
+the process reopens the same database and continues from durable state.
+Profiles are host-selected mappings keyed by phase: `implement`, `review`,
+`audit`, `finding`, `investigate` and `completion`. For example:
+
+```json
+{
+  "implement": {
+    "actor": "implementation-actor",
+    "argv": ["my-agent", "--task", "{task_file}"],
+    "timeout_s": 120,
+    "idempotent": false,
+    "risk_profile": "standard",
+    "stage": "local",
+    "paths": ["src/example.py"],
+    "record_ids": ["CON-001"]
+  }
+}
+```
+
+Each command receives an actual JSON task file containing the claim/fence,
+observation state, applicable obligation/audit/finding and authorized scope.
+Only exact `{task_file}` and `{python}` arguments are substituted; no shell
+expansion occurs. Commands run in the project root. Actual stdout/stderr and
+the task envelope remain beside the host database. Per-command timeout and
+output bounds use the existing local verification executor.
+
+A phase marked `execution_kind: model` or containing a `model_request` must use
+the host's `profile_resolver(work, state, now)` callback. The qualified execution
+adapter checks signed evaluation evidence and current availability and returns
+the selected executable profile with its `model_binding`. The host records that
+binding in authorization, task and run result, and pins the claim to the exact
+work item used in selection. If no qualified model is available, the existing
+job enters `blocked_profile` with a retry time; it is not silently dropped or
+converted into a larger model. Deterministic command phases bypass inference.
+
+A reviewer adapter can return a JSON object `{"receipt": SIGNED_ENVELOPE}` on
+stdout. Plain text logs or a `done` message have no acceptance effect. Adapter
+signing belongs to its trusted principal; do not give implementation commands
+reviewer or release keys. Signature authentication identifies the configured
+principal; it does not establish semantic truth or isolate processes sharing
+the same OS permissions.
+
+## Recovery and bounded improvement
+
+An expired claim with an explicitly idempotent profile may retry within the
+attempt budget and backoff. An uncertain non-idempotent execution queues an
+investigation instead of replaying an external effect. A bounded retry failure
+also creates an investigation. Independent work remains dispatchable.
+
+Failures retain a fingerprint, attempt count, detection layer and deterministic
+cause-routing proposal. An unexplained nonzero exit remains an unknown cause;
+it does not automatically select a larger model or blame the verifier.
+Repeated fingerprints produce a nonblocking codification finding requiring
+repair, deferral or rejection with independent evidence. A trusted governance
+owner can sign a `replan` receipt with the blocked work ID and an observation
+containing its reason; this supersedes the exhausted generation and creates a
+new one. Retries never silently reset their own attempt history.
+
+## Scheduling and watchdogs
+
+`sync` records the last successful scan. `status` evaluates current evidence and
+leases in a rolled-back transaction and changes neither state nor scan heartbeat.
+`health` reports stale scans and expired leases without refreshing either. An
+external timer can call bounded `run` invocations; a separate watchdog can call
+`health` and detect a dead scheduler. Calling a health function in the same
+process is not an independent failure domain; the result says so explicitly.
+
+The adapter does not install a service or schedule on a machine implicitly.
+Its durability tests cover reopening, concurrent claims, stale leases/fences,
+worker exit, authenticated review, revision invalidation, discovery after
+completion, receipt expiry and persisted budget pauses. It is a local host,
+not a distributed consensus system or an adversarial command sandbox.

@@ -1,9 +1,9 @@
-# Target-level completion and bounded continuous development (draft)
+# Target-level completion and bounded continuous development
 
 POL-007 and CON-004 define the continuity contract; governance/continuity.json
-is the initial machine-readable product target and obligation inventory.
-The roadmap is explanatory, not the queue. Product target criteria are
-provisional and require an authorized target decision before real release.
+is the machine-readable product target and obligation inventory.
+The roadmap is explanatory, not the queue. ADR-003 records the user-authorized
+implementation/merge scope; runtime acceptance still requires current evidence.
 
 ## Failure mode
 Even an independent clean-room auditor may review only implemented code,
@@ -37,27 +37,29 @@ be accepted only within its authorized boundary; optional improvements must be
 accepted, explicitly rejected, or validly deferred. Budget exhaustion,
 unavailability, ambiguity and authority blocks are not completion.
 
-## Reference prototype
+## Pure reconciliation and the durable adapter
 `python3 -m devgov reconcile --target product` emits a read-only report
 using no observation state (all unknown). `--state PATH --revision REV
 --as-of ISO8601` lets a caller supply a snapshot-bound observation fixture.
 The observation shape is exercised in tests/test_continuity.py; claims are
 not authenticated. Even structurally complete receipts never grant completion,
-dispatch or release. The current target contains ten provisional obligations;
+dispatch or release. The current target contains ten obligations;
 nine required and one optional, with four independent audit scopes.
 The workflow runs the report on a schedule, manually or on main pushes and
 publishes it as an Actions summary. It does not run or authorize an agent.
-No durable live observation store, trusted evaluator, actual product audit,
-watchdog or agent dispatcher is implemented yet. A separate local verification
-adapter executes declared mechanical checks. Without trusted observations the
-scheduled report remains open, intentionally. Implement live receipt validation,
-durable state, watchdog, idempotent dispatch and bounded active continuation next.
+The optional `devgov.host.LocalHost` now implements persisted observations,
+authenticated evidence, atomic claims/leases/fencing, dispatch, bounded retries,
+scan health, investigation and independent completion. Use `xdg host` with an
+external policy and trust directory. Model phases can use the qualified resolver;
+deterministic phases use explicit command profiles. The real installed journey
+proves continuation after worker exit and process restart, and reopening after a
+new blocking finding. See [local host](local-host.md), [operation](operations.md)
+and [development acceptance](development-acceptance.md).
 
-The durable live observation store, scheduler, watchdog and dispatch queue are
-external host responsibilities (POL-008). XDG must specify and validate the
-protocol and support standalone read-only evaluation. A host integration test
-must still demonstrate continuity and trusted completion; moving responsibility
-does not waive those product acceptance requirements.
+These are host adapters, not hidden side effects in the pure evaluator. Hub can
+retain its own queue and call the same completion predicates. The GitHub report
+has no live host state, so its unknown observations are not a declaration that
+the installed implementation is missing or accepted.
 
 ## Continuation output
 

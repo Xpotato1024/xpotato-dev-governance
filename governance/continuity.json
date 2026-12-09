@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "status": "draft",
+  "status": "active",
   "targets": {
     "product": {
-      "title": "Product-level XDG release (provisional target, not authorized for release)",
+      "title": "XDG 0.2 independently usable product boundary; implementation and merge authorized by user",
       "required_ids": [
         "OBL-001",
         "OBL-002",

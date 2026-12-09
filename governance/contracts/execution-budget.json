@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "id": "execution-budget",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "stage",
+      "check_total",
+      "stage_budget",
+      "context_bytes",
+      "max_candidates"
+    ],
+    "properties": {
+      "stage": {
+        "type": "string",
+        "minLength": 1
+      },
+      "check_total": {
+        "type": "object",
+        "required": [
+          "value",
+          "unit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "s",
+              "ms"
+            ]
+          }
+        },
+        "x-xdg-quantity": {
+          "units": [
+            "s",
+            "ms"
+          ],
+          "minimum": 0
+        }
+      },
+      "stage_budget": {
+        "type": "object",
+        "required": [
+          "value",
+          "unit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "s",
+              "ms"
+            ]
+          }
+        },
+        "x-xdg-quantity": {
+          "units": [
+            "s",
+            "ms"
+          ],
+          "minimum": 1
+        }
+      },
+      "context_bytes": {
+        "type": "object",
+        "required": [
+          "value",
+          "unit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "B",
+              "KiB",
+              "MiB"
+            ]
+          }
+        },
+        "x-xdg-quantity": {
+          "units": [
+            "B",
+            "KiB",
+            "MiB"
+          ],
+          "minimum": 1024
+        }
+      },
+      "max_candidates": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      }
+    }
+  },
+  "authorities": [
+    {
+      "path": "/properties/stage_budget",
+      "owner": "governance_owner"
+    },
+    {
+      "path": "/properties/context_bytes",
+      "owner": "governance_owner"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "stage-covers-checks",
+      "left": {
+        "ref": "/check_total"
+      },
+      "op": "le",
+      "right": {
+        "ref": "/stage_budget"
+      }
+    }
+  ]
+}
