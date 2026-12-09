@@ -1,6 +1,6 @@
 # Standalone verification and continuation
 
-Install the Python package first (`python3 -m pip install .` from an XDG checkout).
+Install the Python package first (`python3 -m pip install ".[dev]"` for developing XDG itself).
 This workflow runs against any initialized project Git checkout. It does not require a Hub checkout,
 server, credentials or runner. Python 3.10+ with the package dependencies is sufficient for registry and
 reconciliation commands. The local verification adapter requires Linux, macOS or

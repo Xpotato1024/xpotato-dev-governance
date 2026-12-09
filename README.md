@@ -18,7 +18,7 @@ ordinary Python consumer. Install from a reviewed checkout:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install .
+.venv/bin/python -m pip install ".[dev]"
 .venv/bin/xdg --root . validate
 .venv/bin/xdg --root . plan --stage local
 .venv/bin/xdg --root . verify --stage local
@@ -26,6 +26,8 @@ python3 -m venv .venv
 
 If Debian/Ubuntu omits `ensurepip`, install its `python3-venv` package or create
 the environment with an installed `uv`: `uv venv --seed .venv`.
+The `dev` extra supplies the build backend used by XDG's installed-wheel acceptance
+check; ordinary consumers need only the base package.
 
 The fast local plan checks schemas, generated bindings and Python/Node behavior.
 The `pr` and `release` plans additionally install a wheel into a separate consumer,
