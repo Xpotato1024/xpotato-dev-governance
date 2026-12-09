@@ -1,5 +1,7 @@
 """Read-only, target-scoped structural reconciliation; not an authority service."""
 from datetime import datetime, timezone
+import hashlib
+import json
 
 
 def require(ok, message):
@@ -22,6 +24,7 @@ def unique_map(rows, kind):
     require(isinstance(rows, list), f"{kind} must be an array")
     result = {}
     for row in rows:
+        require(isinstance(row, dict), f"{kind} row must be an object")
         key = row["id"]
         require(nonblank(key) and key not in result, f"duplicate or invalid {kind} ID")
         result[key] = row
@@ -67,6 +70,13 @@ def validate_manifest(manifest, records, roles):
     return obligations, audits
 
 
+def observation_digest(state):
+    """A proposal binding, not evidence authentication or an execution claim."""
+    payload = json.dumps(state, sort_keys=True, ensure_ascii=False,
+                         separators=(",", ":"), allow_nan=False).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
 def reconcile(registry, target_id, revision, now, state=None):
     """Claims are evaluated for structural completeness, not trusted as proof."""
     manifest = registry.continuity
@@ -80,7 +90,8 @@ def reconcile(registry, target_id, revision, now, state=None):
     if state is None:
         state = {"schema_version":1,"target_id":target_id,"revision":revision,"snapshot":registry.snapshot,
                  "implementers":[],"items":{},"audits":{},"findings":[]}
-    require(state["schema_version"]==1 and state["target_id"]==target_id and
+    require(isinstance(state, dict), "observation state must be an object")
+    require(type(state["schema_version"]) is int and state["schema_version"]==1 and state["target_id"]==target_id and
             state["revision"]==revision and state["snapshot"]==registry.snapshot, "stale or mismatched observation state")
     implementers=state["implementers"]
     require(isinstance(implementers,list) and all(nonblank(v) for v in implementers), "invalid implementers")
@@ -89,11 +100,12 @@ def reconcile(registry, target_id, revision, now, state=None):
     require(isinstance(audit_state,dict) and set(audit_state)<=set(target["audit_ids"]), "unexpected audit observation")
 
     def independent(receipt):
-        return (bool(implementers) and nonblank(receipt.get("reviewer")) and
+        return (isinstance(receipt, dict) and bool(implementers) and nonblank(receipt.get("reviewer")) and
                 receipt["reviewer"] not in implementers and nonblank(receipt.get("evidence_ref")))
 
     claimed = set()
     for key, obs in items.items():
+        require(isinstance(obs, dict), f"{key}: observation must be an object")
         status = obs["state"]
         require(status in {"open","queued","running","blocked","deferred","accepted","rejected"}, f"{key}: invalid state")
         if status=="accepted":
@@ -111,6 +123,12 @@ def reconcile(registry, target_id, revision, now, state=None):
         pending.difference_update(ready)
 
     blockers, review, candidates, optional_pending = [], [], [], []
+
+    def schedule(kind, key, action, at):
+        when = instant(at)
+        if when > now:
+            review.append({"kind":kind,"id":key,"action":action,"at":when.isoformat()})
+
     for key in sorted(scope):
         row, obs = obligations[key], items.get(key,{"state":"open"})
         status=obs["state"]
@@ -122,16 +140,18 @@ def reconcile(registry, target_id, revision, now, state=None):
             expired=instant(obs["lease_until"])<=now
             action="recover_stale_lease" if expired else "await_active_lease"
             due=expired
+            if not expired:
+                schedule("obligation",key,action,obs["lease_until"])
         elif status=="blocked":
             due=instant(obs["next_review_at"])<=now
             action="reconsider_blocker" if due else "await_blocker_review"
         elif status=="deferred":
             valid=(independent(obs) and nonblank(obs.get("waiver_ref")) and instant(obs["next_review_at"])>now)
             if valid and key in optional:
-                review.append({"id":key,"action":"review_authorized_deferral_claim","at":obs["next_review_at"]})
+                schedule("obligation",key,"review_authorized_deferral_claim",obs["next_review_at"])
                 continue
-            action="reconsider_deferral" if not valid else "required_item_cannot_be_deferred"
-            due=not valid
+            action="required_item_cannot_be_deferred" if key in required else "reconsider_deferral"
+            due=True
         elif status=="rejected":
             if key in optional and independent(obs) and nonblank(obs.get("decision_ref")):
                 continue
@@ -139,7 +159,7 @@ def reconcile(registry, target_id, revision, now, state=None):
         elif status=="accepted":
             action="repair_missing_or_untrusted_acceptance_claim"
         deps=sorted(set(row["depends_on"])-accepted)
-        detail={"id":key,"state":status,"action":action,"owner":row["owner"],"layer":row["layer"],
+        detail={"kind":"obligation","id":key,"state":status,"action":action,"owner":row["owner"],"layer":row["layer"],
                 "missing_dependencies":deps,"required":key in required}
         if key in required:
             blockers.append(detail)
@@ -147,14 +167,21 @@ def reconcile(registry, target_id, revision, now, state=None):
             optional_pending.append(detail)
         if due and not deps:
             candidates.append({**detail,"priority":row["priority"]})
-        elif "next_review_at" in obs:
-            review.append({"id":key,"action":action,"at":obs["next_review_at"]})
+        elif "next_review_at" in obs and not due:
+            schedule("obligation",key,action,obs["next_review_at"])
     missing_audits=[]
     for key in sorted(target["audit_ids"]):
         obs=audit_state.get(key,{})
+        require(isinstance(obs, dict), f"{key}: audit observation must be an object")
         if not (obs.get("status")=="pass" and independent(obs) and nonblank(obs.get("coverage_ref"))
                 and obs.get("unassessed_scope")==[]):
             missing_audits.append(key)
+            # A final product audit is actionable after required implementation
+            # claims are ready. Keep it visible while those dependencies remain.
+            if required <= accepted:
+                candidates.append({"kind":"audit","id":key,"action":"perform_audit",
+                                   "owner":"independent_reviewer","layer":"L4",
+                                   "required":True,"priority":80,"missing_dependencies":[]})
     unresolved=[]
     findings=unique_map(state["findings"],"finding")
     for key, item in sorted(findings.items()):
@@ -169,18 +196,36 @@ def reconcile(registry, target_id, revision, now, state=None):
             if disposition=="rejected" and nonblank(item.get("decision_ref")):
                 continue
             if disposition=="deferred" and nonblank(item.get("waiver_ref")) and instant(item["next_review_at"])>now:
-                review.append({"id":key,"action":"reconsider_finding_deferral","at":item["next_review_at"]})
+                schedule("finding",key,"reconsider_finding_deferral",item["next_review_at"])
                 continue
-        unresolved.append({"id":key,"severity":severity,"action":"register_or_reconcile_finding","owner":item["owner"]})
+        detail={"kind":"finding","id":key,"severity":severity,
+                "action":"register_or_reconcile_finding","owner":item["owner"]}
+        unresolved.append(detail)
+        candidates.append({**detail,"required":True,"layer":"L4",
+                           "priority":{"unknown":100,"blocking":95,"nonblocking":70}[severity],
+                           "missing_dependencies":[]})
     # Optional open items still need an explicit disposition; never silently lose them.
     pending_work=bool(blockers or optional_pending or missing_audits or unresolved)
-    candidates.sort(key=lambda x:(not x["required"],-x["priority"],x["id"]))
+    candidates.sort(key=lambda x:(not x["required"],-x["priority"],x["kind"],x["id"]))
     limit=registry.project["budgets"]["max_reconcile_candidates"]
-    return {"target_id":target_id,"revision":revision,"snapshot":registry.snapshot,
+    require(type(limit) is int and limit > 0, "max_reconcile_candidates must be positive")
+    digest=observation_digest(state)
+    for candidate in candidates:
+        candidate["blocking"]=True
+        candidate["action_id"]=observation_digest({"target":target_id,"revision":revision,
+            "snapshot":registry.snapshot,"observation":digest,"kind":candidate["kind"],
+            "id":candidate["id"],"action":candidate["action"]})
+    review.sort(key=lambda x:(x["at"],x["kind"],x["id"],x["action"]))
+    status="structurally_ready_for_trusted_review"
+    if pending_work:
+        status="action_required" if candidates else "waiting"
+        require(candidates or review, "unresolved target has neither a next action nor a wakeup")
+    return {"schema_version":1,"target_id":target_id,"revision":revision,"snapshot":registry.snapshot,
+            "observation_digest":digest,
             "as_of":now.isoformat(),"required_total":len(required),"required_claims_structurally_complete":len(required & accepted),
             "required_blockers":blockers,"optional_pending_disposition":optional_pending,
             "missing_audits":missing_audits,"unresolved_findings":unresolved,
             "review_schedule":review,"candidate_actions":candidates[:limit],"remaining_candidate_count":max(0,len(candidates)-limit),
-            "status":"action_required" if pending_work else "structurally_ready_for_trusted_review",
+            "next_wakeup_at":review[0]["at"] if review else None,"status":status,
             "program_completion_authorized":False,"dispatch_authorized":False,"evidence_authenticated":False,
             "note":"Caller-supplied claims are not authenticated; no release, completion or execution authority is granted."}

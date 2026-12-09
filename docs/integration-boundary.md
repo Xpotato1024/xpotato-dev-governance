@@ -1,5 +1,10 @@
 # Independent XDG and future Hub integration
 
+The optional `devgov verify` CLI is a local host adapter for executing a project's
+declared mechanical checks. Its receipts are untrusted local observations; it
+does not move scheduler, identity, agent dispatch or permit ownership into the
+XDG core. Consumers can use the pure evaluators without running this adapter.
+
 The canonical integration contract is POL-008 / CON-005.
 Hub's implementation is still evolving. XDG is allowed to reuse pinned,
 license-preserving snapshots of reusable Hub code without waiting for a Hub
