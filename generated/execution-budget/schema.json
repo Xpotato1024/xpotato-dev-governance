@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "check_total": {
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "enum": [
+            "s",
+            "ms"
+          ]
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "type": "object",
+      "x-xdg-quantity": {
+        "minimum": 0,
+        "units": [
+          "s",
+          "ms"
+        ]
+      }
+    },
+    "context_bytes": {
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "enum": [
+            "B",
+            "KiB",
+            "MiB"
+          ]
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "type": "object",
+      "x-xdg-quantity": {
+        "minimum": 1024,
+        "units": [
+          "B",
+          "KiB",
+          "MiB"
+        ]
+      }
+    },
+    "max_candidates": {
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "stage": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "stage_budget": {
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "enum": [
+            "s",
+            "ms"
+          ]
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "type": "object",
+      "x-xdg-quantity": {
+        "minimum": 1,
+        "units": [
+          "s",
+          "ms"
+        ]
+      }
+    }
+  },
+  "required": [
+    "stage",
+    "check_total",
+    "stage_budget",
+    "context_bytes",
+    "max_candidates"
+  ],
+  "type": "object",
+  "x-xdg-constraints": [
+    {
+      "id": "stage-covers-checks",
+      "left": {
+        "ref": "/check_total"
+      },
+      "op": "le",
+      "right": {
+        "ref": "/stage_budget"
+      }
+    }
+  ],
+  "x-xdg-contract-sha256": "5b8d1b63ed528709f503c08f2b4649c1b26ac5478d8e8965dd3e96752d7a5259"
+}

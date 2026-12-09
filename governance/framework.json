@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "draft",
+  "status": "active",
   "principles": [
     {
       "id": "P01",
@@ -426,7 +426,7 @@
     "history": "Explicit ID lookup; never inject full ADR history by default",
     "overflow": "Reject, split or retrieve by ID; never silently truncate normative context",
     "authority": "Structured canonical record; rationale prose is optional",
-    "budget_unit": "UTF-8 bytes in prototype; exact tokenizer adapters planned"
+    "budget_unit": "UTF-8 bytes for registry context; exact selected-tokenizer counts for revision-bound task packets (provider framing is an explicit extra reserve)"
   },
   "test_strategy": {
     "layers": [
@@ -752,7 +752,7 @@
   },
   "integration": {
     "schema_version": 1,
-    "status": "draft",
+    "status": "active",
     "dependency_direction": "Hub -> XDG; XDG must not require Hub source, service, credentials or runtime.",
     "development": "Independent release cycles; pinned one-time imports allowed before migration; upstream provenance and original tests required; never automatically sync moving branches.",
     "ownership": {
@@ -782,8 +782,9 @@
     },
     "runtime": {
       "node_core": "Dependency-free Node.js ESM reference for imported evidence and assignment predicates.",
-      "python": "Existing registry, context, planning, routing and reconciliation prototype remains; do not implement the same predicate in both runtimes.",
+      "python": "Installable registry, contracts, context, trusted policy, qualification and reconciliation core; optional local verification, MCP and durable host adapters. Do not duplicate the Node predicates.",
       "future": "Evaluate consolidation into one core; avoid requiring both runtimes in a consumer unless needed."
-    }
+    },
+    "standalone_host": "Optional devgov.host supplies the host ports on one machine; it is independently replaceable by Hub or another host, without a core-to-Hub dependency. Local account isolation is an operator boundary."
   }
 }

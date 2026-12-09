@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "id": "XDG-0.2",
+  "goal": "Complete the independently usable XDG functions discussed with the user and apply them to XDG development itself",
+  "authorization": {
+    "source": "User instruction, 2026-12-10 JST",
+    "implementation": "All discussed XDG functions; merge authorized; corrections by hotfix",
+    "hub_changes": "Not required; Hub remains an independent consumer"
+  },
+  "supported_environments": [
+    "Linux with Python 3.10+ and Git",
+    "Windows through WSL with Python 3.10+ and Git"
+  ],
+  "node_reference": "Node 24+",
+  "requirements": [
+    {
+      "id": "CAP-01",
+      "obligation": "OBL-001",
+      "acceptance": "Typed contracts, quantities, derived constraints, authority conflicts and synchronized bindings",
+      "verification": [
+        "tests/test_contracts.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-02",
+      "obligation": "OBL-002",
+      "acceptance": "Task-scoped canonical context, dependency closure, revision/policy bindings, exact tokens, incremental invalidation and measured retrieval",
+      "verification": [
+        "tests/test_context.py",
+        "tests/test_registry.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-03",
+      "obligation": "OBL-003",
+      "acceptance": "External trusted policy, scoped roles, authenticated source-bound evidence and protected-change acceptance",
+      "verification": [
+        "tests/test_policy.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-04",
+      "obligation": "OBL-004",
+      "acceptance": "Real bounded verification execution; failure, missing/skipped gates, source mutation and evidence persistence",
+      "verification": [
+        "tests/test_verification.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-05",
+      "obligation": "OBL-005",
+      "acceptance": "Durable task/incident state, atomic claims/fencing, restart, retry ceilings and continuation of unaffected work",
+      "verification": [
+        "tests/test_host.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-06",
+      "obligation": "OBL-006",
+      "acceptance": "Separate roles and workload tiers; measured exact-profile qualification; cost/latency routing and deterministic bypass",
+      "verification": [
+        "tests/test_models.py",
+        "tests/test_execution.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-07",
+      "obligation": "OBL-006",
+      "acceptance": "Command and local/remote API transports, credential references, bounded deadlines and qualified fallbacks",
+      "verification": [
+        "tests/test_providers.py",
+        "tests/test_execution.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-08",
+      "obligation": "OBL-007",
+      "acceptance": "Independent target completion: required capabilities, real audit coverage, discoveries, signed release decision and stale evidence rejection",
+      "verification": [
+        "tests/test_host.py",
+        "tests/test_continuation_actions.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-09",
+      "obligation": "OBL-007",
+      "acceptance": "Periodic ticks, persistent scan health, expired lease/waiver wakeups and watchdog-visible failure",
+      "verification": [
+        "tests/test_host.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-10",
+      "obligation": "OBL-008",
+      "acceptance": "Installable CLI, MCP stdio, independent consumer integration and no Hub runtime/build dependency",
+      "verification": [
+        "tests/test_mcp.py",
+        "tests/test_project.py",
+        "scripts/acceptance.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-11",
+      "obligation": "OBL-003",
+      "acceptance": "Explicit incomplete-work dispositions, scoped expiring waivers, cumulative debt and no weakening mandatory gates",
+      "verification": [
+        "tests/test_policy.py",
+        "tests/test_continuation_actions.py",
+        "tests/test_host.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-12",
+      "obligation": "OBL-009",
+      "acceptance": "XDG dogfoods its own targets, typed contracts, verification, evidence, review and merged delivery",
+      "verification": [
+        "scripts/acceptance.py",
+        "docs/development-acceptance.md"
+      ],
+      "state": "runtime_evidence_required"
+    }
+  ],
+  "quality_dimensions": [
+    "installation",
+    "usability",
+    "security boundaries",
+    "restart reliability",
+    "schema migration",
+    "maintainability",
+    "measured performance",
+    "operational observability"
+  ],
+  "performance_budgets": {
+    "context_fixture_p95_ms": 2000,
+    "reconcile_fixture_p95_ms": 1000,
+    "host_tick_fixture_p95_ms": 2000,
+    "declared_pr_stage_seconds": 210
+  },
+  "external_configuration": [
+    "Named provider accounts/CLI sessions or API keys are user-managed inputs, never bundled secrets",
+    "Trusted principals and host policy are outside candidate checkout",
+    "Production OS/account isolation is supplied by the host; the local adapter does not claim an adversarial sandbox"
+  ],
+  "mandatory_completion": "Every required obligation and audit plus a current independent completion receipt; tests alone do not close the target.",
+  "evidence_source": "Authenticated runtime observations and source-bound CI artifacts; checked-in metadata never declares acceptance"
+}

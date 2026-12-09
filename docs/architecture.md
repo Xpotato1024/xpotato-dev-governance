@@ -1,4 +1,4 @@
-# Layer-aware governance architecture (draft)
+# Layer-aware governance architecture
 
 Human -> resident agent -> orchestrator -> worker / runner.
 Independent reviewer -> policy engine -> release authority. The resident
@@ -10,7 +10,7 @@ vendor/model names are illustrative, not dependencies. See POL-005/POL-006 and
 [model-routing.md](model-routing.md) for workload classes and the dated catalog. Independent acceptance
 requires independent authority and oracle, not merely a different model.
 
-A task envelope should pin goal, requirement IDs, authorized scope, base and
+A task envelope pins goal, requirement IDs, authorized scope, base and
 candidate revision, policy snapshot, acceptance oracle, check IDs, resource
 budgets, credentials/permissions, risk profile, target milestone and escalation
 route. Use deterministic tooling for known operations and verification; use AI
@@ -49,13 +49,12 @@ Supersession explicitly preserves prior decisions; old history is accessible
 by ID but excluded from effective context. Markdown contains explanation and
 rationale, not independent normative facts. Use domain schemas (e.g. CUE or
 JSON Schema) for typed quantities and generated bindings, not copied numbers.
-Current prototype validates common graph structure, not arbitrary domain
-constraints. Resolve active scope + dependency closure + global policy.
-Emit canonical JSON bound to governance digest. A byte cap fails closed.
-The prototype resolves only framework JSON references declared by selected
-records. Role/model/layer definitions are individually retrievable by ID.
-Field granularity is currently a whole top-level section; nested contract
-selection and model-specific token budgeting remain future work.
+The contract adapter validates JSON Schema, typed quantities, derived arithmetic
+constraints and authority conflicts, and generates synchronized structural bindings.
+Resolve active scope + dependency closure + global policy. Emit canonical JSON
+bound to the governance digest. Registry context has a byte cap; task packets add
+an exact selected-tokenizer cap and revision/authority/check bindings. Framework
+references and individual role/model/layer definitions are retrievable by stable ID.
 Use content-addressed retrieval and exact tokenizers,
 dependency-indexed pagination, incremental context and revision invalidation.
 Never substitute lossy summarization for mandatory facts. Graph completeness
@@ -69,7 +68,8 @@ changes, review and release. Protect gates, test definitions, shared contracts
 and workflow. Persist candidate commit, policy digest, environment and results.
 Use isolated branches/worktrees, dependency-aware scheduling and merge
 revalidation to prevent concurrent changes from invalidating evidence.
-The local CLI is not an authorization service or a sandbox.
+The optional host CLI connects an external policy/evidence authority to execution.
+Local HMAC keys and SQLite do not isolate hostile processes sharing an OS identity.
 
 ## Program-level continuation
 
@@ -82,6 +82,8 @@ real product quality, not just code review. See POL-007, CON-004 and
 ## Host integration boundary
 
 POL-008/CON-005 define XDG as a reusable evaluator, not a competing task manager.
-Hub or another host supplies trusted observations, authorization, storage,
-scheduling, leases, execution and delivery. See [integration-boundary.md](integration-boundary.md).
-The initial Node package and Python prototype implement distinct predicates.
+Hub, the optional local host adapter, or another host supplies trusted observations,
+authorization, storage, scheduling, leases and execution. Delivery side effects
+remain explicitly authorized host operations. See [integration-boundary.md](integration-boundary.md).
+The Node package and Python core implement distinct predicates. The optional
+Python host/transport adapters can be omitted by a Hub consumer.

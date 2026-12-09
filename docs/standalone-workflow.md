@@ -1,7 +1,8 @@
 # Standalone verification and continuation
 
-This workflow runs inside an XDG Git checkout. It does not require a Hub checkout,
-server, credentials or runner. Python 3.10+ is sufficient for registry and
+Install the Python package first (`python3 -m pip install ".[dev]"` for developing XDG itself).
+This workflow runs against any initialized project Git checkout. It does not require a Hub checkout,
+server, credentials or runner. Python 3.10+ with the package dependencies is sufficient for registry and
 reconciliation commands. The local verification adapter requires Linux, macOS or
 WSL and the executables declared by the project; this repository declares Node
 24 and npm checks as well as Python checks.
@@ -75,8 +76,10 @@ dispatch claim. A host must reject stale proposals and avoid redelivering work
 already running. It must also resume at lease/deferral deadlines, even when no
 agent is currently active. See [continuity](continuity.md) for the protocol.
 
-This repository provides the evaluator, local check adapter and regression
-scenarios. It does not install a daemon or start autonomous agents. The existing
-scheduled report remains a visibility aid until a host supplies durable live
-observations and dispatch. Hub can adopt these interfaces later without becoming
-a build or runtime dependency of XDG.
+The optional durable host is available through `xdg host`. It persists this
+protocol in SQLite and actually dispatches host-authorized command or qualified
+model profiles, requires signed independent evidence, and resumes after restart.
+See [local host](local-host.md), [qualified host](qualified-host.md) and
+[operation](operations.md) for the authority boundary and scheduling commands.
+It does not install a daemon implicitly. Hub can adopt the evaluators later
+without becoming a build or runtime dependency of XDG.

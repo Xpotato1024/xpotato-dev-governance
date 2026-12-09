@@ -77,7 +77,7 @@ def observation_digest(state):
     return hashlib.sha256(payload).hexdigest()
 
 
-def reconcile(registry, target_id, revision, now, state=None):
+def reconcile(registry, target_id, revision, now, state=None, include_all_candidates=False):
     """Claims are evaluated for structural completeness, not trusted as proof."""
     manifest = registry.continuity
     require(target_id in manifest["targets"], "unknown target")
@@ -220,7 +220,7 @@ def reconcile(registry, target_id, revision, now, state=None):
     if pending_work:
         status="action_required" if candidates else "waiting"
         require(candidates or review, "unresolved target has neither a next action nor a wakeup")
-    return {"schema_version":1,"target_id":target_id,"revision":revision,"snapshot":registry.snapshot,
+    result = {"schema_version":1,"target_id":target_id,"revision":revision,"snapshot":registry.snapshot,
             "observation_digest":digest,
             "as_of":now.isoformat(),"required_total":len(required),"required_claims_structurally_complete":len(required & accepted),
             "required_blockers":blockers,"optional_pending_disposition":optional_pending,
@@ -229,3 +229,6 @@ def reconcile(registry, target_id, revision, now, state=None):
             "next_wakeup_at":review[0]["at"] if review else None,"status":status,
             "program_completion_authorized":False,"dispatch_authorized":False,"evidence_authenticated":False,
             "note":"Caller-supplied claims are not authenticated; no release, completion or execution authority is granted."}
+    if include_all_candidates:
+        result["all_candidate_actions"] = candidates
+    return result
