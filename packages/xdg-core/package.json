@@ -9,7 +9,10 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "src",
+    "src/index.mjs",
+    "src/delegated-execution-evidence.mjs",
+    "src/assignment-advisor.mjs",
+    "src/review-evidence.mjs",
     "licenses",
     "PROVENANCE.json",
     "README.md"
@@ -18,6 +21,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test/delegated-execution-evidence.test.mjs test/assignment-advisor.test.mjs test/shadow-permit.test.mjs test/public-api.test.mjs"
+    "test": "node --test test/delegated-execution-evidence.test.mjs test/assignment-advisor.test.mjs test/shadow-permit.test.mjs test/public-api.test.mjs",
+    "test:pack": "node --test test/pack-smoke.test.mjs"
   }
 }

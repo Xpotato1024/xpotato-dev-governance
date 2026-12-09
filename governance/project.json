@@ -85,23 +85,40 @@
         "POL-008",
         "CON-005"
       ]
+    },
+    "CHK-004": {
+      "layer": "integration",
+      "argv": [
+        "npm",
+        "--prefix",
+        "packages/xdg-core",
+        "run",
+        "test:pack"
+      ],
+      "timeout_s": 30,
+      "covers": [
+        "POL-008",
+        "CON-005"
+      ]
     }
   },
   "stages": {
     "local": {
-      "budget_s": 75,
+      "budget_s": 105,
       "checks": [
         "CHK-001",
         "CHK-002",
-        "CHK-003"
+        "CHK-003",
+        "CHK-004"
       ]
     },
     "pr": {
-      "budget_s": 75,
+      "budget_s": 105,
       "checks": [
         "CHK-001",
         "CHK-002",
-        "CHK-003"
+        "CHK-003",
+        "CHK-004"
       ]
     }
   }

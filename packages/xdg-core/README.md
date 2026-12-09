@@ -32,3 +32,7 @@ the host remains responsible for transaction, permit issuance/consumption,
 identity, clock, trusted evidence provenance, scheduling and actual operations.
 The evaluated data is caller-supplied; none of these functions authenticates
 claims or guarantees independent review.
+
+`npm --prefix packages/xdg-core run test:pack` installs an actual packed artifact
+into an isolated consumer using offline npm and checks its public exports. The
+internal shadow-permit transaction fixture is excluded from the tarball.

@@ -19,5 +19,5 @@ jobs:
         with:
           node-version: '24'
       - run: npm --prefix packages/xdg-core test
-      - name: Pack independent Node reference package
-        run: npm pack --dry-run ./packages/xdg-core
+      - name: Install packed XDG in an isolated consumer (offline)
+        run: npm --prefix packages/xdg-core run test:pack
