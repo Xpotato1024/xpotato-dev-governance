@@ -1,0 +1,23 @@
+{
+  "name": "@xpotato/xdg-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "XDG reference evidence and eligibility evaluation, no runtime dependencies",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "licenses",
+    "PROVENANCE.json",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/delegated-execution-evidence.test.mjs test/assignment-advisor.test.mjs test/shadow-permit.test.mjs test/public-api.test.mjs"
+  }
+}

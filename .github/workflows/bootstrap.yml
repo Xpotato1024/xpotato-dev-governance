@@ -15,3 +15,9 @@ jobs:
           python-version: '3.12'
       - run: python -m devgov validate
       - run: python -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm --prefix packages/xdg-core test
+      - name: Pack independent Node reference package
+        run: npm pack --dry-run ./packages/xdg-core

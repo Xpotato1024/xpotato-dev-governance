@@ -40,3 +40,13 @@ Target-level completion and continuity:
 
 See docs/continuity.md and governance/continuity.json. Scheduled reconciliation
 reports unresolved scope; it does not launch agents or grant completion.
+
+## Independent Node reference package
+
+    npm --prefix packages/xdg-core test
+    cd packages/xdg-core && npm pack
+
+The package imports pinned upstream Hub assessment code and its regression tests;
+no Hub checkout or service is required. See [integration boundary](docs/integration-boundary.md)
+and packages/xdg-core/PROVENANCE.json. No package has been published; no Hub
+code has been replaced. Existing Python commands remain available.

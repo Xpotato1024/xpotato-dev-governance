@@ -1,0 +1,16 @@
+{
+  "id": "CON-005",
+  "kind": "contract",
+  "status": "active",
+  "scope": [
+    "node_core",
+    "verification"
+  ],
+  "depends_on": [
+    "POL-008",
+    "CON-003"
+  ],
+  "data": {
+    "ref": "framework#/integration/evidence"
+  }
+}

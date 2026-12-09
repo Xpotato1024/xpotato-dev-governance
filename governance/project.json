@@ -17,6 +17,9 @@
       "AGENTS.md",
       "docs/*",
       ".gitignore"
+    ],
+    "node_core": [
+      "packages/xdg-core/*"
     ]
   },
   "protected_paths": [
@@ -24,7 +27,8 @@
     "devgov/*",
     "tests/*",
     ".github/*",
-    "AGENTS.md"
+    "AGENTS.md",
+    "packages/xdg-core/*"
   ],
   "budgets": {
     "max_same_fingerprint_attempts": 2,
@@ -67,21 +71,37 @@
         "POL-007",
         "CON-004"
       ]
+    },
+    "CHK-003": {
+      "layer": "unit",
+      "argv": [
+        "npm",
+        "--prefix",
+        "packages/xdg-core",
+        "test"
+      ],
+      "timeout_s": 30,
+      "covers": [
+        "POL-008",
+        "CON-005"
+      ]
     }
   },
   "stages": {
     "local": {
-      "budget_s": 45,
+      "budget_s": 75,
       "checks": [
         "CHK-001",
-        "CHK-002"
+        "CHK-002",
+        "CHK-003"
       ]
     },
     "pr": {
-      "budget_s": 45,
+      "budget_s": 75,
       "checks": [
         "CHK-001",
-        "CHK-002"
+        "CHK-002",
+        "CHK-003"
       ]
     }
   }

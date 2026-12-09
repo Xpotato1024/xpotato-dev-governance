@@ -51,3 +51,9 @@ No durable live observation store, trusted evaluator, actual product audit,
 watchdog or executor is implemented yet. Without trusted observations the
 scheduled report remains open, intentionally. Implement live receipt validation,
 durable state, watchdog, idempotent dispatch and bounded active continuation next.
+
+The durable live observation store, scheduler, watchdog and dispatch queue are
+external host responsibilities (POL-008). XDG must specify and validate the
+protocol and support standalone read-only evaluation. A host integration test
+must still demonstrate continuity and trusted completion; moving responsibility
+does not waive those product acceptance requirements.

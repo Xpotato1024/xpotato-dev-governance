@@ -38,3 +38,15 @@ in governance/continuity.json. Use `python3 -m devgov reconcile --target product
 to inspect unresolved obligations and missing audits. Roadmap text does not
 close or activate work. See docs/continuity.md. The read-only report is a
 bootstrap, not an automated dispatch or completion authority.
+
+## Independent development and migration
+
+Hub is a consumer, not a required dependency. A frozen import of reusable
+Hub predicates and tests is available in packages/xdg-core. This is partial
+progress on OBL-003/004/006/008, not acceptance of any obligation. Next:
+normalize a versioned evidence schema, establish trust/attestation adapters,
+add verification execution, evaluate model qualification and finish contract
+and context tooling. Use external host ports for durable orchestration,
+claims, schedules and dispatch instead of building a second Hub. After the
+package API is stable, migrate Hub independently with parity tests and pinned
+artifacts. See POL-008, CON-005 and docs/integration-boundary.md.
