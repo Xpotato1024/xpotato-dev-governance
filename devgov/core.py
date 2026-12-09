@@ -75,6 +75,28 @@ class Registry:
         require(unique_ids(f["principles"]) == {f"P{i:02}" for i in range(1,15)}, "principle IDs")
         require(unique_ids(f["layers"]) == {f"L{i}" for i in range(6)}, "layer IDs")
         roles = unique_ids(f["roles"])
+        profiles = f["model_profiles"]
+        classes = unique_ids(profiles["classes"])
+        require(classes == {"D0","T0","T1","T2","T3"}, "invalid workload classes")
+        require(all(c["kind"] == ("machine" if c["id"]=="D0" else "model")
+                    for c in profiles["classes"]), "invalid workload kind")
+        role_classes = profiles["role_class_candidates"]
+        require(set(role_classes) <= roles, "unknown model role")
+        for role, allowed in role_classes.items():
+            require(bool(allowed) and set(allowed)<=classes, f"invalid classes for {role}")
+            if role in {"runner","policy_engine"}:
+                require(allowed==["D0"], f"machine role must bypass model: {role}")
+            else:
+                require("D0" not in allowed, f"invalid model role: {role}")
+        catalog = f["model_catalog"]
+        unique_ids(catalog["models"])
+        for model in catalog["models"]:
+            require(model["default_class"] in classes-{"D0"}, "invalid candidate class")
+            require(model["source"] in catalog["sources"], "unknown catalog source")
+            require(model["qualification"]=="unmeasured", "catalog does not establish qualification")
+            require(bool(model["roles"]) and all(role in role_classes and
+                    model["default_class"] in role_classes[role] for role in model["roles"]),
+                    f"invalid candidate role: {model['id']}")
         routes = f["routing"]["rules"]
         causes = [r["cause"] for r in routes]
         require(set(causes) == {"L0","L1","L2","L3A","L3B","L4","L5"} and len(causes)==7, "route coverage")
@@ -194,6 +216,19 @@ class Registry:
             return {**out,"action":routing["exhausted_action"],"auto_eligible":False}
         return {**out,**route}
 
+    def model_candidates(self, role, task_class):
+        profiles = self.framework["model_profiles"]
+        require(role in profiles["role_class_candidates"], "unknown candidate role")
+        require(task_class in profiles["role_class_candidates"][role],
+                "workload class not allowed for role")
+        catalog = self.framework["model_catalog"]
+        candidates = [m["id"] for m in catalog["models"]
+                      if m["default_class"]==task_class and role in m["roles"]]
+        return {"snapshot":self.snapshot, "role":role, "task_class":task_class,
+                "execution_kind":"machine" if task_class=="D0" else "model",
+                "candidate_ids":sorted(candidates), "qualified_ids":[],
+                "permission_granted":False, "catalog_as_of":catalog["as_of"]}
+
     def plan(self, stage):
         require(stage in self.project["stages"], f"unknown stage: {stage}")
         value = self.project["stages"][stage]
@@ -217,6 +252,9 @@ def main(argv=None):
     r.add_argument("--detected",required=True)
     r.add_argument("--signal",required=True)
     r.add_argument("--attempts",type=int,default=0)
+    mc=sub.add_parser("model-candidates")
+    mc.add_argument("--role",required=True)
+    mc.add_argument("--class",dest="task_class",required=True)
     sub.add_parser("plan").add_argument("--stage",required=True)
     a=p.parse_args(argv)
     try:
@@ -231,6 +269,8 @@ def main(argv=None):
             out={"snapshot":reg.snapshot,"affected":reg.impact(a.id)}
         elif a.cmd=="route":
             out=reg.route(a.detected,a.signal,a.attempts)
+        elif a.cmd=="model-candidates":
+            out=reg.model_candidates(a.role,a.task_class)
         else:
             out=reg.plan(a.stage)
         sys.stdout.buffer.write(canonical(out)+b"\n")

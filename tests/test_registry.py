@@ -27,6 +27,26 @@ class RegistryTests(unittest.TestCase):
         direct=self.r.record("POL-005")
         self.assertIn("framework#/model_profiles",direct["resolved_refs"])
 
+    def test_model_classes_are_not_authority(self):
+        t1=self.r.model_candidates("worker","T1")
+        self.assertIn("gemini-4-neon",t1["candidate_ids"])
+        self.assertNotIn("gemini-4-carbon",t1["candidate_ids"])
+        self.assertEqual(t1["qualified_ids"],[])
+        self.assertFalse(t1["permission_granted"])
+        self.assertIn("gemini-4-carbon",self.r.model_candidates("worker","T0")["candidate_ids"])
+
+    def test_machine_roles_bypass_model(self):
+        value=self.r.model_candidates("runner","D0")
+        self.assertEqual(value["execution_kind"],"machine")
+        self.assertEqual(value["candidate_ids"],[])
+        with self.assertRaises(ValueError):
+            self.r.model_candidates("runner","T1")
+
+    def test_catalog_does_not_pollute_worker_context(self):
+        packet=self.r.context(["devgov/core.py"],[])
+        self.assertNotIn("framework#/model_catalog",packet["resolved_refs"])
+        self.assertIn("framework#/model_catalog",self.r.record("POL-006")["resolved_refs"])
+
     def test_overflow_and_unknown_path(self):
         for paths,limit in [(["devgov/core.py"],10),(["unmapped.py"],32000)]:
             with self.assertRaises(ValueError):

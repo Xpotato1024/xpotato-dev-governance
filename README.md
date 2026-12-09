@@ -24,3 +24,11 @@ or permission. The plan command does not execute checks. The context budget is
 UTF-8 bytes, not tokens. Host rulesets and trusted independent CI are not yet
 enforced. See docs/architecture.md, docs/verification.md, docs/velocity.md
 and docs/roadmap.md. No license/publication decision has been made.
+
+Model workload classes and candidate discovery:
+
+    python3 -m devgov record POL-005
+    python3 -m devgov record POL-006
+    python3 -m devgov model-candidates --role worker --class T2
+
+See docs/model-routing.md. Candidate discovery is not model qualification.

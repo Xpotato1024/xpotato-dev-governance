@@ -6,7 +6,8 @@ captures intent and relays escalations; it is not a development orchestrator.
 The orchestrator understands L0-L5, but understanding a layer grants no
 permission to change it. Workers execute bounded tasks in isolated worktrees.
 Role selection is capability-, cost-, latency-, reliability- and risk-based;
-vendor/model names are illustrative, not dependencies. Independent acceptance
+vendor/model names are illustrative, not dependencies. See POL-005/POL-006 and
+[model-routing.md](model-routing.md) for workload classes and the dated catalog. Independent acceptance
 requires independent authority and oracle, not merely a different model.
 
 A task envelope should pin goal, requirement IDs, authorized scope, base and

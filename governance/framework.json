@@ -200,29 +200,139 @@
     }
   ],
   "model_profiles": {
-    "selection": "Role and capability first; model/vendor, latency, cost, tool access, data restrictions and task risk are parameters.",
-    "examples": {
+    "schema_version": 1,
+    "status": "draft",
+    "rule": "Role, task class, capability, execution identity and authority are separate. Model class is a provisional workload fit, not a universal rank or authorization.",
+    "classes": [
+      {
+        "id": "D0",
+        "kind": "machine",
+        "description": "Deterministic operation with known algorithm or reproducible oracle. Bypass LLM."
+      },
+      {
+        "id": "T3",
+        "kind": "model",
+        "description": "Constrained repetitive semantic work; complete instructions and machine-verifiable output; no design decisions."
+      },
+      {
+        "id": "T2",
+        "kind": "model",
+        "description": "Bounded standard implementation; known interfaces and acceptance oracle; limited local decisions."
+      },
+      {
+        "id": "T1",
+        "kind": "model",
+        "description": "Complex subsystem implementation, cross-file debugging, coordinated refactoring, routine orchestration and semantic review where qualified."
+      },
+      {
+        "id": "T0",
+        "kind": "model",
+        "description": "Deep architectural reasoning, unresolved complex failures, cross-layer design, high-uncertainty long-horizon work and difficult reviews."
+      }
+    ],
+    "role_class_candidates": {
       "resident_agent": [
-        "Dot",
-        "Muse",
-        "Grok"
+        "T0",
+        "T1",
+        "T2",
+        "T3"
       ],
       "orchestrator": [
-        "Astra",
-        "Fable",
-        "Neon"
+        "T0",
+        "T1"
       ],
       "worker": [
-        "Sol",
-        "Carbon",
-        "Opus",
-        "local LLM"
+        "T0",
+        "T1",
+        "T2",
+        "T3"
       ],
       "independent_reviewer": [
-        "Independent model or human"
+        "T0",
+        "T1",
+        "T2",
+        "T3"
+      ],
+      "runner": [
+        "D0"
+      ],
+      "policy_engine": [
+        "D0"
       ]
     },
-    "note": "Illustrative historical candidates, not requirements or current capability claims. Different invocations are not sufficient independence if authority and oracle are shared."
+    "role_specializations": {
+      "resident_agent": "Persistent intake and escalation; model capability depends on intake task. No implicit project mutation.",
+      "orchestrator": "Owns layer-aware plan and diagnosis; routine plan T1, complex design/triage T0; retains integration responsibility.",
+      "worker": "T0 specialist on hard subproblem; T1 senior implementation; T2 scoped implementation; T3 constrained semantic work.",
+      "independent_reviewer": "Model class depends on semantic review complexity; structured mechanical checks always D0. Independent authority and identity required; no self-approval."
+    },
+    "task_dimensions": [
+      "ambiguity",
+      "dependency_span",
+      "novelty",
+      "risk",
+      "reversibility",
+      "oracle_strength",
+      "tool_requirements",
+      "modalities",
+      "data_policy",
+      "deadline",
+      "budget"
+    ],
+    "decision_sequence": [
+      "if mechanically decidable, dispatch D0",
+      "derive task class and required capabilities from approved task envelope",
+      "filter exact model+version+harness+effort+execution channel by availability, data and authority policy",
+      "require task-class qualification and capability evidence",
+      "among eligible options optimize expected time and cost to accepted outcome within hard risk and budget constraints",
+      "execute in authorized scope, independently verify, escalate on measured failure or changed complexity"
+    ],
+    "qualification": {
+      "key": [
+        "model_id",
+        "model_version",
+        "harness_version",
+        "reasoning_effort",
+        "execution_channel",
+        "task_class",
+        "task_family",
+        "evaluation_suite_version"
+      ],
+      "metrics": [
+        "independent_acceptance_rate",
+        "first_pass_acceptance_rate",
+        "p50_end_to_end_s",
+        "p95_end_to_end_s",
+        "cost_per_accepted_task",
+        "rework_s",
+        "contract_violation_rate",
+        "tool_failure_rate",
+        "evidence_completeness"
+      ],
+      "rules": [
+        "Provider benchmarks establish candidates, not project qualification.",
+        "No qualified model -> explicit unqualified pilot under isolation or replan; no silent promotion to production.",
+        "A different model is not independent if the execution identity, authority or oracle is shared."
+      ]
+    },
+    "escalation": {
+      "triggers": [
+        "task scope or ambiguity increased",
+        "repeated independently observed failure",
+        "required capability absent",
+        "budget or deadline risk",
+        "causal layer changed"
+      ],
+      "actions": [
+        "diagnose",
+        "obtain deterministic evidence",
+        "partition or upgrade task class",
+        "switch qualified model or harness",
+        "request delegated authority only if needed"
+      ],
+      "deescalation": "When scope and oracle become sufficiently explicit, delegate remaining work to a lower-cost qualified class; do not lower mandatory verification."
+    },
+    "examples_note": "Candidate model data is a separate versioned section framework#/model_catalog. No model has been qualified by XDG yet."
   },
   "routing": {
     "rules": [
@@ -392,5 +502,194 @@
       }
     },
     "optimization": "Minimize end-to-end lead time and rework under hard constraints, risk appetite and budgets. Avoid global max quality, max coverage or arbitrary gates. Stop polishing when acceptance holds and marginal benefit is below cost; never label incomplete mandatory work complete."
+  },
+  "model_catalog": {
+    "schema_version": 1,
+    "as_of": "2026-12-09",
+    "status": "candidate_snapshot",
+    "sources": {
+      "openai": "https://developers.openai.com/api/docs/guides/model-selection",
+      "anthropic": "https://platform.claude.com/docs/en/models/overview",
+      "neon": "https://deepmind.google/models/model-cards/gemini-4-neon/",
+      "carbon": "https://deepmind.google/models/model-cards/gemini-4-carbon/",
+      "hydrogen": "https://deepmind.google/models/model-cards/gemini-4-hydrogen/",
+      "deepseek": "https://api-docs.deepseek.com/quick_start/pricing/"
+    },
+    "models": [
+      {
+        "id": "gpt-6.2-astra",
+        "name": "GPT-6.2 Astra",
+        "default_class": "T0",
+        "roles": [
+          "orchestrator",
+          "worker",
+          "independent_reviewer"
+        ],
+        "source": "openai",
+        "notes": "Complex professional reasoning and engineering.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "claude-fable-5-2",
+        "name": "Claude Fable 5.2",
+        "default_class": "T0",
+        "roles": [
+          "orchestrator",
+          "worker",
+          "independent_reviewer"
+        ],
+        "source": "anthropic",
+        "notes": "Demanding reasoning and long-horizon work.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "gemini-4-carbon",
+        "name": "Gemini 4 Carbon",
+        "default_class": "T0",
+        "roles": [
+          "orchestrator",
+          "worker",
+          "independent_reviewer"
+        ],
+        "source": "carbon",
+        "notes": "Deep long-horizon engineering, hard debugging and auditing.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "gpt-6.2-sol",
+        "name": "GPT-6.2 Sol",
+        "default_class": "T1",
+        "roles": [
+          "orchestrator",
+          "worker",
+          "independent_reviewer"
+        ],
+        "source": "openai",
+        "notes": "Complex multistep implementation and efficient agent work.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "gemini-4-neon",
+        "name": "Gemini 4 Neon",
+        "default_class": "T1",
+        "roles": [
+          "orchestrator",
+          "worker",
+          "independent_reviewer"
+        ],
+        "source": "neon",
+        "notes": "Complex production coding, fast coordination and iterative debugging; adapted from Carbon.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "claude-opus-5-5",
+        "name": "Claude Opus 5.5",
+        "default_class": "T1",
+        "roles": [
+          "orchestrator",
+          "worker",
+          "independent_reviewer"
+        ],
+        "source": "anthropic",
+        "notes": "Long-running agentic coding; evaluate T0 use separately.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "gpt-6.1-terra",
+        "name": "GPT-6.1 Terra",
+        "default_class": "T2",
+        "roles": [
+          "worker",
+          "independent_reviewer"
+        ],
+        "source": "openai",
+        "notes": "Visual reasoning, computer use and scoped fixes.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "claude-sonnet-5-5",
+        "name": "Claude Sonnet 5.5",
+        "default_class": "T2",
+        "roles": [
+          "worker",
+          "independent_reviewer"
+        ],
+        "source": "anthropic",
+        "notes": "Speed-quality balance for well-scoped work.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "gemini-4-hydrogen",
+        "name": "Gemini 4 Hydrogen",
+        "default_class": "T2",
+        "roles": [
+          "worker",
+          "independent_reviewer"
+        ],
+        "source": "hydrogen",
+        "notes": "Fast everyday agentic implementation and tool workflows.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "gpt-6-luna",
+        "name": "GPT-6 Luna",
+        "default_class": "T3",
+        "roles": [
+          "worker",
+          "resident_agent",
+          "independent_reviewer"
+        ],
+        "source": "openai",
+        "notes": "Small frequent tasks, extraction and bounded edits.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "claude-haiku-5-5",
+        "name": "Claude Haiku 5.5",
+        "default_class": "T3",
+        "roles": [
+          "worker",
+          "resident_agent",
+          "independent_reviewer"
+        ],
+        "source": "anthropic",
+        "notes": "Classification, extraction and high-volume constrained work.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "deepseek-flash",
+        "name": "DeepSeek V4.1 Flash",
+        "default_class": "T2",
+        "roles": [
+          "worker"
+        ],
+        "source": "deepseek",
+        "notes": "Low-cost candidate for bounded tasks; T3 or T1 only after task-specific evaluation.",
+        "qualification": "unmeasured"
+      },
+      {
+        "id": "deepseek-v4-pro",
+        "name": "DeepSeek V4 Pro",
+        "default_class": "T2",
+        "roles": [
+          "worker"
+        ],
+        "source": "deepseek",
+        "notes": "Provisional evaluation candidate; higher-tier eligibility not excluded.",
+        "qualification": "unmeasured"
+      }
+    ],
+    "local_models": {
+      "default_class": null,
+      "rule": "Register exact weights/revision, quantization, inference runtime, hardware, tools and task-specific evals. Do not assume local models share a tier."
+    },
+    "resident_products": {
+      "examples": [
+        "Dot",
+        "Muse",
+        "Grok"
+      ],
+      "rule": "Agent products, not interchangeable model IDs; assess role and execution capabilities separately."
+    }
   }
 }

@@ -1,0 +1,14 @@
+{
+  "id": "POL-006",
+  "kind": "policy",
+  "status": "active",
+  "scope": [
+    "governance"
+  ],
+  "depends_on": [
+    "POL-005"
+  ],
+  "data": {
+    "ref": "framework#/model_catalog"
+  }
+}

@@ -25,3 +25,8 @@ Prototype gaps: common schema only; byte-based context budget; section-level ref
 revision are not yet included in packets; declared routing is not causal inference or action
 authorization; test plan is not a gate executor; no waiver evaluator, durable
 state machine, protected ruleset, signed evidence or production release gate.
+
+Model routing: workload classes and dated candidate catalog are now defined;
+implement task-class qualification, capability/availability filters, expected
+accepted-outcome cost and latency optimization, model/harness/channel evaluation
+and authority-aware escalation. Candidate discovery is not qualification.
