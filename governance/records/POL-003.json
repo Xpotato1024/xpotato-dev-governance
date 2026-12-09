@@ -1,0 +1,14 @@
+{
+  "id": "POL-003",
+  "kind": "policy",
+  "status": "active",
+  "scope": [
+    "governance"
+  ],
+  "depends_on": [
+    "POL-001"
+  ],
+  "data": {
+    "ref": "framework#/layers"
+  }
+}

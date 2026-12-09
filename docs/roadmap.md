@@ -21,7 +21,7 @@ layers, role authority, task/incident lifecycle, threat model and risk profiles.
    and benchmarks for accepted-change lead time, cost, defect escape, escalation
    and debt age. Version and migrate framework contracts.
 
-Prototype gaps: common schema only; byte-based context budget; full framework
-included in context; declared routing is not causal inference or action
+Prototype gaps: common schema only; byte-based context budget; section-level reference resolution only; task authorization and candidate
+revision are not yet included in packets; declared routing is not causal inference or action
 authorization; test plan is not a gate executor; no waiver evaluator, durable
 state machine, protected ruleset, signed evidence or production release gate.

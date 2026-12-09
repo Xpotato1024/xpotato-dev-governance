@@ -51,9 +51,11 @@ JSON Schema) for typed quantities and generated bindings, not copied numbers.
 Current prototype validates common graph structure, not arbitrary domain
 constraints. Resolve active scope + dependency closure + global policy.
 Emit canonical JSON bound to governance digest. A byte cap fails closed.
-The prototype includes global policy references and the full framework;
-production must resolve field-level references selectively instead of injecting
-the full framework. Use content-addressed retrieval and exact tokenizers,
+The prototype resolves only framework JSON references declared by selected
+records. Role/model/layer definitions are individually retrievable by ID.
+Field granularity is currently a whole top-level section; nested contract
+selection and model-specific token budgeting remain future work.
+Use content-addressed retrieval and exact tokenizers,
 dependency-indexed pagination, incremental context and revision invalidation.
 Never substitute lossy summarization for mandatory facts. Graph completeness
 depends on modeled dependencies; measure retrieval recall against known tasks.

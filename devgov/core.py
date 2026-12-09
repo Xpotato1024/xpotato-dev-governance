@@ -123,6 +123,20 @@ class Registry:
             require(c["argv"] and all(isinstance(v,str) and v for v in c["argv"]), f"invalid argv: {k}")
             require(c["covers"] and set(c["covers"]) <= {k for k,r in records.items() if active(r)}, f"invalid coverage: {k}")
 
+    def resolve_ref(self, ref):
+        require(ref.startswith("framework#/"), f"unsupported ref: {ref}")
+        target = self.framework
+        for part in ref.removeprefix("framework#/").split("/"):
+            require(isinstance(target, dict) and part in target, f"unresolved ref: {ref}")
+            target = target[part]
+        return target
+
+    def record(self, key):
+        row = self.records[key]
+        ref = row["data"].get("ref")
+        return {"snapshot": self.snapshot, "record": row,
+                "resolved_refs": {ref: self.resolve_ref(ref)} if ref else {}}
+
     def graph(self):
         return {k:r["depends_on"] for k,r in self.records.items() if active(r)}
 
@@ -147,7 +161,10 @@ class Registry:
             row = {k:v for k,v in self.records[key].items() if k not in {"rationale","supersedes"}}
             resolved.append(row)
         packet = {"snapshot":self.snapshot,"components":sorted(components),
-                  "records":resolved,"framework":self.framework,
+                  "records":resolved,
+                  "resolved_refs":{ref:self.resolve_ref(ref) for ref in sorted({
+                      self.records[key]["data"]["ref"] for key in selected
+                      if "ref" in self.records[key]["data"]})},
                   "checks":sorted(k for k,c in self.project["checks"].items() if set(c["covers"]) & set(selected))}
         if limit is None:
             limit = self.project["budgets"]["default_context_bytes"]
@@ -209,7 +226,7 @@ def main(argv=None):
         elif a.cmd=="context":
             out=reg.context(a.path,a.id,a.max_bytes)
         elif a.cmd=="record":
-            out={"snapshot":reg.snapshot,"record":reg.records[a.id]}
+            out=reg.record(a.id)
         elif a.cmd=="impact":
             out={"snapshot":reg.snapshot,"affected":reg.impact(a.id)}
         elif a.cmd=="route":

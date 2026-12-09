@@ -18,7 +18,8 @@ execution. The canonical definitions are in governance/framework.json.
     python3 -m unittest discover -s tests -v
 
 The CLI demonstrates deterministic registry validation, effective context,
-impact and recovery planning. Route output is a proposal, not proof of cause
+impact and recovery planning. Context resolves selected framework sections;
+role and layer definitions can be retrieved separately by stable ID. Route output is a proposal, not proof of cause
 or permission. The plan command does not execute checks. The context budget is
 UTF-8 bytes, not tokens. Host rulesets and trusted independent CI are not yet
 enforced. See docs/architecture.md, docs/verification.md, docs/velocity.md

@@ -19,6 +19,14 @@ class RegistryTests(unittest.TestCase):
         self.assertNotIn("ADR-001",[x["id"] for x in a["records"]])
         self.assertIn("POL-002",[x["id"] for x in a["records"]])
 
+    def test_context_resolves_only_selected_references(self):
+        packet=self.r.context(["devgov/core.py"],[])
+        self.assertNotIn("framework",packet)
+        self.assertIn("framework#/routing",packet["resolved_refs"])
+        self.assertNotIn("framework#/model_profiles",packet["resolved_refs"])
+        direct=self.r.record("POL-005")
+        self.assertIn("framework#/model_profiles",direct["resolved_refs"])
+
     def test_overflow_and_unknown_path(self):
         for paths,limit in [(["devgov/core.py"],10),(["unmapped.py"],32000)]:
             with self.assertRaises(ValueError):
