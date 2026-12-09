@@ -28,7 +28,8 @@
   ],
   "budgets": {
     "max_same_fingerprint_attempts": 2,
-    "default_context_bytes": 32000
+    "default_context_bytes": 32000,
+    "max_reconcile_candidates": 3
   },
   "checks": {
     "CHK-001": {
@@ -62,7 +63,9 @@
         "CON-003",
         "POL-002",
         "POL-005",
-        "POL-006"
+        "POL-006",
+        "POL-007",
+        "CON-004"
       ]
     }
   },

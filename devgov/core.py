@@ -59,6 +59,7 @@ class Registry:
         self.root = Path(root)
         self.framework = read_json(self.root / "governance/framework.json")
         self.project = read_json(self.root / "governance/project.json")
+        self.continuity = read_json(self.root / "governance/continuity.json")
         rows = []
         for path in sorted((self.root / "governance/records").glob("*.json")):
             row = read_json(path)
@@ -67,7 +68,7 @@ class Registry:
         unique_ids(rows)
         self.records = {r["id"]: r for r in rows}
         self.validate()
-        self.snapshot = hashlib.sha256(canonical([self.framework, self.project, self.records])).hexdigest()
+        self.snapshot = hashlib.sha256(canonical([self.framework, self.project, self.records, self.continuity])).hexdigest()
 
     def validate(self):
         f, p, records = self.framework, self.project, self.records
@@ -75,6 +76,8 @@ class Registry:
         require(unique_ids(f["principles"]) == {f"P{i:02}" for i in range(1,15)}, "principle IDs")
         require(unique_ids(f["layers"]) == {f"L{i}" for i in range(6)}, "layer IDs")
         roles = unique_ids(f["roles"])
+        from .continuity import validate_manifest
+        validate_manifest(self.continuity, records, roles)
         profiles = f["model_profiles"]
         classes = unique_ids(profiles["classes"])
         require(classes == {"D0","T0","T1","T2","T3"}, "invalid workload classes")
@@ -84,7 +87,7 @@ class Registry:
         require(set(role_classes) <= roles, "unknown model role")
         for role, allowed in role_classes.items():
             require(bool(allowed) and set(allowed)<=classes, f"invalid classes for {role}")
-            if role in {"runner","policy_engine"}:
+            if role in {"runner","policy_engine","machine_reconciler"}:
                 require(allowed==["D0"], f"machine role must bypass model: {role}")
             else:
                 require("D0" not in allowed, f"invalid model role: {role}")
@@ -256,6 +259,11 @@ def main(argv=None):
     mc.add_argument("--role",required=True)
     mc.add_argument("--class",dest="task_class",required=True)
     sub.add_parser("plan").add_argument("--stage",required=True)
+    rc=sub.add_parser("reconcile")
+    rc.add_argument("--target",required=True)
+    rc.add_argument("--revision")
+    rc.add_argument("--as-of")
+    rc.add_argument("--state")
     a=p.parse_args(argv)
     try:
         reg=Registry(a.root)
@@ -271,6 +279,12 @@ def main(argv=None):
             out=reg.route(a.detected,a.signal,a.attempts)
         elif a.cmd=="model-candidates":
             out=reg.model_candidates(a.role,a.task_class)
+        elif a.cmd=="reconcile":
+            from .continuity import reconcile
+            from datetime import datetime, timezone
+            import subprocess
+            revision=a.revision or subprocess.check_output(["git","rev-parse","HEAD"],cwd=reg.root,text=True).strip()
+            out=reconcile(reg,a.target,revision,a.as_of or datetime.now(timezone.utc).isoformat(),read_json(Path(a.state)) if a.state else None)
         else:
             out=reg.plan(a.stage)
         sys.stdout.buffer.write(canonical(out)+b"\n")

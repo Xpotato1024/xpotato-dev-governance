@@ -70,3 +70,11 @@ and workflow. Persist candidate commit, policy digest, environment and results.
 Use isolated branches/worktrees, dependency-aware scheduling and merge
 revalidation to prevent concurrent changes from invalidating evidence.
 The local CLI is not an authorization service or a sandbox.
+
+## Program-level continuation
+
+A separate machine reconciler owns target-scoped structural readiness and
+continuation proposals; individual AI sessions may exit without declaring the
+program complete. Independent audits must include unimplemented capability and
+real product quality, not just code review. See POL-007, CON-004 and
+[continuity.md](continuity.md).

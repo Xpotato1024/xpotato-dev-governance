@@ -1,0 +1,15 @@
+{
+  "id": "POL-007",
+  "kind": "policy",
+  "status": "active",
+  "scope": [
+    "governance"
+  ],
+  "depends_on": [
+    "POL-001",
+    "POL-002"
+  ],
+  "data": {
+    "ref": "framework#/continuity"
+  }
+}

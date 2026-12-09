@@ -70,7 +70,7 @@
     {
       "id": "P14",
       "name": "Continuous Codification",
-      "statement": "Convert recurring errors and decisions to contracts, checks, tooling or explicit decisions where justified."
+      "statement": "Convert recurring errors and decisions to contracts, checks, tooling or explicit decisions where justified. Persist unresolved improvement obligations and reconsider them through bounded reconciliation."
     }
   ],
   "layers": [
@@ -161,6 +161,11 @@
       "id": "release_authority",
       "kind": "delegated_authority",
       "responsibility": "Authorized merge, deployment and rollback"
+    },
+    {
+      "id": "machine_reconciler",
+      "kind": "machine",
+      "responsibility": "Reconcile target obligations and observed state, detect stale work and produce next-action proposals; no semantic acceptance or authority grants"
     }
   ],
   "objectives": [
@@ -178,7 +183,11 @@
         "change cost",
         "regression risk",
         "knowledge reuse",
-        "debt age"
+        "debt age",
+        "oldest_eligible_age",
+        "expired_deferrals",
+        "last_successful_reconcile",
+        "unresolved_required_obligations"
       ]
     },
     {
@@ -257,6 +266,9 @@
         "D0"
       ],
       "policy_engine": [
+        "D0"
+      ],
+      "machine_reconciler": [
         "D0"
       ]
     },
@@ -691,5 +703,51 @@
       ],
       "rule": "Agent products, not interchangeable model IDs; assess role and execution capabilities separately."
     }
+  },
+  "continuity": {
+    "schema_version": 1,
+    "status": "draft",
+    "rule": "Ending an agent session, passing a task gate, or publishing an audit is not product completion. An external controller owns target-scoped termination; a required obligation cannot vanish when a session ends.",
+    "principles": [
+      "P07",
+      "P08",
+      "P09",
+      "P12",
+      "P13",
+      "P14"
+    ],
+    "levels": [
+      "attempt",
+      "task",
+      "milestone",
+      "product_target",
+      "maintenance"
+    ],
+    "target_contract": "Freeze target ID, capability inventory, required acceptance criteria, supported environments, product-quality dimensions, audit scope and authority. Changes require independent authorization; no silent downgrade to MVP.",
+    "audit_contract": "Independent discovery audits traverse normative capability inventory and actual product surfaces in both directions, test real workflows, distinguish missing/partial/stub/untested/accepted, and report unregistered findings. Absence of findings is not evidence of complete coverage. Audit scope and blind spots must be explicit.",
+    "state_contract": "Persist obligation ID, generation, owner, dependencies, acceptance criteria, state, revision-bound evidence, findings, disposition, leases and next review times. Unknown is not pass; required items cannot be waived by the implementer.",
+    "triggers": [
+      "task_exit",
+      "revision_or_contract_change",
+      "ci_or_runtime_failure",
+      "periodic_scan",
+      "independent_discovery",
+      "external_watchdog"
+    ],
+    "cycle": [
+      "observe",
+      "reconcile_target",
+      "discover_missing_obligations",
+      "persist_and_deduplicate",
+      "authorize_and_claim",
+      "execute",
+      "verify_independently",
+      "reconcile_target"
+    ],
+    "termination": "A deterministic controller checks required obligation coverage, independently accepted evidence, required audit coverage, unresolved findings, valid dispositions and current revision/policy. It cannot establish semantic truth or authenticity from untrusted data; an independently controlled trusted verifier and release authority are required. Session exit must yield a persisted continuation or explicit blocked/idle state.",
+    "boundedness": "Use explicit target, risk and capacity budgets, review dates, retry ceilings and prioritization. Budget exhaustion is not completion. Stop optional polishing when marginal benefit is insufficient; retain authorized deferrals and reject low-value proposals explicitly. Healthy idle is legitimate.",
+    "supervision": "Use event triggers plus periodic reconciliation. Persist last successful scan, queue age, stale leases, expired waivers and missing heartbeat; an independent watchdog must observe the scheduler from another failure domain. A schedule alone is not an availability guarantee.",
+    "dispatch": "Durable idempotency key per obligation generation and action, atomic claim/outbox, lease and fencing, recheck revision, authority and dependency immediately before action. Resume without duplicating effective work.",
+    "prototype_boundary": "Read-only candidate and structural readiness report. No trusted receipt authentication, durable queue/claim, auto dispatch, actual semantic audit, or release authorization. No final success claim."
   }
 }

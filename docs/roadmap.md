@@ -30,3 +30,11 @@ Model routing: workload classes and dated candidate catalog are now defined;
 implement task-class qualification, capability/availability filters, expected
 accepted-outcome cost and latency optimization, model/harness/channel evaluation
 and authority-aware escalation. Candidate discovery is not qualification.
+
+## Executable backlog
+
+The provisional product target, dependencies and acceptance criteria are now
+in governance/continuity.json. Use `python3 -m devgov reconcile --target product`
+to inspect unresolved obligations and missing audits. Roadmap text does not
+close or activate work. See docs/continuity.md. The read-only report is a
+bootstrap, not an automated dispatch or completion authority.

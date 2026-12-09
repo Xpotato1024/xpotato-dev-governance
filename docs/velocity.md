@@ -37,3 +37,7 @@ Use risk-tiered fast paths, parallel independent work, cached revision-bound
 checks, deterministic context and incremental impact analysis. Avoid creating
 a bespoke governance service where existing compiler/CI/policy tooling suffices.
 Measure cost and benefit of a new control before making it mandatory.
+
+Bounded incompleteness is an explicit, authorized disposition, not an implicit
+permission to end the development loop. Distinguish target completion from
+session termination and from healthy idle; reconcile expired deferrals.

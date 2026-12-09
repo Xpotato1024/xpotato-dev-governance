@@ -32,3 +32,11 @@ Model workload classes and candidate discovery:
     python3 -m devgov model-candidates --role worker --class T2
 
 See docs/model-routing.md. Candidate discovery is not model qualification.
+
+Target-level completion and continuity:
+
+    python3 -m devgov reconcile --target product
+    python3 -m devgov record POL-007
+
+See docs/continuity.md and governance/continuity.json. Scheduled reconciliation
+reports unresolved scope; it does not launch agents or grant completion.

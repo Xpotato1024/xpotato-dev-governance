@@ -1,0 +1,263 @@
+{
+  "schema_version": 1,
+  "status": "draft",
+  "targets": {
+    "product": {
+      "title": "Product-level XDG release (provisional target, not authorized for release)",
+      "required_ids": [
+        "OBL-001",
+        "OBL-002",
+        "OBL-003",
+        "OBL-004",
+        "OBL-005",
+        "OBL-006",
+        "OBL-007",
+        "OBL-008",
+        "OBL-009"
+      ],
+      "optional_ids": [
+        "OBL-010"
+      ],
+      "audit_ids": [
+        "AUD-001",
+        "AUD-002",
+        "AUD-003",
+        "AUD-004"
+      ]
+    }
+  },
+  "audits": [
+    {
+      "id": "AUD-001",
+      "scope": "Independent requirements-to-capability inventory; missing, partial, stub, orphan or undocumented feature; coverage denominators and blind spots."
+    },
+    {
+      "id": "AUD-002",
+      "scope": "Real end-to-end workflows in supported environments; integration, failure paths and recovery; no mock-only proof."
+    },
+    {
+      "id": "AUD-003",
+      "scope": "Product readiness across installation, usability, security, reliability, upgrade, maintainability, performance and operational observability; thresholds must be approved."
+    },
+    {
+      "id": "AUD-004",
+      "scope": "Unregistered improvement and defect discovery, disposition and residual risk; reconcile discovered findings into durable obligations."
+    }
+  ],
+  "obligations": [
+    {
+      "id": "OBL-001",
+      "layer": "L1",
+      "owner": "specification_owner",
+      "priority": 100,
+      "depends_on": [],
+      "record_ids": [
+        "POL-001",
+        "CON-001"
+      ],
+      "title": "Typed requirements, contracts and ADRs",
+      "criteria": [
+        {
+          "id": "OBL-001-AC1",
+          "statement": "Domain schema rejects invalid units, values, derived constraints and conflicting authority; generated bindings stay synchronized.",
+          "verification": "independent_hybrid"
+        }
+      ]
+    },
+    {
+      "id": "OBL-002",
+      "layer": "L3A",
+      "owner": "worker",
+      "priority": 90,
+      "depends_on": [
+        "OBL-001"
+      ],
+      "record_ids": [
+        "CON-001"
+      ],
+      "title": "Scalable context engine",
+      "criteria": [
+        {
+          "id": "OBL-002-AC1",
+          "statement": "Versioned task envelopes resolve required records, exact token budgets and invalidation; retrieval recall and cost measured against fixtures.",
+          "verification": "independent_hybrid"
+        }
+      ]
+    },
+    {
+      "id": "OBL-003",
+      "layer": "L2",
+      "owner": "governance_owner",
+      "priority": 100,
+      "depends_on": [
+        "OBL-001"
+      ],
+      "record_ids": [
+        "POL-002",
+        "CON-003"
+      ],
+      "title": "Trusted policy and verification",
+      "criteria": [
+        {
+          "id": "OBL-003-AC1",
+          "statement": "Independent gate evaluates trusted base policy, protected oracle, permissions, waiver scope and expiry; negative bypass tests pass.",
+          "verification": "independent_hybrid"
+        }
+      ]
+    },
+    {
+      "id": "OBL-004",
+      "layer": "L3A",
+      "owner": "worker",
+      "priority": 85,
+      "depends_on": [
+        "OBL-003"
+      ],
+      "record_ids": [
+        "CON-003"
+      ],
+      "title": "Verification execution and test planning",
+      "criteria": [
+        {
+          "id": "OBL-004-AC1",
+          "statement": "Execute prescribed checks; bind evidence to candidate and toolchain; stage/impact selection and timeout budgets tested; mandatory checks cannot be skipped.",
+          "verification": "independent_hybrid"
+        }
+      ]
+    },
+    {
+      "id": "OBL-005",
+      "layer": "L3A",
+      "owner": "orchestrator",
+      "priority": 90,
+      "depends_on": [
+        "OBL-003",
+        "OBL-004"
+      ],
+      "record_ids": [
+        "CON-002",
+        "POL-007"
+      ],
+      "title": "Durable orchestration and recovery",
+      "criteria": [
+        {
+          "id": "OBL-005-AC1",
+          "statement": "Persist state across crashes, detect stale leases, route cause layer, atomically claim work, bound retries, resume unaffected tasks and escalate only unauthorized decisions.",
+          "verification": "independent_hybrid"
+        }
+      ]
+    },
+    {
+      "id": "OBL-006",
+      "layer": "L3A",
+      "owner": "orchestrator",
+      "priority": 80,
+      "depends_on": [
+        "OBL-003",
+        "OBL-005"
+      ],
+      "record_ids": [
+        "POL-005",
+        "POL-006"
+      ],
+      "title": "Qualified execution profile selection",
+      "criteria": [
+        {
+          "id": "OBL-006-AC1",
+          "statement": "Task-specific model/harness evals drive routing and fallback under authority, budget and latency; deterministic work bypasses models.",
+          "verification": "independent_hybrid"
+        }
+      ]
+    },
+    {
+      "id": "OBL-007",
+      "layer": "L2",
+      "owner": "governance_owner",
+      "priority": 95,
+      "depends_on": [
+        "OBL-003",
+        "OBL-005"
+      ],
+      "record_ids": [
+        "POL-007",
+        "CON-004"
+      ],
+      "title": "External completion controller and reconciliation",
+      "criteria": [
+        {
+          "id": "OBL-007-AC1",
+          "statement": "Trusted receipt and coverage verification, durable issue discovery/dispatch, watchdog and termination control survive agent exit; adversarial premature-completion tests pass.",
+          "verification": "independent_hybrid"
+        }
+      ]
+    },
+    {
+      "id": "OBL-008",
+      "layer": "L5",
+      "owner": "release_authority",
+      "priority": 70,
+      "depends_on": [
+        "OBL-002",
+        "OBL-004",
+        "OBL-005",
+        "OBL-006",
+        "OBL-007"
+      ],
+      "record_ids": [
+        "POL-001",
+        "CON-004"
+      ],
+      "title": "CLI/MCP and independent hub adapter",
+      "criteria": [
+        {
+          "id": "OBL-008-AC1",
+          "statement": "Documented install and real integration journey pass in declared supported environments; hub remains optional.",
+          "verification": "independent_hybrid"
+        }
+      ]
+    },
+    {
+      "id": "OBL-009",
+      "layer": "L4",
+      "owner": "independent_reviewer",
+      "priority": 75,
+      "depends_on": [
+        "OBL-008"
+      ],
+      "record_ids": [
+        "POL-001",
+        "CON-003",
+        "CON-004"
+      ],
+      "title": "Product-level operational acceptance",
+      "criteria": [
+        {
+          "id": "OBL-009-AC1",
+          "statement": "Independent clean-room capability inventory, real workflows, usability, security, crash recovery, upgrade, evidence and measured performance meet versioned acceptance targets; residual gaps dispositioned.",
+          "verification": "independent_hybrid"
+        }
+      ]
+    },
+    {
+      "id": "OBL-010",
+      "layer": "L2",
+      "owner": "governance_owner",
+      "priority": 30,
+      "depends_on": [
+        "OBL-009"
+      ],
+      "record_ids": [
+        "POL-002",
+        "POL-007"
+      ],
+      "title": "Optional further optimization",
+      "criteria": [
+        {
+          "id": "OBL-010-AC1",
+          "statement": "Measured cost-benefit supports improvement beyond accepted product boundary; no speculative work required.",
+          "verification": "independent_hybrid"
+        }
+      ]
+    }
+  ]
+}
