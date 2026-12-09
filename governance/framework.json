@@ -1,0 +1,396 @@
+{
+  "schema_version": 1,
+  "status": "draft",
+  "principles": [
+    {
+      "id": "P01",
+      "name": "Contract First",
+      "statement": "Define requirements, contracts and acceptance semantics before implementing."
+    },
+    {
+      "id": "P02",
+      "name": "Single Source of Truth",
+      "statement": "Each normative fact has one authority; derived artifacts reference or generate from it."
+    },
+    {
+      "id": "P03",
+      "name": "Mechanical Enforcement",
+      "statement": "Use deterministic checks for decidable obligations; do not substitute model opinion."
+    },
+    {
+      "id": "P04",
+      "name": "Separation of Responsibility",
+      "statement": "Separate human governance, AI reasoning, deterministic execution and independent acceptance."
+    },
+    {
+      "id": "P05",
+      "name": "Test Strategy First",
+      "statement": "Define test purpose, layer, oracle, coverage, trigger and resource budget before test implementation."
+    },
+    {
+      "id": "P06",
+      "name": "Architecture First",
+      "statement": "Prioritize system-wide boundaries and invariants over local fixes."
+    },
+    {
+      "id": "P07",
+      "name": "Traceability",
+      "statement": "Link requirements, contracts, decisions, components, checks and evidence using stable IDs."
+    },
+    {
+      "id": "P08",
+      "name": "Evidence-Based Completion",
+      "statement": "Derive completion from evidence and authorization, not self-report."
+    },
+    {
+      "id": "P09",
+      "name": "Independent Verification",
+      "statement": "Separate implementation and acceptance; protect oracles against self-approval."
+    },
+    {
+      "id": "P10",
+      "name": "Context Engineering",
+      "statement": "Resolve current normative facts by scope and dependency; retrieve history on demand."
+    },
+    {
+      "id": "P11",
+      "name": "Reproducibility",
+      "statement": "Bind evidence to candidate, policy snapshot, environment and toolchain."
+    },
+    {
+      "id": "P12",
+      "name": "Policy as Code",
+      "statement": "Enforce permissions, approval and exception policy outside the implementing agent."
+    },
+    {
+      "id": "P13",
+      "name": "Resource-Aware Engineering",
+      "statement": "Optimize delivery lead time and cost within risk and quality constraints; bound verification, context and retries."
+    },
+    {
+      "id": "P14",
+      "name": "Continuous Codification",
+      "statement": "Convert recurring errors and decisions to contracts, checks, tooling or explicit decisions where justified."
+    }
+  ],
+  "layers": [
+    {
+      "id": "L0",
+      "name": "Human Governance",
+      "authority": "human",
+      "responsibility": "Objectives, risk appetite, delegation, nondelegated value choices"
+    },
+    {
+      "id": "L1",
+      "name": "Specification",
+      "authority": "specification_owner",
+      "responsibility": "Requirements, contracts, architecture, ADR, acceptance semantics"
+    },
+    {
+      "id": "L2",
+      "name": "Development Governance",
+      "authority": "governance_owner",
+      "responsibility": "Quality gates, authority, context, test strategy, budget, allowed incompleteness"
+    },
+    {
+      "id": "L3",
+      "name": "Execution",
+      "authority": "orchestrator",
+      "responsibility": "L3A AI design and implementation; L3B deterministic execution"
+    },
+    {
+      "id": "L4",
+      "name": "Independent Verification",
+      "authority": "independent_reviewer",
+      "responsibility": "Evidence, checks, independent acceptance, defect identification"
+    },
+    {
+      "id": "L5",
+      "name": "Delivery and Operations",
+      "authority": "release_authority",
+      "responsibility": "Merge, release, deploy, monitoring, recovery"
+    }
+  ],
+  "roles": [
+    {
+      "id": "human",
+      "kind": "human",
+      "responsibility": "Goals, accountability and decisions outside delegated authority"
+    },
+    {
+      "id": "resident_agent",
+      "kind": "agent",
+      "responsibility": "Intent capture, task initiation, human interface, relay escalations; not default implementer"
+    },
+    {
+      "id": "orchestrator",
+      "kind": "agent",
+      "responsibility": "Layer-aware planning, causal diagnosis, decomposition, selection, coordination and integration"
+    },
+    {
+      "id": "worker",
+      "kind": "agent",
+      "responsibility": "Bounded design/implementation and self-check in isolated worktree"
+    },
+    {
+      "id": "runner",
+      "kind": "machine",
+      "responsibility": "Execute authorized jobs and return evidence; no quality judgment"
+    },
+    {
+      "id": "policy_engine",
+      "kind": "machine",
+      "responsibility": "Evaluate trusted policy, route known signals, enforce deterministic predicates"
+    },
+    {
+      "id": "specification_owner",
+      "kind": "delegated_authority",
+      "responsibility": "Authorize L1 changes within granted scope"
+    },
+    {
+      "id": "governance_owner",
+      "kind": "delegated_authority",
+      "responsibility": "Authorize L2 changes independently of implementer"
+    },
+    {
+      "id": "independent_reviewer",
+      "kind": "agent_or_human",
+      "responsibility": "Verify independent evidence; never approve own candidate or oracle changes"
+    },
+    {
+      "id": "release_authority",
+      "kind": "delegated_authority",
+      "responsibility": "Authorized merge, deployment and rollback"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "quality",
+      "measure": [
+        "escaped defects",
+        "requirement satisfaction",
+        "security and reliability"
+      ]
+    },
+    {
+      "id": "continuity",
+      "measure": [
+        "change cost",
+        "regression risk",
+        "knowledge reuse",
+        "debt age"
+      ]
+    },
+    {
+      "id": "governance",
+      "measure": [
+        "unauthorized change rate",
+        "evidence completeness",
+        "human escalation rate"
+      ]
+    },
+    {
+      "id": "velocity",
+      "measure": [
+        "end-to-end lead time",
+        "time to feedback",
+        "cost per accepted change",
+        "rework time"
+      ]
+    }
+  ],
+  "model_profiles": {
+    "selection": "Role and capability first; model/vendor, latency, cost, tool access, data restrictions and task risk are parameters.",
+    "examples": {
+      "resident_agent": [
+        "Dot",
+        "Muse",
+        "Grok"
+      ],
+      "orchestrator": [
+        "Astra",
+        "Fable",
+        "Neon"
+      ],
+      "worker": [
+        "Sol",
+        "Carbon",
+        "Opus",
+        "local LLM"
+      ],
+      "independent_reviewer": [
+        "Independent model or human"
+      ]
+    },
+    "note": "Illustrative historical candidates, not requirements or current capability claims. Different invocations are not sufficient independence if authority and oracle are shared."
+  },
+  "routing": {
+    "rules": [
+      {
+        "cause": "L0",
+        "owner": "human",
+        "action": "escalate_via_resident",
+        "authorization": "human_decision",
+        "auto_eligible": false
+      },
+      {
+        "cause": "L1",
+        "owner": "specification_owner",
+        "action": "propose_spec_change",
+        "authorization": "independent_spec_approval",
+        "auto_eligible": false
+      },
+      {
+        "cause": "L2",
+        "owner": "governance_owner",
+        "action": "propose_policy_change",
+        "authorization": "independent_policy_approval",
+        "auto_eligible": false
+      },
+      {
+        "cause": "L3A",
+        "owner": "worker",
+        "action": "repair_candidate",
+        "authorization": "existing_task_scope",
+        "auto_eligible": true
+      },
+      {
+        "cause": "L3B",
+        "owner": "runner",
+        "action": "repair_execution",
+        "authorization": "existing_job_scope",
+        "auto_eligible": true
+      },
+      {
+        "cause": "L4",
+        "owner": "independent_reviewer",
+        "action": "independent_revalidation",
+        "authorization": "independent_verification_authority",
+        "auto_eligible": false
+      },
+      {
+        "cause": "L5",
+        "owner": "release_authority",
+        "action": "recover_delivery",
+        "authorization": "release_delegation",
+        "auto_eligible": false
+      }
+    ],
+    "known_signals": {
+      "lint_violation": "L3A",
+      "type_violation": "L3A",
+      "candidate_contract_violation": "L3A",
+      "execution_transient": "L3B",
+      "runner_unavailable": "L3B",
+      "spec_conflict": "L1",
+      "gate_policy_conflict": "L2",
+      "oracle_defect": "L4",
+      "delivery_failure": "L5",
+      "undelegated_goal_decision": "L0"
+    },
+    "unknown_action": "investigate_without_mutation",
+    "exhausted_action": "replan_or_investigate",
+    "signal_requirement": "Trusted adapter or supported causal diagnosis; detection layer is not proof of cause."
+  },
+  "context": {
+    "mandatory": [
+      "active scoped records",
+      "transitive dependencies",
+      "global policy",
+      "task authority",
+      "revision",
+      "required checks"
+    ],
+    "history": "Explicit ID lookup; never inject full ADR history by default",
+    "overflow": "Reject, split or retrieve by ID; never silently truncate normative context",
+    "authority": "Structured canonical record; rationale prose is optional",
+    "budget_unit": "UTF-8 bytes in prototype; exact tokenizer adapters planned"
+  },
+  "test_strategy": {
+    "layers": [
+      "static",
+      "unit",
+      "integration",
+      "e2e",
+      "acceptance",
+      "nonfunctional"
+    ],
+    "stages": [
+      "local",
+      "pr",
+      "merge",
+      "release",
+      "scheduled"
+    ],
+    "rule": "Cheapest sufficient independent oracle; acceptance is a purpose, not necessarily E2E. Redundant checks require distinct fault coverage."
+  },
+  "incompleteness": {
+    "categories": [
+      "unimplemented_optional_scope",
+      "known_nonblocking_defect",
+      "technical_debt",
+      "unverified_claim",
+      "deferred_optimization",
+      "experimental_assumption"
+    ],
+    "nonwaivable": [
+      "unauthorized_access",
+      "secret_exposure",
+      "unapproved_risk",
+      "required_contract_violation",
+      "missing_required_independent_acceptance",
+      "falsified_evidence"
+    ],
+    "dispositions": [
+      "reject",
+      "repair_now",
+      "defer_with_authorization",
+      "isolate_experiment",
+      "accept"
+    ],
+    "waiver_required": [
+      "id",
+      "record_id",
+      "scope",
+      "risk",
+      "reason",
+      "owner",
+      "authority",
+      "expires_at",
+      "exit_condition",
+      "evidence",
+      "target_stage"
+    ],
+    "rule": "A missing required gate is unknown, not pass. An authorized change to applicability is not a model override. No deferral of nonwaivable items for the selected release target.",
+    "profiles": {
+      "prototype": {
+        "delivery": "isolated",
+        "allow_deferred": [
+          "unimplemented_optional_scope",
+          "technical_debt",
+          "deferred_optimization",
+          "experimental_assumption"
+        ],
+        "note": "No production exposure; explicit experiment boundary."
+      },
+      "standard": {
+        "delivery": "normal",
+        "allow_deferred": [
+          "known_nonblocking_defect",
+          "technical_debt",
+          "deferred_optimization",
+          "unimplemented_optional_scope"
+        ],
+        "note": "Risk-bounded, time-bounded authorization required."
+      },
+      "critical": {
+        "delivery": "restricted",
+        "allow_deferred": [
+          "deferred_optimization"
+        ],
+        "note": "Stricter independent evidence; no relaxation of mandatory gates."
+      }
+    },
+    "optimization": "Minimize end-to-end lead time and rework under hard constraints, risk appetite and budgets. Avoid global max quality, max coverage or arbitrary gates. Stop polishing when acceptance holds and marginal benefit is below cost; never label incomplete mandatory work complete."
+  }
+}

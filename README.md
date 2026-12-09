@@ -1,14 +1,12 @@
 # Xpotato Development Governance (XDG)
 
-**Design draft and reference prototype.** A model-agnostic framework for
-contract-first development, deterministic verification, context supply and
-layer-aware recovery. Not a production authorization or release system.
+Design draft and reference prototype, not a finished framework. Four coequal
+objectives: artifact quality, continuous development, governance, and delivery
+velocity (including bounded incompleteness). Fourteen principles P01-P14;
+L0 governance above five delivery layers L1-L5, with L3A AI and L3B machine
+execution. The canonical definitions are in governance/framework.json.
 
-Canonical definitions live in governance/framework.json. L0 is the governance
-plane above five development layers L1-L5; L3 separates AI and machine execution.
-The 14 principles and role assignments are independent of model brands.
-
-## Quick start (Python 3.10+, standard library)
+## Bootstrap (Python 3.10+, standard library)
 
     python3 -m devgov validate
     python3 -m devgov context --path devgov/core.py
@@ -19,8 +17,9 @@ The 14 principles and role assignments are independent of model brands.
     python3 -m devgov plan --stage pr
     python3 -m unittest discover -s tests -v
 
-Context packets contain active scoped records and dependencies, not full ADR
-history. Budget is UTF-8 bytes, not tokens. Route output is a proposal, not
-proof of cause or a permission grant. The caller must authenticate signals and
-authorize actions. The plan command enumerates checks; it does not run them.
-See docs/architecture.md, docs/verification.md and docs/roadmap.md.
+The CLI demonstrates deterministic registry validation, effective context,
+impact and recovery planning. Route output is a proposal, not proof of cause
+or permission. The plan command does not execute checks. The context budget is
+UTF-8 bytes, not tokens. Host rulesets and trusted independent CI are not yet
+enforced. See docs/architecture.md, docs/verification.md, docs/velocity.md
+and docs/roadmap.md. No license/publication decision has been made.

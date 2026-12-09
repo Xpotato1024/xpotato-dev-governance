@@ -1,0 +1,27 @@
+# Roadmap and limitations
+
+This is a draft baseline, not final architecture. Review principles, five
+layers, role authority, task/incident lifecycle, threat model and risk profiles.
+
+1. Schema for requirement, contract, ADR, policy, test, task, incident,
+   evidence, approval and waiver. Typed units/derived constraints and generated
+   bindings through existing tools rather than a new general-purpose DSL.
+2. Indexed graph, field-level references, exact tokenizer adapters, revision
+   pinning, incremental retrieval, cross-project scope and mandatory vs optional
+   context. Benchmark retrieval recall, token use and latency against full
+   Markdown baselines; no assumed reduction percentage.
+3. Trusted policy/verification engine: candidate isolation, independent
+   acceptance, evidence attestation, expiry and cumulative debt budgets,
+   conservative impact-based tests, parallel scheduling and CI time budgets.
+4. Durable layer-aware orchestrator: authenticated signals, fingerprint history,
+   causal hypotheses, authority checking, self-correction, dependency-aware
+   continuation, incident recovery, release and rollback. Separate decision
+   from action; no automatic escalation solely due to retry exhaustion.
+5. CLI/MCP adapters and Xpotato-hub integration (hub optional), pilot projects
+   and benchmarks for accepted-change lead time, cost, defect escape, escalation
+   and debt age. Version and migrate framework contracts.
+
+Prototype gaps: common schema only; byte-based context budget; full framework
+included in context; declared routing is not causal inference or action
+authorization; test plan is not a gate executor; no waiver evaluator, durable
+state machine, protected ruleset, signed evidence or production release gate.

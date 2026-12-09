@@ -1,0 +1,16 @@
+{
+  "id": "CON-002",
+  "kind": "contract",
+  "status": "active",
+  "scope": [
+    "runtime",
+    "verification"
+  ],
+  "depends_on": [
+    "POL-001",
+    "POL-002"
+  ],
+  "data": {
+    "ref": "framework#/routing"
+  }
+}

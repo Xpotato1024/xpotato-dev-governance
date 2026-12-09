@@ -1,0 +1,15 @@
+{
+  "id": "CON-003",
+  "kind": "contract",
+  "status": "active",
+  "scope": [
+    "verification"
+  ],
+  "depends_on": [
+    "POL-001",
+    "POL-002"
+  ],
+  "data": {
+    "ref": "framework#/test_strategy"
+  }
+}

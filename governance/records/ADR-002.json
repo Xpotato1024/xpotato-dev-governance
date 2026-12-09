@@ -1,0 +1,15 @@
+{
+  "id": "ADR-002",
+  "kind": "decision",
+  "status": "active",
+  "scope": [
+    "*"
+  ],
+  "depends_on": [],
+  "supersedes": "ADR-001",
+  "data": {
+    "approach": "structured records",
+    "history": "on-demand"
+  },
+  "rationale": "Avoid loading historical prose."
+}

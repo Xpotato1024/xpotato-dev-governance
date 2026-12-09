@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "status": "draft",
+  "components": {
+    "runtime": [
+      "devgov/*"
+    ],
+    "verification": [
+      "tests/*",
+      ".github/*"
+    ],
+    "governance": [
+      "governance/*"
+    ],
+    "documentation": [
+      "README.md",
+      "AGENTS.md",
+      "docs/*",
+      ".gitignore"
+    ]
+  },
+  "protected_paths": [
+    "governance/*",
+    "devgov/*",
+    "tests/*",
+    ".github/*",
+    "AGENTS.md"
+  ],
+  "budgets": {
+    "max_same_fingerprint_attempts": 2,
+    "default_context_bytes": 32000
+  },
+  "checks": {
+    "CHK-001": {
+      "layer": "static",
+      "argv": [
+        "{python}",
+        "-m",
+        "devgov",
+        "validate"
+      ],
+      "timeout_s": 10,
+      "covers": [
+        "POL-001"
+      ]
+    },
+    "CHK-002": {
+      "layer": "unit",
+      "argv": [
+        "{python}",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "timeout_s": 30,
+      "covers": [
+        "CON-001",
+        "CON-002",
+        "CON-003",
+        "POL-002"
+      ]
+    }
+  },
+  "stages": {
+    "local": {
+      "budget_s": 45,
+      "checks": [
+        "CHK-001",
+        "CHK-002"
+      ]
+    },
+    "pr": {
+      "budget_s": 45,
+      "checks": [
+        "CHK-001",
+        "CHK-002"
+      ]
+    }
+  }
+}

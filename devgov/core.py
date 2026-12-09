@@ -1,0 +1,223 @@
+"""Small deterministic registry and recovery planning prototype."""
+import argparse
+import fnmatch
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import sys
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def canonical(obj):
+    return json.dumps(obj, sort_keys=True, ensure_ascii=False,
+                      separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def read_json(path):
+    def unique(items):
+        out = {}
+        for k, v in items:
+            require(k not in out, f"duplicate JSON key {k}: {path}")
+            out[k] = v
+        return out
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique,
+                      parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))
+
+
+def unique_ids(items):
+    ids = [r["id"] for r in items]
+    require(len(ids) == len(set(ids)), "duplicate IDs")
+    return set(ids)
+
+
+def active(r):
+    return r["status"] == "active"
+
+
+def walk(graph, roots):
+    pending, found = list(roots), set()
+    while pending:
+        key = pending.pop()
+        require(key in graph, f"unknown or inactive ID: {key}")
+        if key not in found:
+            found.add(key)
+            pending.extend(graph[key])
+    return sorted(found)
+
+
+def acyclic(graph):
+    for key, deps in graph.items():
+        require(key not in walk(graph, deps), f"cycle at {key}")
+
+
+class Registry:
+    def __init__(self, root):
+        self.root = Path(root)
+        self.framework = read_json(self.root / "governance/framework.json")
+        self.project = read_json(self.root / "governance/project.json")
+        rows = []
+        for path in sorted((self.root / "governance/records").glob("*.json")):
+            row = read_json(path)
+            require(path.stem == row["id"], f"filename mismatch: {path}")
+            rows.append(row)
+        unique_ids(rows)
+        self.records = {r["id"]: r for r in rows}
+        self.validate()
+        self.snapshot = hashlib.sha256(canonical([self.framework, self.project, self.records])).hexdigest()
+
+    def validate(self):
+        f, p, records = self.framework, self.project, self.records
+        require(f["schema_version"] == p["schema_version"] == 1, "unsupported schema")
+        require(unique_ids(f["principles"]) == {f"P{i:02}" for i in range(1,15)}, "principle IDs")
+        require(unique_ids(f["layers"]) == {f"L{i}" for i in range(6)}, "layer IDs")
+        roles = unique_ids(f["roles"])
+        routes = f["routing"]["rules"]
+        causes = [r["cause"] for r in routes]
+        require(set(causes) == {"L0","L1","L2","L3A","L3B","L4","L5"} and len(causes)==7, "route coverage")
+        require(all(r["owner"] in roles for r in routes), "unknown route owner")
+        require(all(not r["auto_eligible"] or r["cause"] in {"L3A","L3B"} for r in routes), "unsafe auto route")
+        require(set(f["routing"]["known_signals"].values()) <= set(causes), "unknown signal target")
+        require({x["id"] for x in f["objectives"]} == {"quality","continuity","governance","velocity"}, "objectives")
+        require(bool(records), "empty registry")
+        successors = {}
+        for key, r in records.items():
+            require(r["status"] in {"active","superseded"}, f"invalid status: {key}")
+            require(r["kind"] in {"decision","policy","contract","requirement"}, f"invalid kind: {key}")
+            scope = r["scope"]
+            require(scope == ["*"] or (scope and set(scope) <= set(p["components"])), f"invalid scope: {key}")
+            deps = r["depends_on"]
+            require(set(deps) <= set(records), f"unknown dependency: {key}")
+            require(not active(r) or all(active(records[d]) for d in deps), f"stale dependency: {key}")
+            if "supersedes" in r:
+                prior = r["supersedes"]
+                require(prior in records and prior not in successors, f"invalid predecessor: {key}")
+                require(records[prior]["status"] == "superseded" and records[prior]["kind"] == r["kind"], f"invalid supersession: {key}")
+                successors[prior] = key
+            ref = r["data"].get("ref")
+            if ref:
+                require(ref.startswith("framework#/"), f"unsupported ref: {ref}")
+                target = f
+                for part in ref.removeprefix("framework#/").split("/"):
+                    require(isinstance(target,dict) and part in target, f"unresolved ref: {ref}")
+                    target = target[part]
+        require(set(successors) == {k for k,r in records.items() if not active(r)}, "incomplete supersession")
+        acyclic({k:r["depends_on"] for k,r in records.items()})
+        acyclic({k:[successors[k]] if k in successors else [] for k in records})
+        for k, v in p["budgets"].items():
+            require(type(v) is int and v>0, f"invalid budget: {k}")
+        scheduled = set()
+        for stage,s in p["stages"].items():
+            require(type(s["budget_s"]) is int and s["budget_s"]>0, f"invalid budget: {stage}")
+            require(s["checks"] and len(s["checks"])==len(set(s["checks"])), f"invalid checks: {stage}")
+            require(set(s["checks"]) <= set(p["checks"]), f"unknown check: {stage}")
+            require(sum(p["checks"][c]["timeout_s"] for c in s["checks"]) <= s["budget_s"], f"stage budget exceeded: {stage}")
+            scheduled.update(s["checks"])
+        require(scheduled == set(p["checks"]), "unscheduled checks")
+        for k,c in p["checks"].items():
+            require(type(c["timeout_s"]) is int and c["timeout_s"]>0, f"invalid timeout: {k}")
+            require(c["layer"] in f["test_strategy"]["layers"], f"invalid layer: {k}")
+            require(c["argv"] and all(isinstance(v,str) and v for v in c["argv"]), f"invalid argv: {k}")
+            require(c["covers"] and set(c["covers"]) <= {k for k,r in records.items() if active(r)}, f"invalid coverage: {k}")
+
+    def graph(self):
+        return {k:r["depends_on"] for k,r in self.records.items() if active(r)}
+
+    def context(self, paths, ids, limit=None):
+        require(paths or ids, "select at least one path or ID")
+        components = set()
+        for path in paths:
+            pp = PurePosixPath(path)
+            require(path and path==str(pp) and not pp.is_absolute() and ".." not in pp.parts
+                    and not any(x in path for x in ["\\",":","*","?","["]), f"invalid path: {path}")
+            found = {k for k, pats in self.project["components"].items()
+                     if any(fnmatch.fnmatchcase(path, p) for p in pats)}
+            require(found, f"unmapped path: {path}")
+            components.update(found)
+        for key in ids:
+            require(key in self.graph(), f"unknown or inactive ID: {key}")
+            components.update(x for x in self.records[key]["scope"] if x!="*")
+        selected = walk(self.graph(), set(ids) | {k for k,r in self.records.items() if active(r)
+                         and (r["scope"]==["*"] or set(r["scope"]) & components)})
+        resolved = []
+        for key in selected:
+            row = {k:v for k,v in self.records[key].items() if k not in {"rationale","supersedes"}}
+            resolved.append(row)
+        packet = {"snapshot":self.snapshot,"components":sorted(components),
+                  "records":resolved,"framework":self.framework,
+                  "checks":sorted(k for k,c in self.project["checks"].items() if set(c["covers"]) & set(selected))}
+        if limit is None:
+            limit = self.project["budgets"]["default_context_bytes"]
+        require(type(limit) is int and limit>0, "invalid context budget")
+        require(len(canonical(packet))+1<=limit, "context overflow; partition or retrieve by ID; no truncation")
+        return packet
+
+    def impact(self, key):
+        graph = self.graph()
+        reverse = {k:[] for k in graph}
+        for child,deps in graph.items():
+            for dep in deps:
+                reverse[dep].append(child)
+        return walk(reverse,[key])
+
+    def route(self, detected, signal, attempts):
+        require(detected in {"L0","L1","L2","L3","L3A","L3B","L4","L5"}, "unknown detection layer")
+        require(type(attempts) is int and attempts>=0, "invalid attempt count")
+        routing = self.framework["routing"]
+        cause = routing["known_signals"].get(signal)
+        out = {"snapshot":self.snapshot,"detected":detected,"signal":signal,
+               "cause_hypothesis":cause,"attempts":attempts,"permission_granted":False}
+        if cause is None:
+            return {**out,"action":routing["unknown_action"],"auto_eligible":False}
+        route = next(r for r in routing["rules"] if r["cause"]==cause)
+        if route["auto_eligible"] and attempts>=self.project["budgets"]["max_same_fingerprint_attempts"]:
+            return {**out,"action":routing["exhausted_action"],"auto_eligible":False}
+        return {**out,**route}
+
+    def plan(self, stage):
+        require(stage in self.project["stages"], f"unknown stage: {stage}")
+        value = self.project["stages"][stage]
+        return {"snapshot":self.snapshot,"stage":stage,"budget_s":value["budget_s"],
+                "checks":[{"id":k,**self.project["checks"][k]} for k in value["checks"]],
+                "overall_approval":False,"executed":False}
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser(prog="devgov")
+    p.add_argument("--root",default=".")
+    sub=p.add_subparsers(dest="cmd",required=True)
+    sub.add_parser("validate")
+    c=sub.add_parser("context")
+    c.add_argument("--path",action="append",default=[])
+    c.add_argument("--id",action="append",default=[])
+    c.add_argument("--max-bytes",type=int)
+    for name in ("record","impact"):
+        sub.add_parser(name).add_argument("id")
+    r=sub.add_parser("route")
+    r.add_argument("--detected",required=True)
+    r.add_argument("--signal",required=True)
+    r.add_argument("--attempts",type=int,default=0)
+    sub.add_parser("plan").add_argument("--stage",required=True)
+    a=p.parse_args(argv)
+    try:
+        reg=Registry(a.root)
+        if a.cmd=="validate":
+            out={"status":"pass","snapshot":reg.snapshot,"records":len(reg.records)}
+        elif a.cmd=="context":
+            out=reg.context(a.path,a.id,a.max_bytes)
+        elif a.cmd=="record":
+            out={"snapshot":reg.snapshot,"record":reg.records[a.id]}
+        elif a.cmd=="impact":
+            out={"snapshot":reg.snapshot,"affected":reg.impact(a.id)}
+        elif a.cmd=="route":
+            out=reg.route(a.detected,a.signal,a.attempts)
+        else:
+            out=reg.plan(a.stage)
+        sys.stdout.buffer.write(canonical(out)+b"\n")
+        return 0
+    except (ValueError,KeyError,TypeError,OSError) as e:
+        print(f"devgov: {e}",file=sys.stderr)
+        return 2

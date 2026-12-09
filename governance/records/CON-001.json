@@ -1,0 +1,15 @@
+{
+  "id": "CON-001",
+  "kind": "contract",
+  "status": "active",
+  "scope": [
+    "runtime",
+    "verification"
+  ],
+  "depends_on": [
+    "POL-001"
+  ],
+  "data": {
+    "ref": "framework#/context"
+  }
+}
