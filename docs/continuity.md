@@ -48,6 +48,44 @@ nine required and one optional, with four independent audit scopes.
 The workflow runs the report on a schedule, manually or on main pushes and
 publishes it as an Actions summary. It does not run or authorize an agent.
 No durable live observation store, trusted evaluator, actual product audit,
-watchdog or executor is implemented yet. Without trusted observations the
+watchdog or agent dispatcher is implemented yet. A separate local verification
+adapter executes declared mechanical checks. Without trusted observations the
 scheduled report remains open, intentionally. Implement live receipt validation,
 durable state, watchdog, idempotent dispatch and bounded active continuation next.
+
+The durable live observation store, scheduler, watchdog and dispatch queue are
+external host responsibilities (POL-008). XDG must specify and validate the
+protocol and support standalone read-only evaluation. A host integration test
+must still demonstrate continuity and trusted completion; moving responsibility
+does not waive those product acceptance requirements.
+
+## Continuation output
+
+The bounded `candidate_actions` list includes `kind: obligation`, `audit` and
+`finding`. A missing final audit becomes executable after required capabilities
+are structurally accepted. An unresolved discovery always requires repair,
+investigation or an explicit disposition, including a nonblocking discovery;
+the evaluator does not turn every suggestion into mandatory implementation.
+Mandatory deferrals return to immediate consideration. Optional, independently
+recorded deferrals can remain deferred until their review date.
+
+Every proposal includes an `action_id` bound to target, candidate revision,
+policy snapshot, observation digest, kind, item and action. Rescanning unchanged
+observations leaves that ID stable; changed observations invalidate the proposal.
+It is a proposal identity, not an atomic claim or a permanent deduplication key.
+The host must keep per-obligation generations/attempts, claim atomically and
+recheck the current observation before dispatch. Host state updates must remove
+or advance handled work so later candidates can enter the bounded list.
+
+`action_required` means runnable proposals remain. `waiting` means pending
+scope has no immediate proposal but has a future review/lease wakeup. Both block
+`--check` with exit code 1. `next_wakeup_at` is the earliest normalized UTC time
+from `review_schedule`. Expired leases become recovery proposals. A structurally
+ready target may still have a future optional-deferral review; retain that wakeup.
+An unresolved valid target can never emit neither an action nor a wakeup; if
+that invariant fails, evaluation errors instead of implying readiness.
+
+`--check` exiting 0 means `structurally_ready_for_trusted_review`, not authorization
+to finish, merge or release. Input claims and reviewer strings still need a host
+trust adapter. Invalid/stale input exits 2. Default reporting continues to exit 0
+when it successfully describes an unfinished target for dashboards and schedules.

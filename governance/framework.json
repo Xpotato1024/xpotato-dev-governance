@@ -746,8 +746,44 @@
     ],
     "termination": "A deterministic controller checks required obligation coverage, independently accepted evidence, required audit coverage, unresolved findings, valid dispositions and current revision/policy. It cannot establish semantic truth or authenticity from untrusted data; an independently controlled trusted verifier and release authority are required. Session exit must yield a persisted continuation or explicit blocked/idle state.",
     "boundedness": "Use explicit target, risk and capacity budgets, review dates, retry ceilings and prioritization. Budget exhaustion is not completion. Stop optional polishing when marginal benefit is insufficient; retain authorized deferrals and reject low-value proposals explicitly. Healthy idle is legitimate.",
-    "supervision": "Use event triggers plus periodic reconciliation. Persist last successful scan, queue age, stale leases, expired waivers and missing heartbeat; an independent watchdog must observe the scheduler from another failure domain. A schedule alone is not an availability guarantee.",
-    "dispatch": "Durable idempotency key per obligation generation and action, atomic claim/outbox, lease and fencing, recheck revision, authority and dependency immediately before action. Resume without duplicating effective work.",
+    "supervision": "Use event triggers plus periodic reconciliation. Persist last successful scan, queue age, stale leases, expired waivers and missing heartbeat; an independent watchdog must observe the scheduler from another failure domain. A schedule alone is not an availability guarantee. External host or CI owns scheduling and watchdog execution; XDG exposes reconciliation predicates, not a second mandatory scheduler.",
+    "dispatch": "Durable idempotency key per obligation generation and action, atomic claim/outbox, lease and fencing, recheck revision, authority and dependency immediately before action. Resume without duplicating effective work. Durable dispatch and storage belong to an external host; XDG defines the required protocol and evaluates observations.",
     "prototype_boundary": "Read-only candidate and structural readiness report. No trusted receipt authentication, durable queue/claim, auto dispatch, actual semantic audit, or release authorization. No final success claim."
+  },
+  "integration": {
+    "schema_version": 1,
+    "status": "draft",
+    "dependency_direction": "Hub -> XDG; XDG must not require Hub source, service, credentials or runtime.",
+    "development": "Independent release cycles; pinned one-time imports allowed before migration; upstream provenance and original tests required; never automatically sync moving branches.",
+    "ownership": {
+      "xdg": [
+        "contract and context semantics",
+        "quality/evidence predicates",
+        "development eligibility and conflict policy",
+        "verification planning",
+        "target reconciliation and completion assessment"
+      ],
+      "host": [
+        "authenticated identities and grants",
+        "physical execution and dispatch",
+        "scheduler and watchdog",
+        "atomic claim/lease/fencing and durable runs",
+        "evidence acquisition and attestation",
+        "GUI and notifications",
+        "permit transactions and delivery side effects"
+      ]
+    },
+    "evidence": {
+      "status": "reference",
+      "inputs": "Authenticated or untrusted observations must be distinguished by the caller; evaluation of a supplied snapshot is not proof of provenance.",
+      "outputs": "Evidence eligibility only; no merge, release or dispatch permission.",
+      "legacy_compatibility": "Imported Hub snapshot contracts are transitional adapters. Host owns operational availability and actual assignments. Fixed legacy constants must not become global defaults.",
+      "migration": "Preserve tests, run parity on identical inputs, pin package artifact/version, migrate Hub adapters independently, then delete replaced Hub predicates only after verification."
+    },
+    "runtime": {
+      "node_core": "Dependency-free Node.js ESM reference for imported evidence and assignment predicates.",
+      "python": "Existing registry, context, planning, routing and reconciliation prototype remains; do not implement the same predicate in both runtimes.",
+      "future": "Evaluate consolidation into one core; avoid requiring both runtimes in a consumer unless needed."
+    }
   }
 }

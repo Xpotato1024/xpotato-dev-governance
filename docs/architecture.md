@@ -78,3 +78,10 @@ continuation proposals; individual AI sessions may exit without declaring the
 program complete. Independent audits must include unimplemented capability and
 real product quality, not just code review. See POL-007, CON-004 and
 [continuity.md](continuity.md).
+
+## Host integration boundary
+
+POL-008/CON-005 define XDG as a reusable evaluator, not a competing task manager.
+Hub or another host supplies trusted observations, authorization, storage,
+scheduling, leases, execution and delivery. See [integration-boundary.md](integration-boundary.md).
+The initial Node package and Python prototype implement distinct predicates.

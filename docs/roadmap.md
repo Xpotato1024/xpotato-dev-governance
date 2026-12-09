@@ -23,7 +23,8 @@ layers, role authority, task/incident lifecycle, threat model and risk profiles.
 
 Prototype gaps: common schema only; byte-based context budget; section-level reference resolution only; task authorization and candidate
 revision are not yet included in packets; declared routing is not causal inference or action
-authorization; test plan is not a gate executor; no waiver evaluator, durable
+authorization; local check execution is available but is not a trusted release gate;
+no waiver evaluator, durable
 state machine, protected ruleset, signed evidence or production release gate.
 
 Model routing: workload classes and dated candidate catalog are now defined;
@@ -38,3 +39,26 @@ in governance/continuity.json. Use `python3 -m devgov reconcile --target product
 to inspect unresolved obligations and missing audits. Roadmap text does not
 close or activate work. See docs/continuity.md. The read-only report is a
 bootstrap, not an automated dispatch or completion authority.
+
+## Independent development and migration
+
+Hub is a consumer, not a required dependency. A frozen import of reusable
+Hub predicates and tests is available in packages/xdg-core. This is partial
+progress on OBL-003/004/006/008, not acceptance of any obligation. Next:
+normalize a versioned evidence schema, establish trust/attestation adapters,
+evaluate model qualification and finish contract
+and context tooling. Use external host ports for durable orchestration,
+claims, schedules and dispatch instead of building a second Hub. After the
+package API is stable, migrate Hub independently with parity tests and pinned
+artifacts. See POL-008, CON-005 and docs/integration-boundary.md.
+
+## Implemented standalone slice
+
+`verify` now executes the declared stage with time and output limits, persists
+check receipts/logs, and compares candidate HEAD and source digests after each
+check. `reconcile` now returns proposals for missing audits and unresolved findings
+as well as obligations, and a wakeup for active leases/deferrals. Its `--check`
+mode separates an unfinished target from successful report generation.
+These are implementations of parts of OBL-004/007/008, not acceptance of the
+whole product target. Live authenticated observations, host persistence/dispatch,
+independent product acceptance and model qualification remain separate work.

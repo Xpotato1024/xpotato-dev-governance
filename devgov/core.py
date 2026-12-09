@@ -259,14 +259,21 @@ def main(argv=None):
     mc.add_argument("--role",required=True)
     mc.add_argument("--class",dest="task_class",required=True)
     sub.add_parser("plan").add_argument("--stage",required=True)
+    vf=sub.add_parser("verify",help="execute the declared local check plan and save evidence")
+    vf.add_argument("--stage",required=True)
+    vf.add_argument("--output",default=".evidence/verification",
+                    help="evidence directory, relative to --root unless absolute")
     rc=sub.add_parser("reconcile")
     rc.add_argument("--target",required=True)
     rc.add_argument("--revision")
     rc.add_argument("--as-of")
     rc.add_argument("--state")
+    rc.add_argument("--check",action="store_true",
+                    help="exit 1 unless structurally ready; does not grant completion")
     a=p.parse_args(argv)
     try:
         reg=Registry(a.root)
+        exit_code=0
         if a.cmd=="validate":
             out={"status":"pass","snapshot":reg.snapshot,"records":len(reg.records)}
         elif a.cmd=="context":
@@ -279,16 +286,32 @@ def main(argv=None):
             out=reg.route(a.detected,a.signal,a.attempts)
         elif a.cmd=="model-candidates":
             out=reg.model_candidates(a.role,a.task_class)
+        elif a.cmd=="verify":
+            from .verification import run_verification
+            output=Path(a.output)
+            if not output.is_absolute():
+                output=reg.root/output
+            out=run_verification(reg,a.stage,output)
+            exit_code=0 if out["status"]=="pass" else 1
         elif a.cmd=="reconcile":
             from .continuity import reconcile
             from datetime import datetime, timezone
             import subprocess
-            revision=a.revision or subprocess.check_output(["git","rev-parse","HEAD"],cwd=reg.root,text=True).strip()
-            out=reconcile(reg,a.target,revision,a.as_of or datetime.now(timezone.utc).isoformat(),read_json(Path(a.state)) if a.state else None)
+            revision=a.revision
+            if not revision:
+                head=subprocess.run(["git","rev-parse","HEAD"],cwd=reg.root,
+                                    text=True,capture_output=True,check=False)
+                require(head.returncode==0,"candidate revision unavailable; use --revision or a Git checkout")
+                revision=head.stdout.strip()
+            state=read_json(Path(a.state)) if a.state else None
+            require(not a.state or isinstance(state,dict),"observation state must be an object")
+            out=reconcile(reg,a.target,revision,a.as_of or datetime.now(timezone.utc).isoformat(),state)
+            if a.check and out["status"]!="structurally_ready_for_trusted_review":
+                exit_code=1
         else:
             out=reg.plan(a.stage)
         sys.stdout.buffer.write(canonical(out)+b"\n")
-        return 0
+        return exit_code
     except (ValueError,KeyError,TypeError,OSError) as e:
         print(f"devgov: {e}",file=sys.stderr)
         return 2
