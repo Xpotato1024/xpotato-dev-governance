@@ -12,16 +12,12 @@ from pathlib import Path
 import sys
 import tempfile
 
-from .core import canonical, read_json, require
+from .core import canonical, digest, read_json, require
 from .continuity import instant
 from .context import token_counter
 from .models import choose_profile, profile_digest
 from .providers import probe_profile, run_profile
 from .verification import source_snapshot
-
-
-def digest(value):
-    return hashlib.sha256(canonical(value)).hexdigest()
 
 
 def _outside(path, root, label):

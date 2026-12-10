@@ -32,7 +32,7 @@ retain source-bound evidence, and use the external durable target to establish
 completion. A worker exit, successful test, run budget or chat ending is not a
 product completion signal. Reopen the target for required new findings.
 
-Consult `governance/framework.json` for normative principles, roles, routing and
-bounded incompleteness. Follow the cheapest sufficient declared verification
-plan; add regression coverage for demonstrated consequential failures. This file
-is an entry point, not a separate policy authority or a runtime sandbox.
+Use `governance/framework.json` as authority. Apply P13/P14 to the diff:
+[consolidate](docs/velocity.md) before adding, preserve distinct failures
+and choose the cheapest sufficient declared plan. This entry point grants
+no authority or isolation.

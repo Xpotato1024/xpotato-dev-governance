@@ -7,7 +7,6 @@ fencing; uncertain non-idempotent executions are investigated, never replayed.
 from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -18,7 +17,7 @@ import time
 import uuid
 
 from .continuity import instant, observation_digest, reconcile
-from .core import canonical, require
+from .core import canonical, digest, require
 
 
 def utc(value=None):
@@ -52,7 +51,7 @@ def _completion_context(context):
 
 def completion_context_sha256(context):
     """Bind a completion signer's decision to the host-selected release scope."""
-    return hashlib.sha256(canonical(_completion_context(context))).hexdigest()
+    return digest(_completion_context(context))
 
 
 class LocalHost:
@@ -494,7 +493,7 @@ class LocalHost:
                 return None
             generation = max((w["generation"] for w in previous), default=0) + 1
         identity = [row["id"], row["revision"], row["snapshot"], kind, subject, generation, phase]
-        work_id = hashlib.sha256(canonical(identity)).hexdigest()
+        work_id = digest(identity)
         self.db.execute("INSERT OR IGNORE INTO work(work_id,target,revision,snapshot,kind,subject,generation,phase,action,priority,status,available_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,'queued',?,?,?)",
                         (work_id, row["id"], row["revision"], row["snapshot"], kind, subject, generation, phase, action, priority, now, now, now))
         return work_id
@@ -762,11 +761,12 @@ class LocalHost:
             return {**dict(work), "lease_until": until}
 
     def _failure(self, row, work, result, now, trusted_signal=None):
-        fingerprint = hashlib.sha256(canonical([work["kind"], work["subject"], result.get("reason"), result.get("exit_code")])).hexdigest()
         # Exit status and timeout are observations, not a causal diagnosis. Only
         # the trusted host adapter may supply a signal; worker result fields do
         # not acquire routing authority by naming one.
         signal = trusted_signal if trusted_signal is not None else "unknown"
+        fingerprint = digest([row["id"], row["revision"], row["snapshot"], work["kind"], work["subject"],
+                              work["phase"], signal, result["status"], result.get("reason"), result.get("exit_code")])
         route = self.registry.route("L3B", signal, work["attempts"])
         detail = {"fingerprint": fingerprint, "signal": signal, "route": route,
                   "work_id": work["work_id"], "status": result["status"]}
@@ -778,7 +778,9 @@ class LocalHost:
             finding_id = "INC-" + fingerprint[:16]
             if not any(f["id"] == finding_id for f in state["findings"]):
                 state["findings"].append({"id": finding_id, "severity": "nonblocking", "disposition": "open",
-                    "owner": "governance_owner", "description": "Repeated execution failure requires a codification decision: " + fingerprint})
+                    "owner": "governance_owner",
+                    "description": "Review recurring failure " + fingerprint +
+                                   ". Consider repair, reuse, consolidation or retirement before adding a control."})
                 self._save(row["id"], state)
                 self._event(row["id"], "codification_proposed", {"id": finding_id, "fingerprint": fingerprint}, now)
         retry = route["auto_eligible"] and work["attempts"] < self.max_attempts and bool(work["idempotent"])
@@ -834,7 +836,7 @@ class LocalHost:
             self._insert_work(row, work["kind"], work["subject"], {"obligation": "implement", "audit": "audit", "finding": "finding", "completion": "completion"}[work["kind"]],
                               "execute_authorized_replan", work["priority"], now)
             self._event(row["id"], "replan_authorized", {"work_id": subject, "actor": actor,
-                        "authorization_sha256": hashlib.sha256(canonical(envelope)).hexdigest(), "envelope": envelope}, now)
+                        "authorization_sha256": digest(envelope), "envelope": envelope}, now)
             return
         if kind == "completion":
             require(subject == row["id"], "completion subject must be the target")

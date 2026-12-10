@@ -18,7 +18,7 @@ import time
 import uuid
 
 from .production_schema import (EVENTS, IMPLEMENTER_PHASES, INDEPENDENT_PHASES,
-                                canonical_json, event_is_current, problem_digest, validate_problem)
+                                canonical_json, capacity_at, event_is_current, problem_digest, validate_problem)
 
 
 _APPLICATION_ID = 0x58444750
@@ -52,13 +52,6 @@ def _now(value):
 
 def _allowed(response, key="allowed"):
     return response is True or isinstance(response, dict) and response.get(key) is True
-
-
-def _capacity(resource, at):
-    for span in resource["calendar"]:
-        if span["start"] <= at < span["end"]:
-            return span["capacity"]
-    return resource["capacity"]
 
 
 def _advance_clock(problem, now):
@@ -453,7 +446,7 @@ class ProductionStore:
                 points = {value for start, end, amount in spans if amount for value in (start, end)}
                 points.update(value for span in resource["calendar"] for value in (span["start"], span["end"]))
                 for at in points:
-                    _need(sum(amount for start, end, amount in spans if start <= at < end) <= _capacity(resource, at),
+                    _need(sum(amount for start, end, amount in spans if start <= at < end) <= capacity_at(resource, at),
                           "shared resource reservation conflict: " + rid)
             elif resource["kind"] == "consumable":
                 # Foreign live usage is already included in snapshot consumed.
@@ -467,7 +460,7 @@ class ProductionStore:
                 points = {at for at, amount in charges if amount}
                 points.update(boundary for span in resource["calendar"] for boundary in (span["start"], span["end"]))
                 for at in points:
-                    _need(sum(amount for when, amount in charges if at - resource["window_s"] < when <= at) <= _capacity(resource, at),
+                    _need(sum(amount for when, amount in charges if at - resource["window_s"] < when <= at) <= capacity_at(resource, at),
                           "shared quota reservation conflict: " + rid)
 
     def _event_current(self, problem, operation, event, now):
@@ -558,7 +551,7 @@ class ProductionStore:
                 points.update(value for span in resource["calendar"] for value in (span["start"], span["end"]) if now <= value < end)
                 for at in points:
                     if at < end:
-                        _need(sum(amount for start, stop, amount in spans if start <= at < stop) <= _capacity(resource, at),
+                        _need(sum(amount for start, stop, amount in spans if start <= at < stop) <= capacity_at(resource, at),
                               "live capacity or protected reservation conflict: " + rid)
             elif resource["kind"] == "consumable":
                 spent = sum(item["amount"] for item in self._usage(rid, exclude_current_usage))
@@ -573,7 +566,7 @@ class ProductionStore:
                 points.update(boundary for span in resource["calendar"] for boundary in (span["start"], span["end"]))
                 for at in points:
                     if now <= at < now + resource["window_s"]:
-                        _need(sum(quantity for when, quantity in charges if at - resource["window_s"] < when <= at) <= _capacity(resource, at),
+                        _need(sum(quantity for when, quantity in charges if at - resource["window_s"] < when <= at) <= capacity_at(resource, at),
                               "rolling quota exhausted or protected: " + rid)
         return end
 

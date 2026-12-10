@@ -297,6 +297,19 @@ class HostTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.approve("OBL-001")
 
+    def test_incidents_do_not_cross_targets_or_revisions(self):
+        self.registry.continuity["targets"]["other"] = deepcopy(self.registry.continuity["targets"]["product"])
+        self.host.completion_contexts["other"] = COMPLETION_CONTEXTS["product"]
+        self.host.initialize("other", "candidate-1", ["worker"], NOW)
+        for target in ("product", "other", "product"):
+            claim = self.host.claim(target, "worker", 30, NOW, idempotent=True)
+            self.host.finish(claim, {"status": "failed", "reason": "connection_reset"}, NOW,
+                             trusted_signal="execution_transient")
+            self.assertFalse(self.host.observations(target)["findings"])
+            if target == "other":
+                self.host.rebase("product", "candidate-2", NOW)
+        self.assertEqual(self.host.db.execute("SELECT COUNT(*) FROM incidents").fetchone()[0], 3)
+
     def test_retry_exhaustion_investigates_and_leaves_independent_work_available(self):
         claim = self.host.claim("product", "worker", 30, NOW, idempotent=True)
         result = self.host.finish(claim, {"status": "failed", "exit_code": 1, "reason": "connection_reset"}, NOW,
@@ -310,6 +323,7 @@ class HostTests(unittest.TestCase):
         self.assertIn((claim["subject"], "investigate"), phases)
         self.assertIn(("OBL-002", "implement"), phases)
         detail = json.loads(self.host.db.execute("SELECT detail FROM incidents").fetchone()[0])
+        self.assertEqual(len(self.host.observations("product")["findings"]), 1)
         self.assertEqual(detail["route"]["action"], "replan_or_investigate")
         self.assertFalse(detail["route"]["auto_eligible"])
 

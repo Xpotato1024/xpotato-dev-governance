@@ -25,10 +25,21 @@ actually cover the task before sending them to a worker.
 
 The library entry point is `Registry.context(paths, ids, limit=None)`. It
 includes active records, required dependencies and project-wide policy. `limit`
-is a byte budget; token-bounded packets are described below. Superseded decisions
-remain readable through record lookup but cannot be selected as active task context.
+is a byte budget; token-bounded packets are described below.
 An unknown required dependency or size overflow fails instead of silently dropping
 information. The graph can only follow dependencies that someone recorded.
+
+Before editing an active record, run `xdg impact ID`. It lists the record and
+its transitive dependents (`affected`), their `checks` and directly linked
+`obligations`. Follow further obligation dependencies separately.
+
+To consolidate, mark old records `superseded`. Set the successor's `supersedes`
+to one ID or a nonempty list of distinct IDs of the same kind. Each predecessor
+has one successor and cycles are invalid. For retirement without replacement
+set `status` to `retired`. Both retirement and a multi-record merge require a
+nonblank top-level `rationale`. Update live references and run `xdg validate`.
+History remains in `xdg record ID`, outside active context. Validation checks
+links. [Review the guarantees](velocity.md) and obtain any required approval.
 
 Selected records that name a `contract_file` include the complete validated typed
 contract in `resolved_contracts`, including its schema, ownership declarations
