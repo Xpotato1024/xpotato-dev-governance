@@ -94,7 +94,7 @@ def _kill_group(process):
         return False
 
 
-def _execute(argv, root, stdout_path, stderr_path, timeout_s, *, on_start=None):
+def _execute(argv, root, stdout_path, stderr_path, timeout_s, *, on_start=None, env=None):
     started = time.monotonic()
     reason = None
     observed = {"stdout": 0, "stderr": 0}
@@ -105,7 +105,7 @@ def _execute(argv, root, stdout_path, stderr_path, timeout_s, *, on_start=None):
         try:
             process = subprocess.Popen(argv, cwd=root, stdin=subprocess.DEVNULL,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                       shell=False, start_new_session=True)
+                                       shell=False, start_new_session=True, env=env)
         except OSError as exc:
             return {"status": "error", "reason": "start_failed", "error": str(exc),
                     "exit_code": None, "duration_s": time.monotonic() - started,
@@ -189,7 +189,7 @@ def run_verification(registry, stage, output_dir):
     observed_source_change = False
     for index, declared in enumerate(plan["checks"], 1):
         argv = [sys.executable if value == "{python}" else value for value in declared["argv"]]
-        receipt = {"id": declared["id"], "argv": argv, "layer": declared["layer"],
+        receipt = {"id": declared["id"], "declared_argv": declared["argv"], "argv": argv, "layer": declared["layer"],
                    "covers": declared["covers"], "declared_timeout_s": declared["timeout_s"]}
         remaining = plan["budget_s"] - (time.monotonic() - started)
         if remaining <= 0:
@@ -198,7 +198,15 @@ def run_verification(registry, stage, output_dir):
             continue
         timeout = min(declared["timeout_s"], remaining)
         stdout_path, stderr_path = run_dir / f"{index:03}.stdout.log", run_dir / f"{index:03}.stderr.log"
-        result = _execute(argv, root, stdout_path, stderr_path, timeout)
+        # A same-size edit in one second can leave a timestamp-based .pyc
+        # looking current. -B alone stops writes but still reads stale code.
+        with tempfile.TemporaryDirectory(dir=run_dir, prefix="pycache-") as cache:
+            env = {**os.environ, "PYTHONPYCACHEPREFIX": cache}
+            if argv[0] == sys.executable:
+                # -I and -E ignore the environment on direct Python checks.
+                argv = [argv[0], "-X", f"pycache_prefix={cache}", *argv[1:]]
+            receipt["argv"] = argv
+            result = _execute(argv, root, stdout_path, stderr_path, timeout, env=env)
         logs = {name: {"path": path.name, "sha256": _sha256(path),
                        "captured_bytes": result["captured_bytes"][name],
                        "observed_bytes": result["observed_bytes"][name]}

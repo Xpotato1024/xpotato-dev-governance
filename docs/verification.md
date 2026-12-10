@@ -58,6 +58,14 @@ a shell. It substitutes the current Python interpreter for `{python}` in argv.
 Each check and the whole stage have time limits. When the stage budget is
 exhausted, remaining checks become `not_run`.
 
+Each check gets a fresh Python bytecode cache. This prevents a same-size edit
+within one second from reusing an older compiled module. XDG sets
+`PYTHONPYCACHEPREFIX` for the check and its children. For checks launched with
+`{python}` or the exact interpreter path used by XDG, it also passes
+`-X pycache_prefix=…` so that `-I` and `-E` work. The receipt keeps the declared
+and executed arguments. Other interpreters and nested commands that ignore
+or override the environment must manage their own caches.
+
 A nonzero exit, missing command, timeout, residual child process, or stdout/stderr
 larger than 1 MiB per stream is a nonpass result. Other checks continue while the
 stage budget permits. A run produces a unique directory with bounded logs and

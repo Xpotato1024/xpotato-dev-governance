@@ -5,6 +5,7 @@ risk dependence, unresolved tails and temporal calibration leakage. Synthetic
 fixtures establish behavior, not accuracy on actual development deliveries.
 """
 from copy import deepcopy
+from importlib import import_module
 import json
 from pathlib import Path
 import tempfile
@@ -379,6 +380,9 @@ class ProductionForecastTests(unittest.TestCase):
         self.assertIn("forecast_replay_mismatch", result["reasons"])
 
     def test_supplied_cp_plan_is_replayed_without_resolving_with_another_budget(self):
+        # This fixture needs a real CP plan to test replay. Load the optional
+        # solver before its two-second solve budget on cold Python caches.
+        import_module("ortools.sat.python.cp_model")
         p, d = release_alternatives()
         selected = build_schedule(p, method="cp-sat", max_seconds=2)
         self.assertEqual(selected["method"], "cp-sat", selected["diagnostics"])

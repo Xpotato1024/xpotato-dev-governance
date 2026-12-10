@@ -135,7 +135,7 @@ class Server:
             self.initialized = True
             return result(identifier, {"protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "xdg", "version": "0.4.0"}})
+                "serverInfo": {"name": "xdg", "version": "0.4.1"}})
         if not self.ready:
             return error(identifier, -32002, "Initialize the MCP session first")
         if method == "tools/list":
