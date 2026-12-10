@@ -3,7 +3,7 @@
   "status": "active",
   "targets": {
     "product": {
-      "title": "XDG 0.2 independently usable product boundary; implementation and merge authorized by user",
+      "title": "XDG 0.3 independently usable product boundary; implementation and merge authorized by user",
       "required_ids": [
         "OBL-001",
         "OBL-002",
@@ -13,7 +13,8 @@
         "OBL-006",
         "OBL-007",
         "OBL-008",
-        "OBL-009"
+        "OBL-009",
+        "OBL-011"
       ],
       "optional_ids": [
         "OBL-010"
@@ -267,6 +268,39 @@
         {
           "id": "OBL-010-AC1",
           "statement": "Measured cost-benefit supports improvement beyond accepted product boundary; no speculative work required.",
+          "verification": "independent_hybrid"
+        }
+      ]
+    },
+    {
+      "id": "OBL-011",
+      "layer": "L3B",
+      "owner": "machine_reconciler",
+      "priority": 95,
+      "depends_on": [
+        "OBL-003",
+        "OBL-005",
+        "OBL-006",
+        "OBL-007"
+      ],
+      "record_ids": [
+        "CON-008"
+      ],
+      "title": "Finite-capacity production planning, durable execution and honest delivery forecasts",
+      "criteria": [
+        {
+          "id": "OBL-011-AC1",
+          "statement": "Complete scoped operation coverage, typed dependencies, finite shared resources, calendars, WIP, independent reviewers and frozen reservations are planned and independently mechanically verified. Solver unknown never means impossible.",
+          "verification": "independent_hybrid"
+        },
+        {
+          "id": "OBL-011-AC2",
+          "statement": "CAS reservations, actual parallel dispatch, source/policy/qualification rechecks, restart and ambiguous-send recovery preserve all work and resource occupancy; no worker exit completes an order or product.",
+          "verification": "independent_hybrid"
+        },
+        {
+          "id": "OBL-011-AC3",
+          "statement": "Forecasts simulate the remaining constrained graph including review, failures and correlated risk; provenance, held-out calibration and scope completeness govern commitments, whose baseline is immutable.",
           "verification": "independent_hybrid"
         }
       ]

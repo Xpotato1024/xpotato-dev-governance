@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "id": "parallel-example",
+  "revision": "example-v1",
+  "policy_snapshot": "example-policy",
+  "now": 0,
+  "horizon_end": 100,
+  "policy": {
+    "wip_limit": 1,
+    "freeze_until": 0,
+    "dispatch_grace_s": 2
+  },
+  "orders": [
+    {
+      "id": "example",
+      "target_id": "example",
+      "revision": "example-v1",
+      "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scope_version": "1",
+      "required_ids": [
+        "A",
+        "B",
+        "C"
+      ],
+      "priority": 1,
+      "due_at": 12,
+      "created_at": 0,
+      "released_at": null,
+      "accepted_at": null,
+      "implementers": [
+        "example-author"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "R1",
+      "kind": "renewable",
+      "capacity": 1,
+      "calendar": []
+    },
+    {
+      "id": "R2",
+      "kind": "renewable",
+      "capacity": 1,
+      "calendar": []
+    }
+  ],
+  "operations": [
+    {
+      "id": "A",
+      "order_id": "example",
+      "requirement_ids": [
+        "A"
+      ],
+      "phase": "verify",
+      "depends_on": [],
+      "produces": [
+        "check_pass"
+      ],
+      "state": "pending",
+      "not_before": 0,
+      "task_family": "check",
+      "events": {},
+      "modes": [
+        {
+          "id": "A-mode",
+          "actor": "worker-R1",
+          "kind": "machine",
+          "profile_id": "check-R1",
+          "estimate_key": "A",
+          "duration_s": 10,
+          "setup_s": 0,
+          "demands": {
+            "R1": 1
+          },
+          "cost": 0,
+          "eligible": true,
+          "valid_until": null,
+          "qualification_ref": null,
+          "writes": false,
+          "workspace_resource": null
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "order_id": "example",
+      "requirement_ids": [
+        "B"
+      ],
+      "phase": "verify",
+      "depends_on": [],
+      "produces": [
+        "check_pass"
+      ],
+      "state": "pending",
+      "not_before": 0,
+      "task_family": "check",
+      "events": {},
+      "modes": [
+        {
+          "id": "B-mode",
+          "actor": "worker-R1",
+          "kind": "machine",
+          "profile_id": "check-R1",
+          "estimate_key": "B",
+          "duration_s": 1,
+          "setup_s": 0,
+          "demands": {
+            "R1": 1
+          },
+          "cost": 0,
+          "eligible": true,
+          "valid_until": null,
+          "qualification_ref": null,
+          "writes": false,
+          "workspace_resource": null
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "order_id": "example",
+      "requirement_ids": [
+        "C"
+      ],
+      "phase": "verify",
+      "depends_on": [
+        {
+          "operation_id": "B",
+          "event": "check_pass"
+        }
+      ],
+      "produces": [
+        "check_pass"
+      ],
+      "state": "pending",
+      "not_before": 0,
+      "task_family": "check",
+      "events": {},
+      "modes": [
+        {
+          "id": "C-mode",
+          "actor": "worker-R2",
+          "kind": "machine",
+          "profile_id": "check-R2",
+          "estimate_key": "C",
+          "duration_s": 10,
+          "setup_s": 0,
+          "demands": {
+            "R2": 1
+          },
+          "cost": 0,
+          "eligible": true,
+          "valid_until": null,
+          "qualification_ref": null,
+          "writes": false,
+          "workspace_resource": null
+        }
+      ]
+    }
+  ],
+  "planning_packages": [],
+  "reservations": []
+}

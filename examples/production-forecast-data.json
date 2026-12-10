@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "model_version": "example-model-1",
+  "data_version": "example-data-1",
+  "scope_class": "example-checks",
+  "observations": [],
+  "scenarios": [
+    {
+      "estimate_key": "A",
+      "samples_s": [
+        10,
+        11,
+        12
+      ],
+      "evidence_ref": "illustrative-assumption"
+    },
+    {
+      "estimate_key": "B",
+      "samples_s": [
+        1,
+        2,
+        3
+      ],
+      "evidence_ref": "illustrative-assumption"
+    },
+    {
+      "estimate_key": "C",
+      "samples_s": [
+        10,
+        11,
+        12
+      ],
+      "evidence_ref": "illustrative-assumption"
+    }
+  ],
+  "shared_risks": [],
+  "calibration_records": []
+}

@@ -20,6 +20,7 @@ explains how to run your own check commands and read their results.
 
 | Your question | Guide |
 | --- | --- |
+| How do I plan parallel work, shared resources and delivery dates? | [Production scheduling](production-scheduling.md) |
 | How do I save unfinished work and run authorized tasks? | [Local controller](local-host.md) |
 | How do I keep it running and recover after an interruption? | [Operations](operations.md) |
 | How do I connect a coding command or a model API? | [Model execution](model-execution.md) |
@@ -50,7 +51,7 @@ implementation and the evidence used to evaluate it:
 | --- | --- |
 | How are responsibilities and failure causes separated? | [Architecture](architecture.md) |
 | What is implemented, and what has actually been observed? | [Implementation status](implementation-status.md) |
-| How should finite capacity and delivery dates be planned? | [Production scheduling proposal](design/production-scheduling.md) |
+| How should finite capacity and delivery dates be planned? | [Production scheduling design](design/production-scheduling.md) |
 | Which checks run, and what do their results establish? | [Verification](verification.md) |
 | Which product capabilities require acceptance? | [Development acceptance](development-acceptance.md) |
 | How are time, context and execution limits measured? | [Performance](performance.md) |

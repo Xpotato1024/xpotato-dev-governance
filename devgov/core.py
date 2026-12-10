@@ -285,7 +285,7 @@ class Registry:
 
 
 def main(argv=None):
-    p=argparse.ArgumentParser(prog="devgov")
+    p=argparse.ArgumentParser(prog="xdg")
     p.add_argument("--root",default=".")
     sub=p.add_subparsers(dest="cmd",required=True)
     sub.add_parser("validate")
@@ -328,7 +328,7 @@ def main(argv=None):
             options=["--root",a.root]
             if a.allow_execution:
                 options.append("--allow-execution")
-            for name in ("database","trust_dir","policy"):
+            for name in ("database","trust_dir","policy","production_database"):
                 if getattr(a,name):
                     options.extend(["--"+name.replace("_","-"),getattr(a,name)])
             return mcp_main(options)

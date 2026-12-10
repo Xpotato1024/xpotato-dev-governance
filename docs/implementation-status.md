@@ -25,7 +25,7 @@ source-bound verification and independent acceptance.
 | Model independence | Python predicates govern permissions, routing eligibility, check execution, state and completion. D0 roles bypass model selection. | A model's proposed task classification or causal diagnosis still needs trusted validation. Model judgment cannot create a grant. |
 | Model qualification | Real evaluation execution, exact profile binding, freshness, sample/quality thresholds, measured cost and latency selection. | Catalog names remain unmeasured candidates. Fixture transports do not qualify commercial models for an operator's tasks. |
 | Continuity | SQLite retains work, observations and findings; source changes, new findings and expiring evidence reopen work. | A process invocation ending is not completion. A configured scheduler and independent watchdog must keep invoking and observing the host. |
-| Production planning | Dependency eligibility, priority ordering, current actor concurrency, leases and next wakeups. | There is no finite-capacity production plan, future resource reservation or calibrated product delivery forecast. See the [proposed design](design/production-scheduling.md). |
+| Production planning | Full operation ledger, deterministic SGS and bounded CP-SAT, independent schedule checking, finite calendars/resources/WIP, atomic reservations, actual parallel execution and conditional full-graph forecasts. | External resources and qualification must be configured. A modeled delivery needs an explicit terminal acceptance operation; measured calibration and a running service remain deployment evidence. See the [guide](production-scheduling.md). |
 
 Source entry points are [policy](../devgov/policy.py), [contracts](../devgov/contracts.py),
 [context](../devgov/context.py), [continuity](../devgov/continuity.py),
@@ -85,9 +85,9 @@ workflow alone cannot establish continuous operation.
    an independently observed stale-scheduler failure and recovery.
 4. Measured qualification for each actual model, harness and task family used by
    the deployment, when model execution is enabled.
-5. Recorded disposition of required findings. New scheduling requirements need
-   an explicit scope decision and implementation acceptance; a design document
-   cannot satisfy them.
+5. Recorded disposition of required findings. Scheduling is now required by
+   OBL-011 / CAP-14–16; executable tests and independent implementation review
+   support this change, while deployment acceptance remains source-bound.
 
 The required inventory remains [the development target](../governance/development-target.json).
 Do not infer acceptance from the presence of an inventory row, a completed chat,

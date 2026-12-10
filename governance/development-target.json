@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "XDG-0.2",
+  "id": "XDG-0.3",
   "goal": "Provide independently usable development governance and apply its contracts, verification and independent acceptance to XDG itself",
   "authorization": {
     "source": "User instruction, 2026-12-10 JST",
@@ -141,6 +141,39 @@
         "docs/visual-guide.md"
       ],
       "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-14",
+      "obligation": "OBL-011",
+      "acceptance": "Finite-capacity deterministic planning, bounded CP-SAT and separate schedule verification",
+      "verification": [
+        "tests/test_scheduling.py",
+        "tests/test_scheduling_cp.py",
+        "tests/test_production_schema.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-15",
+      "obligation": "OBL-011",
+      "acceptance": "Durable production ledger, atomic reservations, outbox recovery and actual parallel authorized execution",
+      "verification": [
+        "tests/test_production.py",
+        "tests/test_production_host.py",
+        "tests/test_production_adapter_review.py",
+        "scripts/production_journey.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-16",
+      "obligation": "OBL-011",
+      "acceptance": "Resource-constrained delivery forecasts, censored observations, common risks, held-out calibration and immutable authorized commitments",
+      "verification": [
+        "tests/test_forecast.py",
+        "tests/test_production.py"
+      ],
+      "state": "runtime_evidence_required"
     }
   ],
   "quality_dimensions": [
@@ -157,7 +190,7 @@
     "context_fixture_p95_ms": 2000,
     "reconcile_fixture_p95_ms": 1000,
     "host_tick_fixture_p95_ms": 2000,
-    "declared_pr_stage_seconds": 210
+    "declared_pr_stage_seconds": 240
   },
   "external_configuration": [
     "Named provider accounts/CLI sessions or API keys are user-managed inputs, never bundled secrets",

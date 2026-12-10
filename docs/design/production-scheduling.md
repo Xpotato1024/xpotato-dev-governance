@@ -2,19 +2,20 @@
 
 [English](production-scheduling.md) | [日本語](../ja/design/production-scheduling.md)
 
-**Status: design proposal, 2026-12-10. Not an implemented scheduler or an accepted
-delivery commitment.** This proposal addresses omitted parallel work, forgotten
-remaining work and unsupported completion promises. Existing governance,
-independent acceptance and authority boundaries remain mandatory.
+**Status: executable implementation added on 2026-12-10.** This design defines
+finite-capacity scheduling, persistent reservations and conditional forecasting.
+Use the [operator guide](../production-scheduling.md) and
+[API reference](../production-reference.md) for the current interfaces. A deployed
+service, model qualification and calibrated delivery accuracy require separate
+operating evidence. Existing authority and independent acceptance remain mandatory.
 
 ## Problem and engineering model
 
-Current XDG retains registered obligations and actionable work, checks dependency
-eligibility and orders the frontier by required status and priority. Its local
+Before this addition, XDG retained registered obligations and actionable work, checks dependency
+eligibility and ordered the frontier by required status and priority. Its existing local
 controller executes one `run_once` at a time. Separate connections can claim work
-atomically, with actor concurrency limits. It has no time allocation of all
-future operations, resource calendar, future reservations or product due-date
-forecast. Model latency measurements and execution timeouts do not fill that gap.
+atomically, with actor concurrency limits. The production module now adds time allocation, resource calendars, future
+reservations and conditional completion forecasts. Model latency measurements and execution timeouts do not fill that gap.
 See [implementation status](../implementation-status.md).
 
 Use a **multi-mode resource-constrained project scheduling model**: each operation
@@ -66,7 +67,8 @@ independent of any particular orchestrator, model vendor or consuming applicatio
 
 ## Durable records
 
-These are proposed records, not current public APIs.
+These records are implemented in the versioned production schema and durable store.
+The operator reference defines the exact public field names and host boundaries.
 
 | Record | Required information |
 | --- | --- |
