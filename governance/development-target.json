@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "XDG-0.3",
+  "id": "XDG-0.4",
   "goal": "Provide independently usable development governance and apply its contracts, verification and independent acceptance to XDG itself",
   "authorization": {
     "source": "User instruction, 2026-12-10 JST",
@@ -172,6 +172,43 @@
       "verification": [
         "tests/test_forecast.py",
         "tests/test_production.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-17",
+      "obligation": "OBL-003",
+      "acceptance": "Typed L0 scope, overlap witnesses, explicit restrictions and time-bounded non-amplifying decisions including delegated signers",
+      "verification": [
+        "tests/test_l0.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-18",
+      "obligation": "OBL-003",
+      "acceptance": "Trusted norm catalog completeness and stage enforcement with independent review of source mappings",
+      "verification": [
+        "tests/test_norm_coverage.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-19",
+      "obligation": "OBL-003",
+      "acceptance": "Conditional publication using the tested Git merge, current evidence and independent approvals",
+      "verification": [
+        "tests/test_publication.py"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-20",
+      "obligation": "OBL-003",
+      "acceptance": "Pinned, independently reviewed Lean reference proofs, axiom inventory and differential checks of the finite decision core",
+      "verification": [
+        "scripts/check_formal.py",
+        "formal/Policy.lean"
       ],
       "state": "runtime_evidence_required"
     }

@@ -55,8 +55,14 @@ def register(sub):
         pol.add_argument("--" + name, required=True, help=policy_help[name])
     for name in ("waivers", "debt", "approvals"):
         pol.add_argument("--" + name, help=policy_help[name])
+    conflicts = sub.add_parser("policy-conflicts", help="find typed L0 overlaps and show example paths and times")
+    conflicts.add_argument("--policy", required=True, help="host-controlled policy outside the checkout")
+    conflicts.add_argument("--trust-dir", help="also validate the authority and named principals against host trust")
+    catalog = sub.add_parser("norm-catalog", help="extract proposed principle and documentation entries for host review")
+    catalog.add_argument("--stage", action="append", required=True, help="intended stage, repeat to add more")
     norms = sub.add_parser("norms", help="list declared norm coverage without accepting evidence or granting authority")
     norms.add_argument("--policy", required=True, help="host-controlled policy JSON outside the candidate checkout")
+    norms.add_argument("--check-framework", action="store_true", help="require a catalog matching the current principles and documentation text")
     models = sub.add_parser("models", help="qualify, probe and execute explicitly configured model profiles")
     models.add_argument("action", choices=["select", "probe", "run", "evaluate"], help="profile selection, availability probe, execution or evaluation")
     model_help = {"input": "selection input JSON with task, profiles, evaluations and availability",
@@ -91,7 +97,7 @@ def register(sub):
     mcp.add_argument("--production-database", help="external production SQLite state database")
     mcp.add_argument("--trust-dir", help="host-controlled receipt trust directory")
     mcp.add_argument("--policy", help="external policy for host evidence and deferral evaluation")
-    return {"init", "packet", "chunk", "benchmark-context", "contracts", "authority", "policy-check", "norms", "models", "host", "mcp", "production"}
+    return {"init", "packet", "chunk", "benchmark-context", "contracts", "authority", "policy-check", "policy-conflicts", "norm-catalog", "norms", "models", "host", "mcp", "production"}
 
 
 def document(path, label="input"):
@@ -152,12 +158,33 @@ def dispatch(registry, args):
             authority = EvidenceAuthority(args.trust_dir, candidate_root=registry.root)
             value = authority.sign(args.actor, document(args.payload), ttl_s=args.ttl) if args.action == "sign" else authority.verify_receipt(
                 document(args.envelope), document(args.binding) if args.binding else {})
+    elif cmd == "policy-conflicts":
+        from .l0 import analyze_l0
+        from .policy import EvidenceAuthority
+        policy = document(outside_candidate(args.policy, registry.root, "trusted policy"))
+        principals = EvidenceAuthority(args.trust_dir, candidate_root=registry.root).config if args.trust_dir else None
+        if principals is not None:
+            require(principals["project_id"] == policy["project_id"], "foreign L0 trust store")
+        value = analyze_l0(policy, principals["principals"] if principals is not None else None)
+        value["principal_check"] = "performed" if principals is not None and "l0" in policy else "not_performed"
+        return value, 0 if value["status"] == "pass" else 1
+    elif cmd == "norm-catalog":
+        from .norm_coverage import framework_norm_catalog
+        value = {"norm_catalog": framework_norm_catalog(registry.framework, args.stage),
+                 "permission_granted": False, "program_completion_authorized": False}
     elif cmd == "norms":
         from .norms import norm_inventory
         policy = document(outside_candidate(args.policy, registry.root, "trusted policy"))
         value = norm_inventory(policy)
         value["program_completion_authorized"] = False
         value["permission_granted"] = False
+        if args.check_framework:
+            from .norm_coverage import compare_framework_catalog
+            value["framework_comparison"] = compare_framework_catalog(policy, registry.framework)
+            if value["framework_comparison"]["status"] != "pass":
+                return value, 1
+        if value["coverage"]["status"] == "blocked":
+            return value, 1
     elif cmd == "policy-check":
         from .policy import EvidenceAuthority, PolicyEngine
         authority = EvidenceAuthority(args.trust_dir, candidate_root=registry.root)

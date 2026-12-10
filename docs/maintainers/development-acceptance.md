@@ -37,6 +37,10 @@ that installs XDG.
 | CAP-14 / OBL-011 | Finite-capacity planning and independent verification | `test_scheduling.py`, `test_scheduling_cp.py`, `test_production_schema.py` |
 | CAP-15 / OBL-011 | Durable reservations, safe recovery and real parallel qualified execution | `test_production.py`, `test_production_host.py`, `test_production_adapter_review.py`, installed `production_journey.py` |
 | CAP-16 / OBL-011 | Conditional delivery forecasts, calibration and authorized immutable commitments | `test_forecast.py`, commitment regressions in `test_production.py` |
+| CAP-17 / OBL-003 | L0 scopes, overlap witnesses and signer authority | `test_l0.py` |
+| CAP-18 / OBL-003 | Catalog omissions, source drift and stage parity | `test_norm_coverage.py` |
+| CAP-19 / OBL-003 | Tested merge binding and conditional publication | `test_publication.py` |
+| CAP-20 / OBL-003 | Lean claims, axiom inspection and finite Python comparisons | [Formal check](../l0.md), `scripts/check_formal.py` |
 
 The inventory validator verifies actual paths, required obligation mappings and
 runnable evidence for every declared capability. It catches a missing capability

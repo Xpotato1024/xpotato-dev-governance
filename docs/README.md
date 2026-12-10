@@ -41,6 +41,7 @@ independent acceptance process before enabling automated work.
 | How do I retrieve the rules relevant to one change? | [Task context](context.md) |
 | How do I express constraints and check permissions? | [Contracts and policy](policy-contracts.md) |
 | Which norms need independent evidence before publication? | [Norm inventory and acceptance](norms.md) |
+| Which changes are denied and what must be rechecked before merging? | [Policy conflicts and controlled merges](l0.md) |
 | Which JavaScript functions can I call directly? | [Node package API](../packages/xdg-core/README.md) |
 
 ## I want to change or evaluate XDG itself

@@ -11,10 +11,10 @@ import re
 
 from .core import canonical, require
 from .continuity import nonblank
+from .norm_coverage import IDENTIFIER, catalog_coverage, validate_norm_catalog
 
 
 MODES = {"mechanical", "independent", "hybrid", "unmapped"}
-IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
 LANGUAGE = re.compile(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*\Z")
 HEX256 = re.compile(r"[0-9a-f]{64}\Z")
 NORM_FIELDS = {"statement", "source_ref", "mode", "check_ids", "criteria"}
@@ -48,6 +48,7 @@ def _languages(value):
 def validate_norms(policy):
     """Validate the optional extension without claiming prose completeness."""
     require(isinstance(policy, dict), "norm policy must be an object")
+    validate_norm_catalog(policy)
     present = {key for key in ("norms", "required_norms") if key in policy}
     if not present:
         return False
@@ -89,9 +90,13 @@ def validate_norms(policy):
     return True
 
 
+def _definition_digest(norm_id, definition):
+    return _digest({"id": norm_id, "definition": definition})
+
+
 def norm_definition_sha256(policy, norm_id):
     require(validate_norms(policy) and norm_id in policy["norms"], "unknown norm ID")
-    return _digest({"id": norm_id, "definition": policy["norms"][norm_id]})
+    return _definition_digest(norm_id, policy["norms"][norm_id])
 
 
 def norm_scope_sha256(request):
@@ -103,9 +108,11 @@ def norm_scope_sha256(request):
 def norm_inventory(policy):
     """Read declared coverage without a trust store or accepting any evidence."""
     if not validate_norms(policy):
-        return {"status": "not_configured", "coverage_claim": "none", "norms": {}, "required_norms": {}}
-    return {"status": "configured", "coverage_claim": "declared_norms_only",
-            "norms": {norm_id: {**deepcopy(norm), "definition_sha256": norm_definition_sha256(policy, norm_id),
+        return {"status": "not_configured", "coverage_claim": "none", "coverage": catalog_coverage(policy),
+                "norms": {}, "required_norms": {}}
+    return {"status": "configured", "coverage": catalog_coverage(policy),
+            "coverage_claim": "host_catalog_only" if "norm_catalog" in policy else "declared_norms_only",
+            "norms": {norm_id: {**deepcopy(norm), "definition_sha256": _definition_digest(norm_id, norm),
                        "required_stages": sorted(stage for stage, ids in policy["required_norms"].items()
                                                  if norm_id in ids)}
                       for norm_id, norm in sorted(policy["norms"].items())},
@@ -165,6 +172,9 @@ def assess_norms(policy, request, authority, gate_results, now, grant_resolver):
         if assessment["status"] == "not_configured":
             require(not receipts, "norm acceptance receipts require configured norms")
             return assessment, deadlines
+        coverage = assessment["inventory"]["coverage"]
+        if coverage["configuration"] == "catalog":
+            reasons.extend(coverage["stages"][request["stage"]]["reasons"])
         required = policy["required_norms"][request["stage"]]
         assessment["required_norm_ids"] = sorted(required)
         expected = {}

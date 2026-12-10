@@ -1,0 +1,20 @@
+{
+  "id": "ADR-006",
+  "kind": "decision",
+  "status": "active",
+  "scope": [
+    "governance",
+    "runtime",
+    "verification"
+  ],
+  "depends_on": [
+    "ADR-005"
+  ],
+  "bootstrap": false,
+  "data": {
+    "decision": "A host-selected finite L0 policy is an additional constraint on every scoped grant, including signers. Use exact identities, path components, half-open time intervals and denial by default. Report overlap witnesses without inferring intent. Only explicitly linked narrow exceptions can mask a named restriction.",
+    "coverage": "Compare mandatory norms with a separately maintained catalog. Track framework source drift explicitly. Current tested merge, scoped authority, mandatory checks and independent acceptance precede controlled publication.",
+    "proof": "Keep Lean outside ordinary installs. Protect source, toolchain, theorem and axiom checks. Check finite effects, path aggregation and time overlap against the reference. No proof of Python equivalence or external delivery atomicity.",
+    "tests": "Exercise conflicting, missing and revoked authority, boundary instants and multi-path coverage. Use negative scope, source, CI and independent receipt cases plus a real Git merge fixture. Run the declared PR plan and separate pinned Lean check before delivery."
+  }
+}
