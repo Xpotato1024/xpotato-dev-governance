@@ -2,137 +2,70 @@
 
 [English](README.md) | [日本語](README.ja.md)
 
-**Model-agnostic development governance with evidence-based completion and durable continuation.**
+**Keep the goal, unfinished work and verification results together when developing software with AI.**
 
-XDG 0.2 provides reusable development rules and an optional durable local host.
-It connects explicit requirements, contracts, scoped context, model qualification,
-verification and independent acceptance. Quality, continuous development,
-governance and delivery speed are coequal objectives.
+An AI can finish its assigned task while the product still lacks required behavior.
+XDG helps you describe what must work, run the checks that demonstrate it, and keep
+unaccepted work visible after an agent or a development session ends.
 
-A successful worker exit does **not** complete a target. The host retains missing
-capabilities, review work and discoveries across restarts. Completion requires
-current authenticated evidence for every required criterion and audit, followed
-by an independent release decision bound to the exact observed source.
+For example, a CSV exporter may handle ordinary text but damage a field containing
+a comma. XDG can run a check for that requirement and retain its failure and logs.
+When you configure its execution controller, the work also remains pending until
+the required checks and independent review are accepted.
 
-## Install
+![Development loop: define the goal, implement, verify, review and either continue or accept delivery](docs/images/development-loop-en.svg)
 
-The verified operating environments are Linux and Windows through WSL. Python
-3.10+ and Git are required. An ordinary Python consumer does not need Node;
-the checks declared by each project may require additional executables.
-Install from a reviewed checkout:
+XDG 0.2 is an installable Python package with command-line tools. You choose the
+requirements, check commands, reviewers and execution tools. It works as an
+independent project and can be used with your existing editor or AI coding tools.
 
-```sh
-git clone https://github.com/Xpotato1024/xpotato-dev-governance.git
-cd xpotato-dev-governance
-python3 -m venv .venv
-.venv/bin/python -m pip install .
-.venv/bin/xdg --root . validate
-```
+## Try it on a small project
 
-If Debian/Ubuntu omits `ensurepip`, install its `python3-venv` package or create
-the environment with an installed `uv`: `uv venv --seed .venv`.
+Follow **[Your first project](docs/getting-started.md)**. The guide creates a
+temporary CSV project, runs a check that fails, repairs the exporter, and runs the
+same check successfully. It includes every source file and command you need.
 
-## Use in another project
+Use Linux or Windows through WSL, with Python 3.10+ and Git. Installation needs
+internet access to obtain the source and Python dependencies. The example uses
+standard Python and does not need a model account or Node.js.
 
-Initialize another project with an explicit acceptance condition and an actual
-check command. This never overwrites an existing `governance` directory:
+## Choose how much to use
 
-```sh
-/path/to/xdg/.venv/bin/xdg --root /path/to/project init \
-  --project-id my-project \
-  --goal 'Preserve CSV records through import and export' \
-  --criterion 'Headers, Japanese text and quoted commas round trip unchanged' \
-  --check-argv '["python3", "check_csv.py"]'
-```
-
-Replace `/path/to/xdg` with this checkout's absolute path and `/path/to/project`
-with the target project. Provide `check_csv.py` in that project, initialize Git if
-needed, and commit the initialized governance files and check. Then run:
-
-```sh
-/path/to/xdg/.venv/bin/xdg --root /path/to/project verify --stage pr
-```
-
-The initializer registers the supplied scope; it does not invent a passing
-implementation or acceptance receipt. See the [standalone workflow](docs/standalone-workflow.md)
-for verification results and continuation, and the [local host guide](docs/local-host.md)
-for durable execution with an external policy and evidence authority.
-
-## Capabilities
-
-| Area | Working entry point | Details |
+| Your next task | Use XDG for | Start here |
 | --- | --- | --- |
-| Typed contracts, units, derived constraints, generated TypeScript/schema | `xdg contracts` | [Contracts and policy](docs/policy-contracts.md) |
-| Active record graph, dependency closure, exact token packets, hash retrieval | `xdg context`, `packet`, `chunk`, `benchmark-context` | [Context](docs/context.md) |
-| External policy, scoped grants, protected changes, signed evidence and bounded waivers | `xdg authority`, `policy-check` | [Contracts and policy](docs/policy-contracts.md) |
-| Executed checks, stage budgets, source mutation detection and retained logs | `xdg plan`, `verify` | [Verification](docs/verification.md) |
-| Durable claims, leases, fencing, retries, incidents, independent completion | `xdg host` | [Local host](docs/local-host.md) |
-| Workload tiers, task-specific qualification and qualified fallbacks | `xdg models`, `host --routing` | [Qualified host](docs/qualified-host.md) |
-| CLI, existing authenticated command tools and local/remote compatible APIs | `xdg models run` | [Model execution](docs/model-execution.md) |
-| MCP stdio for fixed-root governance tools | `xdg-mcp --root /path/to/project` | [MCP](docs/mcp.md) |
-| Periodic continuation and independent health checks | `host watch`, `host health` | [Operations](docs/operations.md) |
-| Independent Node evidence predicates, copied with pinned provenance | `packages/xdg-core` | [Hub boundary](docs/integration-boundary.md) |
+| Check a project you or an AI are editing | Register a goal and its check commands; keep results tied to the checked source | [First project](docs/getting-started.md) |
+| Continue work across runs | Save pending work, run authorized commands, retry within limits and wait for independent acceptance | [Local controller](docs/local-host.md) |
+| Connect an AI client or an existing development tool | Retrieve relevant requirements and call XDG through MCP, Python or the separate Node package | [Embedding XDG](docs/integration-boundary.md) |
 
-The machine-readable product inventory is [governance/development-target.json](governance/development-target.json).
-Its evidence requirements are checked in; acceptance itself lives in authenticated
-runtime observations. See the [development acceptance matrix](docs/development-acceptance.md)
-and [performance procedure](docs/performance.md).
+You can start with verification alone. Automated execution needs additional setup:
+the controller's saved state, permission rules, execution commands or model profiles,
+and a way to obtain independent review. Installing XDG does not configure those
+accounts or start background agents.
 
-## Roles, speed and acceptable incompleteness
+## What does a successful check mean?
 
-Roles and workload classes are separate. Sol/Neon/Opus are candidate upper workers;
-Terra/Sonnet/Hydrogen, suitable local deployments and DeepSeek can handle qualified
-bounded work; Luna/Haiku are candidates for tightly specified semantic work.
-Known deterministic work uses D0 tools directly. Carbon is also a candidate for
-difficult long-horizon reasoning. These are discovery categories, not measured
-project qualifications or authority grants. [Model routing](docs/model-routing.md)
-records the primary sources and evaluation boundary.
+It means the registered commands passed against the recorded source. You still
+need to decide whether those checks cover the actual goal. The execution
+controller requires separate acceptance evidence before closing a configured
+development target; a worker's exit code or a time limit cannot close it.
 
-The policy permits scoped, expiring deferrals within a cumulative debt budget.
-Mandatory checks and independent acceptance cannot be waived. Run budgets pause
-execution with durable pending work; they never turn missing work into completion.
-See [velocity](docs/velocity.md) and [continuity](docs/continuity.md).
+The same approach keeps optional improvements bounded. A permitted postponement
+records its scope and review date, while unmet required behavior remains open.
+See [How the pieces fit together](docs/concepts.md) for these terms and decisions.
 
-## Develop and verify XDG
+## Where to go next
 
-XDG's own check plans require **Node 24+ and npm**, as well as Python and Git.
-The `dev` extra supplies the build backend used by its installed-wheel acceptance
-check. From this checkout:
+- [Visual guide](docs/visual-guide.md): see the development layers, responsibilities, model classes and dependency direction.
+- [Documentation](docs/README.md): reading paths for users, operators, integrators and contributors.
+- [Model execution](docs/model-execution.md): connect a coding command or a compatible API.
+- [Contributing](CONTRIBUTING.md): develop and verify XDG itself; its full checks also require Node.js 24+ and npm.
 
-```sh
-.venv/bin/python -m pip install ".[dev]"
-.venv/bin/xdg --root . plan --stage local
-.venv/bin/xdg --root . verify --stage local
-.venv/bin/xdg --root . verify --stage pr
-```
-
-The fast local plan checks schemas, generated bindings and Python/Node behavior.
-The `pr` and `release` plans additionally install a wheel into a separate consumer,
-exercise an actual implementation/review/restart journey, test the packed Node
-package and measure the declared performance budgets. Reports and bounded logs
-are saved under `.evidence/`; they include commit, source and policy digests.
-Read [AGENTS.md](AGENTS.md) before agent-assisted changes and
-[CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow. The
-[documentation index](docs/README.md) links to every guide in English and Japanese.
-
-## Deployment boundary
-
-The local host executes trusted commands as its OS user. Separate principal keys
-and candidate paths provide an explicit local trust boundary, **not** isolation
-against hostile code running as the same user. An adversarial deployment supplies
-separate accounts/containers or an external verification service. Named provider
-accounts, actual model evaluations and host-selected policy are configuration
-inputs; credentials are never bundled. Text API output is an artifact for review;
-a coding CLI or another explicit harness applies changes.
-
-Hub can depend on XDG. XDG does not require Hub's checkout, service, credentials or
-runtime. Hub migration is independent of this release; the imported Node code
-retains its pinned source mapping, notices and original tests. Public source
-availability does not imply publication to PyPI/npm or a Hub deployment.
+The supplied local controller runs commands with its OS user's permissions.
+Deploy untrusted code with a separate account, container or external execution
+service as appropriate. The controller alone is not an isolation boundary.
 
 ## License
 
-XDG is licensed under [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for
-attribution. Hub-derived material retains its upstream license, notices and
-file-level source mapping in [PROVENANCE.json](packages/xdg-core/PROVENANCE.json)
-and [licenses/hub](packages/xdg-core/licenses/hub).
+XDG uses [Apache License 2.0](LICENSE). Attribution and the origins of imported
+code are recorded in [NOTICE](NOTICE) and
+[PROVENANCE.json](packages/xdg-core/PROVENANCE.json).

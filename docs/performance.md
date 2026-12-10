@@ -1,6 +1,15 @@
-# Measured local performance and capability inventory
+# Measure XDG overhead on the declared workload
 
 [English](performance.md) | [日本語](ja/performance.md)
+
+This is a maintainer guide for measuring XDG itself, not the speed or quality of
+an LLM. Use it when a change might slow context retrieval, state comparison or
+local work scheduling. For application check results, use
+[running checks](standalone-workflow.md).
+
+A p95 timing is the value below which approximately 95% of the recorded samples
+fall. Compare measurements on the same fixture and environment before concluding
+that a change is faster. This benchmark's limits are project-specific.
 
 Run the product benchmark from an XDG checkout with its declared dependencies:
 
@@ -65,3 +74,11 @@ test coverage from filenames, run the test suite itself, or treat a tracked
 `state: accepted` label as proof. Independent, current, source-bound evidence
 and the external completion controller still determine acceptance. The inventory
 test explicitly checks that metadata cannot authorize completion.
+
+The documentation capability, CAP-13, has a separate acceptance path. The
+installed-consumer check executes the published first-use example through
+`scripts/check_documentation.py` and checks links, language pairs and generated
+diagrams. Those are consistency and execution checks. Independent reader review
+under CON-007 / OBL-008-AC2 must still establish whether the explanation can be
+understood without the development conversation; timing results and inventory
+coverage cannot establish that. See [development acceptance](development-acceptance.md).

@@ -1,9 +1,21 @@
-# MCP stdio integration
+# Use XDG from an MCP client
 
 [English](mcp.md) | [日本語](ja/mcp.md)
 
-Install XDG, then configure an MCP-capable client with the absolute executable and
-project directory:
+MCP (Model Context Protocol) lets a compatible AI client call a tool provided by
+another process. XDG's MCP server lets that client read project rules, plan checks
+and inspect unfinished work. It does not supply an autonomous agent or a model
+account.
+
+This guide is for someone configuring an MCP client. First install XDG and
+initialize your project with [getting started](getting-started.md). Confirm that
+`xdg --root /path/to/project validate` succeeds in the Python environment you will
+use for the server. The configuration below uses placeholders: replace both
+absolute paths and adapt the surrounding configuration to your client's format.
+
+## Connect the client and request a plan
+
+The following is a common `mcpServers` configuration shape:
 
 ```json
 {
@@ -16,17 +28,28 @@ project directory:
 }
 ```
 
-The server implements the MCP 2025-06-18 stdio lifecycle and tools protocol using
-newline-delimited JSON-RPC. It negotiates initialize, accepts the initialized
-notification, answers ping and tools/list, validates tool arguments and returns
-text plus structured results. Only protocol JSON is written to stdout. Requests
-are bounded; duplicate JSON keys, nonfinite values, unknown tools and unexpected
-arguments fail rather than broadening a tool's scope.
+Restart or reconnect the client after adding the server. Ask it to list the XDG
+tools, then call `xdg_plan` with `{"stage":"pr"}`. The expected result is a
+structured list of your project's declared checks. Listing a plan executes none
+of those checks.
 
-Default tools expose scoped context, record lookup, check planning and structural
-reconciliation. Supplying `--database` adds read-only durable host status/health.
-For an initialized target with authenticated observations, supply the same
-external trust store and policy used by the host controller:
+| Default tool | What it returns |
+| --- | --- |
+| `xdg_context` | Rules and records relevant to the requested files or task. |
+| `xdg_record` | One registry record, such as a requirement. |
+| `xdg_plan` | The checks declared for a stage. |
+| `xdg_reconcile` | A comparison between required work and supplied observations. |
+
+These tools are read-only. A reconciliation result from caller-supplied data does
+not authenticate that data or authorize completion. A client's message that a
+task is “done” does not change XDG's recorded acceptance.
+
+## Add saved host state when you need it
+
+A host is the process that runs and stores work. If you have configured the
+[local host](local-host.md), `--database` adds the read-only `xdg_host_status` and
+`xdg_host_health` tools. For a target with authenticated observations, supply the
+same external trust store and policy used by the host controller:
 
 ```sh
 xdg-mcp --root /path/to/project \
@@ -35,37 +58,55 @@ xdg-mcp --root /path/to/project \
   --policy /path/to/control/policy.json
 ```
 
-`--policy` requires both `--database` and `--trust-dir`. Its resolved file must
-be outside the candidate checkout. The server connects the policy engine's
-action and deferral callbacks, so a valid signed waiver retains the same
-governed state through MCP as through the CLI. Persisted deferrals without a
-configured policy fail with an explicit error; reading them does not silently
-discard their debt or acceptance.
+This command assumes those files already exist. `--policy` requires both
+`--database` and `--trust-dir`; its resolved path must be outside the candidate
+checkout. A signed record must still match the active target, actual source,
+policy, independent identity and expiry.
 
-`--allow-execution` explicitly enables the project's declared verification plan;
-with an external `--trust-dir` and database it also enables signed receipt ingest.
-No MCP tool creates signing keys, signs acceptance, selects a new arbitrary root
-or accepts a shell command. The host decides which tools its client can call.
+The server uses the policy engine's action and deferral callbacks. An authorized,
+signed waiver therefore retains the same deferred-work state through MCP and
+CLI. Reading persisted deferrals without the required policy fails explicitly;
+it does not erase their obligations or treat them as accepted.
 
-A read-only reconciliation response does not authorize completion. A signed
-receipt must still match the active target, source, policy, independent principal
-and expiry. A client saying "done" has no special protocol effect.
+## Enable execution deliberately
 
-Long-lived sessions check the current registry and external policy before each
-host status, health or ingest operation. A changed registry requires an explicit
-target rebase and session restart. A changed external policy requires a session
-restart to load its current grants and debt budget, including when its registry
-snapshot field stayed the same. Record, context and planning reads remain
-available. Trust principal revocations are reread by the evidence verifier.
+Adding `--allow-execution` exposes `xdg_verify`, which runs the project's declared
+verification plan. With a host database and external trust store, it also exposes
+`xdg_ingest` for signed receipts. A receipt is an authenticated statement about a
+specific source and result; see [contracts and permissions](policy-contracts.md).
 
-The installed acceptance journey launches the separate `xdg-mcp` executable and
-performs initialize plus tools/list, while `tests/test_mcp.py` exercises actual
-subprocess calls, execution opt-in, validation and protocol failures.
-It also completes a real Git fixture with signed review, audit, completion and a
-scoped governance waiver, then reads that state in a separate MCP process and
-verifies that a policy change is rejected during the same live session.
+No tool accepts an arbitrary shell command, changes the configured project root,
+creates a signing key or signs acceptance. Choose which tools the AI client may
+call using the client and host's permission controls. Verification still runs
+trusted project commands under the server's operating-system identity, with the
+limits described in [verification](verification.md).
 
-Protocol sources:
+## Refresh a session after changing its policy
+
+Before host status, health or ingest operations, the server checks the current
+registry and external policy. A registry change requires an explicit target
+rebase and a restarted MCP session. An external policy change requires a restart
+to load current grants and debt budgets, even if its registry snapshot field did
+not change. Record, context and planning reads remain available. The evidence
+verifier rereads identity revocations.
+
+## Protocol and implementation reference
+
+The server implements the MCP 2025-06-18 stdio lifecycle and tools protocol with
+newline-delimited JSON-RPC. It negotiates `initialize`, accepts `initialized`,
+answers `ping` and `tools/list`, validates arguments, and returns text plus
+structured results. Only protocol JSON goes to stdout. Requests are bounded;
+duplicate JSON keys, nonfinite values, unknown tools and unexpected arguments
+produce errors rather than widening access.
+
+Maintainers can inspect `tests/test_mcp.py` for subprocess calls, opt-in execution,
+validation and protocol failures. The installed acceptance journey also starts
+`xdg-mcp` separately. A signed review/audit/completion fixture with a scoped waiver
+checks that reading another process's state works and that a changed policy is
+rejected in a live session. These are implementation checks, not a requirement
+for a user to recreate the fixture before reading a plan.
+
+Protocol specifications:
 [stdio transport](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports),
 [lifecycle](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle),
 [tools](https://modelcontextprotocol.io/specification/2025-06-18/server/tools).

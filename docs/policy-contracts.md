@@ -1,8 +1,32 @@
-# Typed contracts and the host trust boundary
+# Validate requirements and control who may accept them
 
 [English](policy-contracts.md) | [日本語](ja/policy-contracts.md)
 
-## Contract validation
+This reference is for developers connecting XDG's contract and permission APIs.
+A **contract** makes a condition precise enough to check, such as “runtime must
+not exceed the budget.” A **policy** decides who may perform or approve an action.
+A **receipt** records a statement about a particular result and source; a signature
+lets the host check who issued it.
+
+These solve different problems. Correctly checking a value does not authorize a
+change. A valid signature identifies a statement's issuer; it does not prove the
+statement is true. For an overview, read [basic concepts](concepts.md). For a first
+executable check, use [getting started](getting-started.md).
+
+The first example below is self-contained after installing XDG. The authority
+example illustrates an API and contains paths and IDs to replace; its empty
+receipt list deliberately cannot accept a requirement.
+
+In the policy reference, a *gate* is a required check before an action. A *waiver*
+is a scoped, expiring exception authorized by an independent owner. *Debt* is
+unfinished work retained under such an exception, with a limit and a date to
+reconsider it. These terms do not let a mandatory failed check count as passed.
+
+## Check a value against a contract
+
+In this example, 1500 milliseconds fits within a two-second budget. Changing the
+runtime to 3000 milliseconds makes validation fail. The declared owner of the
+budget field is recorded separately from the value comparison.
 
 `devgov.contracts` uses `jsonschema` Draft 2020-12 for structural validation.
 A contract contains `schema_version: 1`, an `id`, a JSON `schema`, and optional
@@ -38,6 +62,11 @@ result = validate_instance(contract, {
 assert result["status"] == "pass"
 ```
 
+The snippet exits successfully without printing output. Changing `1500` to
+`3000` makes the final assertion fail because the validation status is `failed`.
+
+### Compare values with units
+
 Quantities explicitly carry `{value, unit}`. `x-xdg-quantity` enforces allowed
 units and canonical-unit bounds; `1500 ms` becomes `1.5 s` for comparison without
 changing the input. The finite unit table covers time, byte sizes, dimensionless
@@ -60,6 +89,8 @@ returns instance and contract digests plus structured errors. The runtime APIs
 raise `ValueError` for invalid contract definitions, and return `status: failed`
 for a structurally valid contract whose instance does not conform.
 
+### Generate matching schema and types
+
 `generated_bindings(contract)` generates deterministic `schema.json` and
 `bindings.d.ts` content. `write_bindings(contract, directory, check=True)` detects
 missing or stale bindings without overwriting them. Generation embeds the
@@ -69,7 +100,7 @@ types; quantities and derived constraints still require runtime validation.
 Tuple and recursive TypeScript generation fail explicitly rather than emitting
 misleading type declarations.
 
-## Signed observations
+## Check who issued an observation
 
 `EvidenceAuthority` reads a host-selected trust directory. Its `trust.json`
 declares a project, principals, roles, target scope and active/revoked status;
@@ -102,6 +133,8 @@ envelope contains a canonical payload digest, issue/expiry times, key identity
 and HMAC-SHA256 signature. Optional `source_sha256`, `evidence_sha256` and
 `profile_digest` fields are validated and included in the signature.
 
+### Verify identity, scope and freshness
+
 `verify_receipt(envelope, expected_binding, now)` returns authenticated actor,
 trusted roles, a copied payload, envelope digest and validity interval. Every
 expected payload field must match exactly. `required_role` checks a role from
@@ -129,7 +162,7 @@ An adversarial deployment must place reviewer keys and policy on an independentl
 controlled account/service, and expose only the necessary verification interface.
 The core never makes that isolation claim merely because keys are outside Git.
 
-## Policy decisions and bounded incompleteness
+## Decide whether an action or deferral is allowed
 
 `PolicyEngine(trusted_policy, authority).evaluate(request, now, waivers,
 active_debt, approvals)` evaluates a policy selected by the host. Candidate
@@ -142,6 +175,8 @@ A request includes project/target/revision/snapshot, actor/action, profile/stage
 paths, record IDs and implementer identities. Paths are relative, normalized,
 non-glob paths; traversal and absolute paths are rejected. A scoped grant must
 cover the whole action.
+
+### Require the declared stage and check evidence
 
 The stage must be explicitly declared as a key of `required_gates`, including
 `"local": []` when local execution has no prerequisites. Grants without `stages`
@@ -164,6 +199,8 @@ with gate ID, stage, source digest and `observation.status`. The request's
 for the same commit. Plain strings such as `gates: {"CHK-001": "pass"}` are not
 evidence. Missing/failed gates and declared nonwaivable conditions deny the
 action before any waiver is considered.
+
+### Bound exceptions and recheck their expiry
 
 A waiver binds exact paths/record IDs, candidate/policy, profile and stage. It
 must state category, risk, reason, owner, evidence reference, expiry and exit

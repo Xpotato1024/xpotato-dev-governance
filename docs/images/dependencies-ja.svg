@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1624" viewBox="0 0 720 1624" role="img" aria-labelledby="title desc">
+<title id="title">Pythonの実装は、どうつながる？</title>
+<desc id="desc">CLIとMCPが必要なオブジェクトを組み立てます。LocalHostはRegistryと認可・証拠検証のコールバックを使います。PolicyEngineはEvidenceAuthorityを使います。任意のQualifiedProfileResolverもRegistryとEvidenceAuthorityを使って選択し、結果をLocalHost.run_onceに返します。そのホストメソッドが別プロセスを起動し、execute_selectedからrun_profileを呼びます。継承ではなく、利用・コールバック・入力の受け渡しの関係です。</desc>
+<metadata>{&quot;generator&quot;: &quot;scripts/render_diagrams.py&quot;, &quot;source&quot;: &quot;governance/framework.json; named devgov modules&quot;, &quot;source_digest&quot;: &quot;a5aabc01b7b3f59c1fc9318a01f92c42f44598df911410e6cb3ebd00b823008a&quot;, &quot;source_fields&quot;: [&quot;implementation&quot;]}</metadata>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#252525"/></marker></defs>
+<rect width="720" height="1624" fill="white"/>
+<g font-family="Noto Sans CJK JP, DejaVu Sans, sans-serif" fill="#171717">
+<text x="32" y="48" font-size="31" font-weight="700" text-anchor="start">Pythonの実装は、どうつながる？</text>
+<text x="32" y="90" font-size="22" font-weight="400" text-anchor="start">矢印は利用・接続を表します。クラスの継承図ではありません。</text>
+<rect x="32" y="120" width="656" height="98" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="158" font-size="28" font-weight="700" text-anchor="start">CLI / MCP</text>
+<text x="50" y="194" font-size="22" font-weight="400" text-anchor="start">入口で、必要なオブジェクトとコールバックを組み立てる。</text>
+<polyline points="360,218 360,262" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="32" y="268" width="656" height="130" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="306" font-size="28" font-weight="700" text-anchor="start">LocalHost</text>
+<text x="50" y="342" font-size="23" font-weight="400" text-anchor="start">SQLiteに作業を保持し、許可された処理を実行する。</text>
+<text x="50" y="375" font-size="23" font-weight="400" text-anchor="start">認可と証拠検証は、外から渡された関数を呼ぶ。</text>
+<polyline points="188,398 188,450" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="532,398 532,450" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<rect x="32" y="456" width="312" height="130" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="494" font-size="27" font-weight="700" text-anchor="start">Registry</text>
+<text x="50" y="530" font-size="22" font-weight="400" text-anchor="start">契約、作業範囲、</text>
+<text x="50" y="561" font-size="22" font-weight="400" text-anchor="start">現在の方針を読み込む。</text>
+<rect x="376" y="456" width="312" height="130" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="394" y="494" font-size="26" font-weight="700" text-anchor="start">PolicyEngine</text>
+<text x="394" y="530" font-size="22" font-weight="400" text-anchor="start">操作権限と、必要な</text>
+<text x="394" y="561" font-size="22" font-weight="400" text-anchor="start">証拠を判定する。</text>
+<polyline points="532,586 532,640" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="376" y="646" width="312" height="130" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="394" y="684" font-size="23" font-weight="700" text-anchor="start">EvidenceAuthority</text>
+<text x="394" y="720" font-size="22" font-weight="400" text-anchor="start">権限主体に結び付いた</text>
+<text x="394" y="751" font-size="22" font-weight="400" text-anchor="start">証拠を署名・検証する。</text>
+<polyline points="688,334 706,334 706,714 692,714" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<text x="32" y="666" font-size="23" font-weight="400" text-anchor="start">実線：利用・呼び出し</text>
+<text x="32" y="699" font-size="23" font-weight="400" text-anchor="start">破線：外から渡す関数</text>
+<text x="32" y="732" font-size="23" font-weight="400" text-anchor="start">または入力の受け渡し</text>
+<polyline points="32,334 14,334 14,860 28,860" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<rect x="32" y="818" width="656" height="146" rx="8" fill="white" stroke="#252525" stroke-width="2.5" stroke-dasharray="8 5"/>
+<text x="50" y="856" font-size="27" font-weight="700" text-anchor="start">QualifiedProfileResolver</text>
+<text x="50" y="892" font-size="22" font-weight="400" text-anchor="start">任意：タスクに適格なモデルを選ぶ。</text>
+<text x="50" y="923" font-size="22" font-weight="400" text-anchor="start">RegistryとEvidenceAuthorityも利用する。</text>
+<text x="50" y="954" font-size="22" font-weight="400" text-anchor="start">決定的なコマンド実行では、この選択を省略できる。</text>
+<polyline points="360,964 360,1022" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<text x="382" y="1003" font-size="22" font-weight="400" text-anchor="start">選択結果を返す</text>
+<rect x="32" y="1028" width="656" height="112" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="1066" font-size="26" font-weight="700" text-anchor="start">LocalHost.run_once()</text>
+<text x="50" y="1102" font-size="23" font-weight="400" text-anchor="start">同じホストが選択結果を受け取り、</text>
+<text x="50" y="1135" font-size="23" font-weight="400" text-anchor="start">別プロセスを起動する。</text>
+<polyline points="360,1140 360,1196" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="382" y="1179" font-size="22" font-weight="400" text-anchor="start">プロセスを起動</text>
+<rect x="32" y="1202" width="656" height="118" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="1240" font-size="26" font-weight="700" text-anchor="start">execution.execute_selected()</text>
+<text x="50" y="1276" font-size="22" font-weight="400" text-anchor="start">そのプロセス内で、選択したモデル設定を使う。</text>
+<text x="50" y="1307" font-size="22" font-weight="400" text-anchor="start">実行前に、選択結果と作業の対応を確認する。</text>
+<polyline points="360,1320 360,1372" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="32" y="1378" width="656" height="116" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="1416" font-size="26" font-weight="700" text-anchor="start">providers.run_profile()</text>
+<text x="50" y="1452" font-size="22" font-weight="400" text-anchor="start">コマンドまたはHTTPリクエストを実行する関数。</text>
+<text x="50" y="1483" font-size="22" font-weight="400" text-anchor="start">受け入れや公開の権限は与えない。</text>
+<text x="32" y="1569" font-size="21" font-weight="400" text-anchor="start">主要な接続を抜粋。クラス・関数名は実装と同じです。</text>
+<text x="32" y="1598" font-size="21" font-weight="400" text-anchor="start">再利用するルールと、任意のローカル実行機能を分けています。 </text>
+</g>
+</svg>

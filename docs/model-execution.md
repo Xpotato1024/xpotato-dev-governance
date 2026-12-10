@@ -1,6 +1,19 @@
-# Model qualification and execution
+# Configure and evaluate a model connection
 
 [English](model-execution.md) | [日本語](ja/model-execution.md)
+
+Use this reference to connect an existing coding CLI or a compatible text API.
+First read [choosing models](model-routing.md) for the distinction between task
+fit and authority. This page defines the configuration fields, evaluation data
+and transport behavior used by an integration.
+
+A profile describes one actual execution setup. Evaluation tests that setup on
+representative work. Selection chooses among qualifying profiles. Execution then
+calls the chosen transport, and the host separately checks permission. Installing
+XDG does not log into a provider or provide a ready-qualified model.
+
+For a complete local example and connection to saved work, use
+[qualified host execution](qualified-host.md).
 
 XDG separates a model's workload fit, task role, execution identity and authority.
 A fast, qualified model can orchestrate routine work; a stronger model can be a
@@ -8,10 +21,7 @@ worker on one difficult subproblem. Deterministic D0 work bypasses model routing
 The catalog is a discovery aid, not a claim that a named model has passed this
 project's evaluation suite.
 
-For the actual host connection, external routing configuration and a runnable
-credential-free example, see [qualified host execution](qualified-host.md).
-
-## Profile contract
+## Describe the exact execution configuration
 
 A profile pins `id`, `model_id`, `model_version`, `harness_version`,
 `reasoning_effort`, `execution_channel`, `actor`, `roles`, `task_classes`,
@@ -51,7 +61,7 @@ usage prices before using it in cost-based evaluation; unknown cost is not zero.
 Local inference may have no per-request vendor bill while still consuming time,
 electricity and constrained capacity.
 
-## Selection and evaluation
+## Evaluate the configuration, then select it
 
 `choose_profile(task, profiles, evaluations, availability, now,
 verify_evaluation=authority.verify_receipt)` requires an actual trust callback.
@@ -116,8 +126,9 @@ are errors and cannot be credited to another profile's evaluation.
 | `command` | Executes configured argv with no shell; sends JSON or text to stdin. This accommodates existing authenticated Gemini/Claude/Codex or local-model CLIs without embedding their login flows. Exact `{model_id}` and `{reasoning_effort}` argv entries are substituted. |
 | `openai_compatible` | Sends non-streaming text messages to `/chat/completions`, with the configured model and optional parameters; supports compatible local servers and DeepSeek. A response truncated by token limits or requesting tool calls is not a completed text result. |
 
-Both transports currently require POSIX (Linux, macOS or WSL), including the
-bounded subprocess around HTTP exchanges. Deadlines stop the entire local
+Both transports use POSIX process facilities, including the bounded subprocess
+around HTTP exchanges. Linux and WSL are acceptance-verified; macOS has not been
+verified by the installed-consumer acceptance procedure. Deadlines stop the entire local
 process group; output is capped. A timed-out HTTP request has an uncertain
 remote outcome and is not automatically retried. HTTP redirects are rejected,
 so credentials cannot be forwarded to a different URL. Remote plaintext HTTP
@@ -134,12 +145,10 @@ For commands it establishes executable presence, not completed login or model
 access. For HTTP it checks `/models` without generating text. The host supplies
 active concurrency/queue measurements before routing.
 
-The [DeepSeek API specification](https://api-docs.deepseek.com/api/create-chat-completion/)
-and [model documentation](https://api-docs.deepseek.com/quick_start/pricing/), checked
-10 December 2026, document `deepseek-flash` and `deepseek-v4-pro` with an
-OpenAI-compatible endpoint at `https://api.deepseek.com`. Pin the deployment
-revision in the profile and configure current prices; XDG does not hardcode
-vendor prices or assume that a mutable alias remains the same model.
+For a compatible provider, configure its base URL and exact model/deployment
+identifier, then test the response contract. Consult that provider's current
+specification and prices before creating a profile. XDG does not hardcode vendor
+prices or assume that a mutable model alias identifies an unchanged deployment.
 
 ## Failure routing
 

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1180" viewBox="0 0 720 1180" role="img" aria-labelledby="title desc">
+<title id="title">What permits target completion?</title>
+<desc id="desc">Completion requires accepted mandatory criteria, required audit coverage, no blocking or unhandled findings, and current authenticated evidence. An independent release decision is still required. Missing or stale evidence leaves durable pending work.</desc>
+<metadata>{&quot;generator&quot;: &quot;scripts/render_diagrams.py&quot;, &quot;source&quot;: &quot;governance/framework.json; named devgov modules&quot;, &quot;source_digest&quot;: &quot;7f4957fb9dbb4b334f04486328414f3135fab20d45b39394aded3437cfbc8464&quot;, &quot;source_fields&quot;: [&quot;layers&quot;]}</metadata>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#252525"/></marker></defs>
+<rect width="720" height="1180" fill="white"/>
+<g font-family="Noto Sans CJK JP, DejaVu Sans, sans-serif" fill="#171717">
+<text x="32" y="48" font-size="31" font-weight="700" text-anchor="start">What permits target completion?</text>
+<text x="32" y="90" font-size="23" font-weight="400" text-anchor="start">Check the target as a whole, not just one task.</text>
+<rect x="32" y="126" width="312" height="142" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="164" font-size="24" font-weight="700" text-anchor="start">Required criteria</text>
+<text x="50" y="200" font-size="23" font-weight="400" text-anchor="start">All required behavior</text>
+<text x="50" y="233" font-size="23" font-weight="400" text-anchor="start">has accepted evidence.</text>
+<rect x="376" y="126" width="312" height="142" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="394" y="164" font-size="24" font-weight="700" text-anchor="start">Required audits</text>
+<text x="394" y="200" font-size="23" font-weight="400" text-anchor="start">The declared scope</text>
+<text x="394" y="233" font-size="23" font-weight="400" text-anchor="start">has been reviewed.</text>
+<rect x="32" y="292" width="312" height="142" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="330" font-size="24" font-weight="700" text-anchor="start">Findings handled</text>
+<text x="50" y="366" font-size="23" font-weight="400" text-anchor="start">No blockers or</text>
+<text x="50" y="399" font-size="23" font-weight="400" text-anchor="start">undisposed findings.</text>
+<rect x="376" y="292" width="312" height="142" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="394" y="330" font-size="24" font-weight="700" text-anchor="start">Current evidence</text>
+<text x="394" y="366" font-size="23" font-weight="400" text-anchor="start">Authenticated; matches</text>
+<text x="394" y="399" font-size="23" font-weight="400" text-anchor="start">source and policy.</text>
+<polyline points="188,268 188,280 16,280 16,468 360,468" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="532,268 532,280 704,280 704,468 360,468" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="188,434 188,468 360,468 360,504" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="532,434 532,468 360,468" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="134" y="510" width="452" height="108" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="152" y="548" font-size="26" font-weight="700" text-anchor="start">All conditions hold?</text>
+<text x="152" y="584" font-size="20" font-weight="400" text-anchor="start">The controller checks the recorded evidence.</text>
+<polyline points="360,618 360,692" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="380" y="662" font-size="23" font-weight="400" text-anchor="start">Yes</text>
+<rect x="134" y="698" width="452" height="122" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="152" y="736" font-size="24" font-weight="700" text-anchor="start">Independent release decision</text>
+<text x="152" y="772" font-size="22" font-weight="400" text-anchor="start">A separately authorized identity</text>
+<text x="152" y="803" font-size="22" font-weight="400" text-anchor="start">accepts this exact observed state.</text>
+<polyline points="360,820 360,872" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="134" y="878" width="452" height="80" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="152" y="916" font-size="25" font-weight="700" text-anchor="start">Completion is authorized</text>
+<rect x="134" y="978" width="452" height="80" rx="8" fill="white" stroke="#252525" stroke-width="2.5" stroke-dasharray="8 5"/>
+<text x="152" y="1016" font-size="25" font-weight="700" text-anchor="start">Keep the target open</text>
+<polyline points="586,562 666,562 666,1018 590,1018" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<text x="619" y="539" font-size="22" font-weight="400" text-anchor="start">No</text>
+<text x="32" y="1125" font-size="21" font-weight="400" text-anchor="start">If anything is missing: keep the target open and retain next work.</text>
+<text x="32" y="1154" font-size="21" font-weight="400" text-anchor="start">Optional deferrals need valid authorization and a review deadline.</text>
+</g>
+</svg>

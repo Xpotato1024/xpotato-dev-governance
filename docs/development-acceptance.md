@@ -1,11 +1,21 @@
-# XDG 0.2 development acceptance
+# How maintainers verify XDG itself
 
 [English](development-acceptance.md) | [日本語](ja/development-acceptance.md)
 
-The user authorized implementing the discussed capabilities, merging the result
-and correcting later regressions by hotfix. ADR-003 records that delegation.
-`governance/development-target.json` declares the product boundary; it does not
-supply its own evidence or declare itself accepted.
+This page is the evidence map for XDG maintainers. It describes what XDG's own
+checks cover and what still needs independent judgment. It is not a setup guide
+or a list of requirements that every consuming project must adopt. New users
+should start with [getting started](getting-started.md).
+
+In the table, `CAP` identifies a capability, `OBL` a tracked development item and
+`AUD` an audit scope. These IDs link this repository's requirements, tests and
+review records. A test filename shows where verification is implemented; only an
+actual result for the current source supplies evidence.
+
+`governance/development-target.json` declares XDG's development boundary. It does
+not supply its own evidence or declare itself accepted. Authorization to modify
+this repository belongs to its maintainers and is not inherited by a project
+that installs XDG.
 
 ## Requirement-to-evidence inventory
 
@@ -20,9 +30,10 @@ supply its own evidence or declare itself accepted.
 | CAP-07 / OBL-006 | Real command/HTTP transports, bounded deadlines, qualified safe fallbacks | `test_providers.py`, real subprocess/local HTTP integration |
 | CAP-08 / OBL-007 | Required capabilities and audit coverage precede signed completion | Host adversarial completion cases and installed review/audit/release journey |
 | CAP-09 / OBL-007 | Durable wakeups, scan health and stale-lease recovery | Host watchdog/expiry tests and operation procedures |
-| CAP-10 / OBL-008 | Installed CLI/MCP, independent consumer, packed Node API, no Hub dependency | `acceptance.py`, `test_mcp.py`, `test_project.py`, Node `test:pack` |
+| CAP-10 / OBL-008 | Installed CLI/MCP, independent consumer and packed Node API without a separate application dependency | `acceptance.py`, `test_mcp.py`, `test_project.py`, Node `test:pack` |
 | CAP-11 / OBL-003 | Explicit incomplete-work dispositions, bounded expiring debt | Policy/host waiver and durable debt tests, continuation action tests |
 | CAP-12 / OBL-009 | XDG uses its own contracts, target, check plan, evidence and independent audit | This inventory, actual source-bound verification, durable product observations and reviewed delivery |
+| CAP-13 / OBL-008 | A new reader can understand the product, execute the published first-use path and interpret success without the development conversation | `check_documentation.py` through installed acceptance, plus independent reader assessment under CON-007 / OBL-008-AC2 |
 
 The inventory validator verifies actual paths, required obligation mappings and
 runnable evidence for every declared capability. It catches a missing capability
@@ -50,12 +61,30 @@ The journey then:
 9. Advances the scan-health clock and requires the independent health read to
    report a stale scheduler.
 10. Launches the installed MCP process and checks the actual protocol exchange.
+11. Runs the published first-use shell session with the installed `xdg` command,
+    observing failure, correction, a passing check and no completion authorization.
 
 The fixture's oracle is narrow and explicit. It proves installed transport and
 controller behavior; it is not a claim that a commercial model can solve arbitrary
 software tasks. Linux CI and the same installed journey on WSL establish the
 supported operating environments. Provider unit/integration tests use real local
 processes and HTTP sockets without requiring paid vendor credentials.
+
+## Check the published instructions and reader understanding
+
+`scripts/check_documentation.py` checks language counterparts, matching executable
+examples, relative links and the reproducibility of the diagrams. Called from
+`scripts/acceptance.py`, it also executes the first-use guide with the separately
+installed wheel. The first-use result must fail before the correction, pass after
+it and retain `program_completion_authorized: false`.
+
+These checks establish consistency and executability, not comprehension.
+CON-007 and OBL-008-AC2 also require a reviewer without the development conversation
+to explain what XDG provides, follow the guide and distinguish a successful check
+from independent acceptance and release authority. Record the reader's observed
+outcome and any confusion as evidence. A matched translation, valid diagram or
+passing command cannot substitute for that review. CAP-13 is part of OBL-008;
+it does not silently add an unrelated product requirement.
 
 ## Independent review and corrective work
 
@@ -69,7 +98,7 @@ authorization/debt checks, and forwarding of protected-change approvals. The
 final clean-room audit reproduces negative and positive authorization paths;
 required findings remain open until the repaired paths are independently rechecked.
 
-A production-ready result within this boundary requires AUD-001 inventory,
+Accepting a release within this boundary requires AUD-001 inventory,
 AUD-002 actual workflows, AUD-003 operational dimensions and AUD-004 open-finding
 disposition. Required gaps or stale evidence keep the target open. Optional
 optimization has its own OBL-010 and cannot grow the mandatory scope silently.
@@ -89,7 +118,7 @@ never count as qualification. API text responses produce reviewable artifacts;
 scoped coding changes use an explicitly selected coding harness. Account login,
 provider pricing and production credentials remain external configuration.
 
-The Node reference remains a pinned, provenance-preserving copy of Hub predicates.
-Hub can consume its package or the Python/JSON interfaces independently. Replacing
-Hub's live implementation, publishing to a package registry and provisioning a
-provider account are not prerequisites for this independently installable release.
+The Node package preserves the provenance and compatibility tests of its imported
+evaluators; see [code origins](maintainers/code-origins.md). Consumers can use its
+package or the Python/JSON interfaces independently. A package-registry release
+or provisioned provider account is not a prerequisite for local installation.

@@ -1,56 +1,95 @@
-# Verification architecture
+# Decide what a successful check proves
 
 [English](verification.md) | [日本語](ja/verification.md)
 
-Define review acceptance criteria and test strategy before writing tests.
-Mechanical obligations must be executed, semantic obligations independently
-reviewed. Findings should include requirement/contract ID, candidate revision,
-location, evidence, severity, cause hypothesis, disposition, reviewer and
-unverified scope. No pass-by-opinion, hidden skipped check or self-approval.
+Use this page when defining a project's checks or interpreting their results.
+A check can establish that a specific behavior worked on specific source. It
+cannot establish an unstated requirement, independently accept its own design,
+or grant permission to release.
 
-Static: type, lint, schema, dependency boundaries. Unit: local logic,
-invariants and edge cases. Integration: actual component/protocol boundaries.
-E2E: critical journeys only. Acceptance: independent requirement oracle at
-the lowest adequate level. Nonfunctional: performance, resource, security and
-reliability. Define purpose, coverage, fixture/oracle ownership, mock vs real,
-execution trigger, time/concurrency budget, flake handling and retry policy.
-Test duplication is justified only by distinct fault detection. Coverage
-metrics alone do not establish correctness.
+For example, a CSV round-trip test can detect corrupted Japanese text. It cannot
+show that a first-time user understands the installation instructions. Those are
+different requirements and need different observations. For commands to run your
+existing checks, see [the verification workflow](standalone-workflow.md).
 
-Fast local checks; PR checks chosen conservatively by affected contracts;
-full trusted merge/release checks unless policy proves equivalent evidence;
-scheduled expensive checks. Unknown impact -> conservative expansion.
-Track CI queue/run time, flaky rate, false pass/fail, escaped defects and
-rework. Evidence must pin candidate commit, base policy, environment, commands,
-exit status, results, and independent approval. A local green check is not a
-release authorization. Protect policy and oracle from candidate edits.
+## Choose a check for the failure you need to detect
 
-Bootstrap check IDs, stages and timeout budgets live in governance/project.json.
-They are project-specific provisional settings, not universal requirements.
+Define acceptance criteria before writing the check. An *oracle* is the rule or
+reference result used to decide whether an observation passes. Protect it from
+changes by the worker whose result it judges.
 
-## Local execution adapter
+| Kind of check | Question it answers | Typical example |
+| --- | --- | --- |
+| Static | Does the source obey a mechanically defined rule? | Types, lint, schema or dependency boundaries. |
+| Unit | Does a small piece of logic preserve its rules? | Quoted commas and empty CSV cells. |
+| Integration | Do actual components communicate correctly? | A separately launched MCP client/server exchange. |
+| End-to-end (E2E) | Can a user complete a critical journey? | Install, initialize, run a check and read its result. |
+| Acceptance | Does the result meet the independently defined requirement? | Compare exported records with the required input/output behavior. |
+| Nonfunctional | Does it meet a resource, security or reliability limit? | A deadline, recovery after restart or a bounded output size. |
 
-`python3 -m devgov verify --stage pr` executes every declared check in order,
-without a shell, substituting the current interpreter for `{python}`. Each
-check and the stage have a timeout; unused checks after the stage budget runs
-out are recorded as `not_run`. Nonzero exits, missing commands, timeouts,
-residual child processes and stdout/stderr exceeding 1 MiB per stream are
-nonpass results. Other checks continue while the stage budget permits.
+Use the least expensive level that detects the relevant fault. Duplicate tests
+only when they detect distinct failures. A coverage percentage alone does not
+establish correctness. For a semantic requirement, such as comprehensible
+instructions, use independent review as well as applicable mechanical checks.
 
-The adapter creates a unique run directory with bounded logs and an atomically
-written `result.json`. Receipts record argv, actual exit status, timestamps,
-durations, log hashes, registry snapshot, Git HEAD and source fingerprints before
-execution and after each check. Dirty worktrees are supported and identified
-explicitly; observed source or HEAD changes prevent an overall pass, even if a
-later check restores the original content. Files tracked by Git and nonignored
-untracked files are fingerprinted, including deletions and executable modes.
-Ignored dependencies and external symlink targets are outside that fingerprint.
-Submodules and special source files are unsupported.
+For each check, declare purpose, scope, who controls its fixtures and oracle,
+which boundaries are real or mocked, when it runs, time/concurrency limits, and
+how to handle flaky results and retries. A failure report should identify the
+requirement or contract, source revision, location, evidence, severity, possible
+cause, proposed disposition, reviewer and any unverified scope.
 
-Execution uses POSIX process facilities. Linux and WSL are acceptance-verified;
-macOS has not been verified by the installed-consumer acceptance procedure. This
-optional local host adapter runs trusted project commands with the invoking user's permissions. It provides
-local observations, not an immutable sandbox, attestation or semantic acceptance.
-A change restored inside a single check can escape snapshot comparisons.
-`overall_approval` and completion/authentication flags remain false. CI uses this
-same declared plan and preserves receipts as an artifact on success or failure.
+## Set the check plan before execution
+
+Run short checks locally; select PR checks conservatively from affected
+contracts. Unknown impact expands the scope. Run the trusted merge/release plan
+unless policy establishes equivalent evidence; schedule expensive checks where
+appropriate. Track queue time, run time, flaky results, false passes/failures,
+escaped defects and rework to improve that plan.
+
+This project's check IDs, stages and timeout budgets live in
+`governance/project.json`. They are XDG's settings, not mandatory values for every
+consumer. Another project declares its own executables, acceptance rules and
+budgets. An incomplete stage must report skipped or unrun work explicitly.
+
+## Understand what the local executor records
+
+`python3 -m devgov verify --stage pr` runs each declared check in order, without
+a shell. It substitutes the current Python interpreter for `{python}` in argv.
+Each check and the whole stage have time limits. When the stage budget is
+exhausted, remaining checks become `not_run`.
+
+A nonzero exit, missing command, timeout, residual child process, or stdout/stderr
+larger than 1 MiB per stream is a nonpass result. Other checks continue while the
+stage budget permits. A run produces a unique directory with bounded logs and
+an atomically written `result.json`; consult that file rather than inferring
+success from the final line of a command's output.
+
+The report records command arguments, actual exit status, times, durations, log
+hashes, registry snapshot, Git HEAD and source fingerprints before execution and
+after each check. Uncommitted changes are supported and identified. Any observed
+source or HEAD change prevents an overall pass, even if a later check restores
+it. See [the workflow](standalone-workflow.md) for exit codes and output paths.
+
+## Know what the source fingerprint excludes
+
+A fingerprint identifies the source observed during this run. It includes Git
+tracked files and nonignored untracked files, deletions and executable modes.
+Ignored dependencies and external symbolic-link targets are outside this
+boundary. Submodules and special source files are unsupported. A change made
+and restored within one check can escape the before/after comparisons.
+
+The executor uses POSIX process facilities. Linux and WSL are acceptance-verified;
+macOS has not been verified by the installed-consumer acceptance procedure.
+Commands run with the invoking user's OS permissions. This is local observation,
+not an immutable sandbox, an attestation of isolated execution or semantic
+acceptance.
+
+## Carry the result into review
+
+Review evidence must identify the candidate, base policy, environment, commands,
+actual results and independent approval. A local green check does not authorize
+release. The executor's `overall_approval` and completion/authentication flags
+remain false. XDG's CI uses the same declared plan and retains its reports on
+success and failure; an authorized reviewer and release process still decide
+what those reports establish. See [contracts and permissions](policy-contracts.md)
+and [completion](continuity.md).

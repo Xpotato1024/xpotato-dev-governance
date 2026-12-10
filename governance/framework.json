@@ -426,7 +426,8 @@
     "history": "Explicit ID lookup; never inject full ADR history by default",
     "overflow": "Reject, split or retrieve by ID; never silently truncate normative context",
     "authority": "Structured canonical record; rationale prose is optional",
-    "budget_unit": "UTF-8 bytes for registry context; exact selected-tokenizer counts for revision-bound task packets (provider framing is an explicit extra reserve)"
+    "budget_unit": "UTF-8 bytes for registry context; exact selected-tokenizer counts for revision-bound task packets (provider framing is an explicit extra reserve)",
+    "project_boundary": "Bootstrap only records explicitly marked bootstrap: true. Project-specific decisions, grants, model selections and source-path maps are not reusable defaults. Missing export intent means do not copy."
   },
   "test_strategy": {
     "layers": [
@@ -753,7 +754,7 @@
   "integration": {
     "schema_version": 1,
     "status": "active",
-    "dependency_direction": "Hub -> XDG; XDG must not require Hub source, service, credentials or runtime.",
+    "dependency_direction": "Consumer applications may depend on XDG. XDG must not require a consumer checkout, service, credentials or runtime.",
     "development": "Independent release cycles; pinned one-time imports allowed before migration; upstream provenance and original tests required; never automatically sync moving branches.",
     "ownership": {
       "xdg": [
@@ -777,14 +778,24 @@
       "status": "reference",
       "inputs": "Authenticated or untrusted observations must be distinguished by the caller; evaluation of a supplied snapshot is not proof of provenance.",
       "outputs": "Evidence eligibility only; no merge, release or dispatch permission.",
-      "legacy_compatibility": "Imported Hub snapshot contracts are transitional adapters. Host owns operational availability and actual assignments. Fixed legacy constants must not become global defaults.",
-      "migration": "Preserve tests, run parity on identical inputs, pin package artifact/version, migrate Hub adapters independently, then delete replaced Hub predicates only after verification."
+      "legacy_compatibility": "Imported snapshot contracts are compatibility adapters. The caller owns operational availability and actual assignments. Fixed compatibility limits must not become global defaults.",
+      "migration": "Preserve tests, compare identical inputs, pin the package artifact/version, migrate the caller adapter, then remove replaced predicates only after verification."
     },
     "runtime": {
       "node_core": "Dependency-free Node.js ESM reference for imported evidence and assignment predicates.",
       "python": "Installable registry, contracts, context, trusted policy, qualification and reconciliation core; optional local verification, MCP and durable host adapters. Do not duplicate the Node predicates.",
       "future": "Evaluate consolidation into one core; avoid requiring both runtimes in a consumer unless needed."
     },
-    "standalone_host": "Optional devgov.host supplies the host ports on one machine; it is independently replaceable by Hub or another host, without a core-to-Hub dependency. Local account isolation is an operator boundary."
+    "standalone_host": "Optional devgov.host implements execution and storage on one machine. Another host can replace it through the same contracts. Local account isolation is an operator boundary."
+  },
+  "documentation": {
+    "audience": "Each human-facing guide names its reader, required prior knowledge and the task or question it answers. Public entry points require no private conversation or sibling-project context.",
+    "structure": "Start with purpose and a concrete use. Explain terms before using them; put first-use steps, operational procedures, API reference and maintainer history on distinct reading paths.",
+    "provenance": "Retain required license notices, source mappings and compatibility constraints. Place origin and migration history in dedicated maintainer material; do not make an unrelated consumer a prerequisite for understanding ordinary use.",
+    "examples": "Execute the published first-use example as written in a disposable consumer environment. Show expected failure, correction and success, and describe the actual meaning of those results.",
+    "visuals": "Use diagrams for roles, layers, evidence flow and dependencies where prose obscures relationships. Label arrow meanings, distinguish capability from authority, and give accessible text alternatives. Keep generated diagrams consistent with their source records.",
+    "independent_acceptance": "A reviewer without the development conversation must find the first-use path, complete it from the published instructions, and explain what the product does, what it does not automate, and what a passing check does not authorize. Record observed outcomes and misunderstandings against the reviewed revision.",
+    "mechanical_boundary": "Link checks, translation parity, executable examples and diagram freshness are mechanical evidence. They do not establish human comprehension or replace independent reader acceptance.",
+    "languages": "Keep claims, examples and limitations equivalent across supported language versions. Identifiers and legal texts remain canonical."
   }
 }

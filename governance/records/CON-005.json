@@ -12,5 +12,6 @@
   ],
   "data": {
     "ref": "framework#/integration/evidence"
-  }
+  },
+  "bootstrap": true
 }

@@ -1,0 +1,17 @@
+{
+  "id": "CON-007",
+  "kind": "contract",
+  "status": "active",
+  "bootstrap": true,
+  "scope": [
+    "documentation",
+    "verification"
+  ],
+  "depends_on": [
+    "POL-001",
+    "CON-003"
+  ],
+  "data": {
+    "ref": "framework#/documentation"
+  }
+}

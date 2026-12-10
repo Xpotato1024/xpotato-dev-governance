@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="950" viewBox="0 0 720 950" role="img" aria-labelledby="title desc">
+<title id="title">担当する役割と、作業の難しさは別</title>
+<desc id="desc">T0からT3の作業クラスと、実装、調整、独立レビューの役割を別軸の表で示します。D0はモデルではなく決定的な処理です。候補に含まれるだけでは、適格性も実行権限も得られません。</desc>
+<metadata>{&quot;generator&quot;: &quot;scripts/render_diagrams.py&quot;, &quot;source&quot;: &quot;governance/framework.json; named devgov modules&quot;, &quot;source_digest&quot;: &quot;6f17f229c66eee8c3ed6b0948954843181af2ab28d0a82c46d50f3aaae65bfba&quot;, &quot;source_fields&quot;: [&quot;classes&quot;, &quot;candidates&quot;]}</metadata>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#252525"/></marker></defs>
+<rect width="720" height="950" fill="white"/>
+<g font-family="Noto Sans CJK JP, DejaVu Sans, sans-serif" fill="#171717">
+<text x="32" y="48" font-size="31" font-weight="700" text-anchor="start">担当する役割と、作業の難しさは別</text>
+<text x="32" y="90" font-size="22" font-weight="400" text-anchor="start">役割への割り当て候補。適格性を測定した結果ではありません。</text>
+<text x="48" y="152" font-size="25" font-weight="700" text-anchor="start">作業クラス</text>
+<text x="382" y="152" font-size="22" font-weight="700" text-anchor="middle">実装</text>
+<text x="505" y="152" font-size="22" font-weight="700" text-anchor="middle">調整</text>
+<text x="628" y="152" font-size="22" font-weight="700" text-anchor="middle">独立確認</text>
+<polyline points="32,176 688,176" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="48" y="211" font-size="28" font-weight="700" text-anchor="start">T0</text>
+<text x="48" y="246" font-size="22" font-weight="400" text-anchor="start">難しい設計・原因の診断</text>
+<text x="382" y="229" font-size="32" font-weight="400" text-anchor="middle">○</text>
+<text x="505" y="229" font-size="32" font-weight="400" text-anchor="middle">○</text>
+<text x="628" y="229" font-size="32" font-weight="400" text-anchor="middle">○</text>
+<polyline points="32,275 688,275" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="48" y="319" font-size="28" font-weight="700" text-anchor="start">T1</text>
+<text x="48" y="354" font-size="22" font-weight="400" text-anchor="start">複雑な実装・調整</text>
+<text x="382" y="337" font-size="32" font-weight="400" text-anchor="middle">○</text>
+<text x="505" y="337" font-size="32" font-weight="400" text-anchor="middle">○</text>
+<text x="628" y="337" font-size="32" font-weight="400" text-anchor="middle">○</text>
+<polyline points="32,383 688,383" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="48" y="427" font-size="28" font-weight="700" text-anchor="start">T2</text>
+<text x="48" y="462" font-size="22" font-weight="400" text-anchor="start">範囲を限定した実装</text>
+<text x="382" y="445" font-size="32" font-weight="400" text-anchor="middle">○</text>
+<text x="505" y="445" font-size="32" font-weight="400" text-anchor="middle">—</text>
+<text x="628" y="445" font-size="32" font-weight="400" text-anchor="middle">○</text>
+<polyline points="32,491 688,491" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="48" y="535" font-size="28" font-weight="700" text-anchor="start">T3</text>
+<text x="48" y="570" font-size="22" font-weight="400" text-anchor="start">指示が明確な反復作業</text>
+<text x="382" y="553" font-size="32" font-weight="400" text-anchor="middle">○</text>
+<text x="505" y="553" font-size="32" font-weight="400" text-anchor="middle">—</text>
+<text x="628" y="553" font-size="32" font-weight="400" text-anchor="middle">○</text>
+<polyline points="32,599 688,599" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="32" y="658" font-size="22" font-weight="400" text-anchor="start">○ 候補に含む　　— この既定の候補には含めない</text>
+<rect x="32" y="694" width="656" height="108" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="732" font-size="25" font-weight="700" text-anchor="start">D0  モデルを使わない決定的な処理</text>
+<text x="50" y="768" font-size="22" font-weight="400" text-anchor="start">実行係、ポリシー判定、状態の照合はD0が担当します。</text>
+<text x="32" y="895" font-size="21" font-weight="400" text-anchor="start">実際のモデルと実行環境を、タスク別の証拠で選びます。</text>
+<text x="32" y="924" font-size="21" font-weight="400" text-anchor="start">クラスは権限を与えません。実装者は自分を承認できません。 </text>
+</g>
+</svg>

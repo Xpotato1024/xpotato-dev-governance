@@ -1,55 +1,70 @@
-# XDG documentation
+# Find the guide for your next task
 
 [English](README.md) | [日本語](ja/README.md)
 
-Start with the [project README](../README.md) for installation and a short overview.
-Every guide below has an English and a Japanese edition. Both explain the same
-implementation; canonical machine-readable contracts and policy remain in
-[`governance/`](../governance). Command names, IDs, JSON keys and license text are
-not translated.
+Start with the path that matches what you want to do. You do not need to read
+the implementation references before trying XDG. Every guide has a language link
+at the top; command names and configuration keys stay the same in both editions.
 
-## Install, execute and operate
+## I want to understand and try XDG
 
-| Guide | What it covers | 日本語 |
-| --- | --- | --- |
-| [Standalone workflow](standalone-workflow.md) | Run declared checks, read exit codes and connect continuation to another host | [単独利用の手順](ja/standalone-workflow.md) |
-| [Local host](local-host.md) | Durable state, external authority, claims, retries and independent completion | [ローカルホスト](ja/local-host.md) |
-| [Operations](operations.md) | Scheduling, scan health, recovery and operating boundaries | [運用](ja/operations.md) |
-| [Model execution](model-execution.md) | Command and HTTP profiles, actual transports and output handling | [モデル実行](ja/model-execution.md) |
-| [Qualified host](qualified-host.md) | Qualification evidence, constrained routing and model-backed host phases | [適格性評価を使うホスト](ja/qualified-host.md) |
-| [MCP](mcp.md) | Fixed-root stdio server, tools and host integration | [MCP](ja/mcp.md) |
+1. [Project overview](../README.md): what XDG is for and which parts you can use.
+2. [Your first project](getting-started.md): create a complete example and see a failing check pass after a repair.
+3. [How the pieces fit together](concepts.md): goals, evidence, reviewers, the controller and model selection.
+4. [Visual guide](visual-guide.md): development layers, responsibilities, model classes, completion and dependencies.
 
-## Understand the design
+Once you have tried the example, [Standalone workflow](standalone-workflow.md)
+explains how to run your own check commands and read their results.
 
-| Guide | What it covers | 日本語 |
-| --- | --- | --- |
-| [Architecture](architecture.md) | Roles, layers, diagnosis, trust and responsibility | [アーキテクチャ](ja/architecture.md) |
-| [Contracts and policy](policy-contracts.md) | Typed contracts, grants, protected changes, evidence and deferrals | [契約とポリシー](ja/policy-contracts.md) |
-| [Context](context.md) | Scoped dependency retrieval, exact token counts and invalidation | [コンテキスト](ja/context.md) |
-| [Continuity](continuity.md) | Required gaps, audit coverage, reconciliation and termination | [継続開発](ja/continuity.md) |
-| [Model routing](model-routing.md) | Workload classes, dated candidate catalog and qualification boundaries | [モデル割り当て](ja/model-routing.md) |
-| [Velocity](velocity.md) | Delivery speed, risk budgets and explicitly authorized incompleteness | [開発速度](ja/velocity.md) |
-| [Hub integration boundary](integration-boundary.md) | Independent ownership, pinned imports and future Hub migration | [Hubとの統合境界](ja/integration-boundary.md) |
+## I want to run and resume development work
 
-## Develop and evaluate XDG
+| Your question | Guide |
+| --- | --- |
+| How do I save unfinished work and run authorized tasks? | [Local controller](local-host.md) |
+| How do I keep it running and recover after an interruption? | [Operations](operations.md) |
+| How do I connect a coding command or a model API? | [Model execution](model-execution.md) |
+| How do I run only models evaluated for the task? | [Qualified model execution](qualified-host.md) |
+| How does missing work return to the queue? | [Continuity and completion](continuity.md) |
+| Which work can wait, and how do I bound its cost? | [Delivery speed and postponements](velocity.md) |
 
-| Guide | What it covers | 日本語 |
-| --- | --- | --- |
-| [Verification](verification.md) | Test strategy, execution receipts, source fingerprints and limits | [検証](ja/verification.md) |
-| [Development acceptance](development-acceptance.md) | Capability-to-evidence inventory and the installed consumer journey | [開発受入](ja/development-acceptance.md) |
-| [Performance](performance.md) | Reproducible measurements and declared budgets | [性能](ja/performance.md) |
-| [Product boundary and further work](roadmap.md) | Delivered scope, deployment inputs and optional optimization | [製品の範囲と今後の作業](ja/roadmap.md) |
+These pages describe additional configuration beyond the first example.
+Prepare your own execution permissions, provider access where needed, and
+independent acceptance process before enabling automated work.
 
-See [AGENTS.md](../AGENTS.md) for agent-assisted development instructions and the
-[Node package README](../packages/xdg-core/README.md) for the separate reference API.
+## I want to connect XDG to another tool
 
-## Maintaining both languages
+| Your question | Guide |
+| --- | --- |
+| Which responsibilities stay with my application? | [Embedding XDG](integration-boundary.md) |
+| How can an AI client call XDG tools? | [MCP connection](mcp.md) |
+| How do I retrieve the rules relevant to one change? | [Task context](context.md) |
+| How do I express constraints and check permissions? | [Contracts and policy](policy-contracts.md) |
+| Which JavaScript functions can I call directly? | [Node package API](../packages/xdg-core/README.md) |
 
-When behavior, a command or a documented limit changes, update both editions in
-the same change. Keep examples, machine identifiers and the scope of claims in
-sync. Use the language link at the top of each page to compare editions. Generated
-contracts and normative records remain authoritative; translated prose does not
-create a separate policy source.
+## I want to change or evaluate XDG itself
 
-XDG uses [Apache License 2.0](../LICENSE). Attribution and imported-code provenance
-are recorded in [NOTICE](../NOTICE) and [PROVENANCE.json](../packages/xdg-core/PROVENANCE.json).
+Start with [Contributing](../CONTRIBUTING.md). These references explain the
+implementation and the evidence used to evaluate it:
+
+| Your question | Guide |
+| --- | --- |
+| How are responsibilities and failure causes separated? | [Architecture](architecture.md) |
+| Which checks run, and what do their results establish? | [Verification](verification.md) |
+| Which product capabilities require acceptance? | [Development acceptance](development-acceptance.md) |
+| How are time, context and execution limits measured? | [Performance](performance.md) |
+| How do workload classes and model qualification differ? | [Model selection](model-routing.md) |
+| What is delivered, and what remains optional or deployment-specific? | [Product scope](roadmap.md) |
+
+[AGENTS.md](../AGENTS.md) is the entry point for agents changing this repository.
+The machine-readable requirements and rules are in [`governance/`](../governance).
+They serve implementation and verification; the guides above explain how to use them.
+
+## Maintaining the documentation
+
+Update English and Japanese explanations together when behavior or commands change.
+Use the same runnable examples and configuration identifiers. Explain a new term
+where the reader first needs it, and keep product history and imported-code
+attribution out of routine task instructions.
+
+The license and attribution are in [LICENSE](../LICENSE), [NOTICE](../NOTICE) and
+[PROVENANCE.json](../packages/xdg-core/PROVENANCE.json).

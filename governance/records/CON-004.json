@@ -11,5 +11,6 @@
   ],
   "data": {
     "ref": "framework#/continuity/termination"
-  }
+  },
+  "bootstrap": true
 }

@@ -10,5 +10,6 @@
   ],
   "data": {
     "ref": "framework#/incompleteness"
-  }
+  },
+  "bootstrap": true
 }

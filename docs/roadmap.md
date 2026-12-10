@@ -1,41 +1,55 @@
-# Product boundary and further work
+# What XDG provides and what you configure
 
 [English](roadmap.md) | [日本語](ja/roadmap.md)
 
-XDG 0.2 implements the required product target in `governance/continuity.json`:
-typed contracts, scoped context, trusted policy, actual verification, durable
-continuation/recovery, qualified execution routing, independent completion,
-installed CLI/MCP and product acceptance. The requirements and executable evidence
-are mapped in [development acceptance](development-acceptance.md).
+XDG 0.2 provides a command-line tool and libraries for recorded requirements,
+repeatable checks and evidence-based development decisions. It also supplies an
+optional local controller that can keep work and resume it after a process stops.
+It is not a preconfigured, autonomous development service.
 
-A checked-in implementation list is not a completion receipt. The durable host
-requires independent criterion/audit observations for the current source and policy,
-then a release-authority receipt bound to their observation digest. CI and the
-installed-consumer journey are part of that evidence, not a substitute for the
-independent capability inventory.
+Use [getting started](getting-started.md) to run your first check. This page explains
+which additional pieces are needed as your workflow grows.
 
-## Deliberate integration boundaries
+## Choose how much to adopt
 
-Hub migration follows its own release cycle. XDG includes the pinned Node predicates
-and an optional local host, so neither repository waits for the other's refactor.
-A future Hub change can pin the XDG package, run parity tests, then remove replaced
-Hub predicates. It need not copy the local SQLite host. See the [integration boundary](integration-boundary.md).
+| Use | Supplied by XDG | Still chosen by the project or operator |
+| --- | --- | --- |
+| Record a requirement and run its checks | Initialization, registry validation, planning and actual check execution. | A useful requirement, implementation and acceptance command. |
+| Give an agent focused instructions | Scoped record retrieval, version bindings and exact selected-tokenizer counts. | Accurate dependencies and an adequate task description. |
+| Resume work across sessions | SQLite work queue, expiry handling, bounded retries, review work and completion checks. | Host-owned policy, trusted identities, executable profiles, timers and monitoring. |
+| Choose and invoke a model | Profile validation, qualified selection, command/compatible HTTP transports and output records. | Accounts, current deployment IDs, representative evaluation tasks, costs and an independent judge. |
+| Accept or release a result | Evaluation of source-bound checks, independent observations and completion conditions. | Trusted evidence acquisition, the independent decision and permission to deliver. |
 
-Operator-selected vendor accounts, model profiles, benchmark corpora and OS isolation
-remain deployment configuration. XDG provides actual command/API transports and
-qualified dispatch; it does not award qualification to a model based on its name
-or include an account secret. Text APIs return reviewable artifacts; coding CLIs or
-explicit harnesses perform code changes. See [model execution](model-execution.md).
+Text API calls produce reviewable text artifacts. Applying a generated patch or
+running a tool loop requires an explicitly configured command harness. XDG does
+not install an account, include provider credentials, qualify a model by name or
+create OS isolation. See [model execution](model-execution.md) and
+[integration choices](integration-boundary.md).
 
-## Optional optimization
+## Understand the current operating boundary
 
-OBL-010 covers further optimization after the accepted boundary. Candidate work
-includes measured consolidation of Python/Node predicate implementations, larger
-retrieval corpora, additional transports and distributed host adapters. None can
-silently enter the mandatory target or excuse an existing required gap. New defects
-become durable findings with severity, evidence, owner and explicit disposition.
+Installed-consumer acceptance is verified on Linux and Windows through WSL.
+The local controller is a single-machine implementation. It uses external policy
+and keys, but commands with the same OS permissions can still access what that
+account can access. Use a stronger execution boundary for hostile workers.
 
-Delivery speed is measured against the declared local/PR/release plans and product
-fixtures. Additional controls or tests should address a demonstrated failure mode
-or accepted requirement. No universal coverage percentage or unlimited polishing
-loop is required. See [performance](performance.md) and [velocity](velocity.md).
+The separate Node package evaluates evidence and assignment snapshots. It covers
+different functions from the Python package; consumers only need the runtime for
+the interface they use. Its code origins are a maintainer concern, described in
+[code origins](maintainers/code-origins.md).
+
+A feature list is not proof of a particular project's completion. Current source,
+checks and independent acceptance determine that result. Maintainers can inspect
+XDG's own requirements and evidence mapping in [development acceptance](development-acceptance.md).
+
+## Keep further work bounded
+
+Possible improvements include additional transports, larger context-evaluation
+corpora and distributed host adapters. They need an explicit scope and evidence
+of value before becoming mandatory. A newly discovered required defect remains
+work even when optional optimization is deferred.
+
+Measure delivery time and resource use with the project's declared checks and
+representative workflows. Add a new control for a demonstrated failure or accepted
+requirement; do not require unlimited polishing or a universal coverage target.
+See [performance measurement](performance.md) and [completion versus deferral](velocity.md).

@@ -1,53 +1,81 @@
-# Workload classes and model assignment (draft)
+# Choose a model for the work, then check its authority
 
 [English](model-routing.md) | [日本語](ja/model-routing.md)
 
-The canonical policy is POL-005; the dated, non-qualified model catalog is
-POL-006. Model role, workload class, capability and authority are orthogonal.
-Do not turn the illustrative class assignment into a universal performance
-ranking. T0/T1 may both orchestrate or act as workers. A T0 specialist may
-diagnose a difficult subproblem while a faster T1 orchestrates the project.
-D0 is not a model; known deterministic work bypasses LLM inference.
+Use this guide when deciding which work needs a model and how much capability it
+needs. The choice is task-specific: a model that writes a small patch successfully
+may not be suitable for an architectural review. Provider names and advertised
+benchmarks supply candidates to evaluate; they do not qualify a model for your
+project or grant it permission to act.
 
-T3 is constrained semantic execution, not blind trust: format validation,
-scope restrictions and independent verification still apply. If the action
-is fully deterministic, replace even a cheap model with a program.
+## Describe the work before choosing a provider
 
-Use the least expensive qualified model/harness/effort/channel combination
-that meets the task's hard constraints and end-to-end latency target.
-Consider expected rework, tool latency, context cost, queueing and available
-subscription quota, not only token prices. Unknown qualification is not pass.
-Benchmark on the project's actual task families and independent oracles.
-Changing vendor, revision, harness, effort or channel can invalidate evidence.
+| Class | Kind of work | Example |
+| --- | --- | --- |
+| D0 | Known deterministic operation; use a program, not a model. | Run a test, validate JSON or copy an explicitly named file. |
+| T3 | Repetitive semantic work with complete instructions and a checkable output; no design decision. | Classify comments into an approved schema. |
+| T2 | Bounded implementation with known interfaces and acceptance criteria. | Implement a small formatter against existing tests. |
+| T1 | Complex subsystem work, cross-file debugging, routine coordination or qualified semantic review. | Refactor related modules while preserving their contracts. |
+| T0 | Difficult design or diagnosis with substantial uncertainty and long dependencies. | Resolve conflicting architectural requirements. |
 
-Google's [Neon model card](https://deepmind.google/models/model-cards/gemini-4-neon/)
-(published 18 November 2026, checked 10 December 2026) identifies Neon as adapted
-from Carbon, with an emphasis on frequent, complex coding and enterprise work.
-The [Carbon model card](https://deepmind.google/models/model-cards/gemini-4-carbon/)
-(published 10 November 2026) emphasizes difficult long-horizon work and deeper
-reasoning, with a potential latency/token tradeoff. These descriptions support
-testing Neon as a T1 worker or routine orchestrator and Carbon as a T0 specialist;
-they do not establish universal superiority or project qualification. The cards
-use different benchmark versions/settings, so their raw scores should not be
-treated as a controlled head-to-head comparison.
+These are workload descriptions, not a universal ranking of models. A faster
+qualified model may coordinate the project while a specialist handles one hard
+subproblem. Worker and orchestrator are roles; T0–T3 describe the work's demands.
+D0 is not a model class. Even low-cost model output needs the declared validation
+and independent review.
 
-The user's intended starting groups are T1: Sol/Neon/Opus; T2:
-Terra/Sonnet/Hydrogen and qualified DeepSeek/local profiles; T3: Luna/Haiku.
-Exact local weights, quantization, runtime, hardware and harness require their
-own profile and evaluation. A model's group does not limit it to one role or
-grant any tool, review or release permission. Never use a mutable vendor alias
-as proof of a pinned deployment: record the deployed revision and requalify
-when it changes.
+![Role and workload class are separate choices: coordinator, worker and reviewer are responsibilities; T0–T3 describe work demands, and D0 uses deterministic tools.](images/roles-and-classes-en.svg)
 
-When a task changes class or repeatedly fails, diagnose the layer before
-switching models. If the issue is a deterministic tool failure, fix the tool;
-if a spec conflict, route to the appropriate authority. Stronger model
-selection cannot override governance or compensate for an absent oracle.
+Choose the responsibility and workload independently, then qualify a concrete
+configuration for that combination.
 
-The CLI model-candidates command is a discovery aid: it returns candidate
-model IDs for an exact workload class and role, never qualification, routing
-authority, or a performance guarantee. `devgov.models.choose_profile` now
-performs constrained routing with independently authenticated, expiring,
-profile-specific evaluation evidence and fresh availability. It ranks qualified
-choices by measured cost plus a configured latency value, keeping fallbacks
-inside the same constraints. See [model execution](model-execution.md).
+## Qualify the actual configuration
+
+A **profile** records the model/deployment version, tool harness, reasoning effort,
+execution channel, permissions-related identity and operating limits. A harness
+is the program that connects the model to its inputs and tools. A local model's
+weights, quantization, runtime and hardware are part of the actual deployment to
+evaluate; a provider's changing alias alone does not identify it reliably.
+
+Evaluate the profile on representative tasks with a separately controlled
+acceptance check. Record successful independent acceptance, contract and tool
+failures, elapsed time and cost per accepted task. Pin the task family and
+benchmark version. Unknown qualification is not a passing evaluation.
+
+The `model-candidates` CLI only returns catalog suggestions for a role and class.
+The separately versioned catalog is a dated discovery aid. It is not a list of
+ready-to-run accounts or measured project recommendations. See POL-005/POL-006
+in XDG's own development registry for the class policy and each catalog entry's
+source. A newly initialized project starts with an empty model catalog. Add the
+profiles and candidate information appropriate to that project, then evaluate
+the actual profiles before enabling dispatch.
+
+## Select among configurations that already qualify
+
+Filter by the required role, capabilities, context size, data handling, execution
+channel, availability, budget and deadline. Among eligible profiles, compare
+cost per accepted outcome and the configured value of waiting time. This includes
+rework and queue delay rather than only the price of one model response.
+
+`devgov.models.choose_profile` performs this constrained selection using signed,
+expiring evaluation evidence and current availability. Its result does not grant
+execution permission. The host checks the action's scope and authority separately.
+Fallback profiles must meet the same constraints; an unavailable or unqualified
+model is not a valid fallback merely because it is larger.
+
+The full profile and selection interface is in [model execution](model-execution.md).
+To connect selection to persisted work, use [qualified host execution](qualified-host.md).
+
+## Diagnose failures before switching models
+
+A wrong implementation, a broken tool and a contradictory specification need
+different repairs. First obtain the evidence and identify the affected
+[responsibility](architecture.md). Repair deterministic tooling directly, and
+route a requirement or policy change to its authorized owner. A stronger model
+cannot supply missing permission or make an inadequate acceptance check valid.
+
+When task scope has grown or repeated failures show that the current profile is
+insufficient, split the task or choose another qualified profile within the
+remaining budget. Re-evaluate after changing the model, harness, reasoning effort
+or execution channel. Preserve the distinction between the implementing identity
+and the identity that independently accepts its work.

@@ -1,19 +1,48 @@
-# Durable local host adapter
+# Store work and resume it with the local host
 
 [English](local-host.md) | [日本語](ja/local-host.md)
 
-`devgov.host.LocalHost` supplies an optional single-machine host for XDG. It
-persists observations, work, leases, receipts, incident fingerprints and events
-in SQLite (WAL, full synchronization, schema version 1). Hub remains optional;
-the pure registry, evidence and reconciliation evaluators do not import the
-host. A Hub consumer may keep its own queue and call the same evaluators.
+Use the local host when a command or agent must leave unfinished work for a later
+invocation. It stores the target, pending jobs and review evidence in a database,
+so the next process can continue. A controller invocation is bounded; a timer or
+service manager must invoke it again if you want unattended continuation.
 
-## Trust and initialization
+This is the state and authorization reference for an operator or integrator. For
+your first check, use [getting started](getting-started.md). To understand why a
+worker's success still leaves review work, read [continuation](continuity.md).
+
+## Prepare the host's inputs
+
+You need an initialized, committed project; a database outside its checkout;
+trusted identities and permissions; and the commands or model profiles to run.
+Configure [contracts and permissions](policy-contracts.md) first, then use
+[operation](operations.md) for CLI scheduling. The complete
+[qualified-host example](qualified-host.md) exercises a local fixture without
+provider credentials.
+
+| Term used below | Meaning |
+| --- | --- |
+| Receipt | A signed statement about a specific source and result, whose origin and validity can be checked. |
+| Claim | A recorded reservation of one job by one execution. |
+| Lease | The time limit on that reservation, after which recovery can begin. |
+| Fencing token | An increasing number that lets the host reject results from an older reservation. |
+| Profile | The command or model configuration allowed to run a phase of work. |
+| Waiver | Independently authorized, scoped and expiring tolerance of an eligible nonblocking gap. |
+
+## Storage and API scope
+
+`devgov.host.LocalHost` is a single-machine adapter. It stores observations, work,
+leases, receipts, recurring-failure identifiers and events in SQLite (WAL, full
+synchronization, schema version 1). The pure registry and evaluation functions do
+not import this host; another application can keep its own queue and call them.
+
+## Connect trusted policy and initialize a target
 
 Construct the host with a `Registry`, a host-owned database path, an external
 `EvidenceAuthority.verify_receipt` callback, a host-selected
 action and deferral callbacks from the selected `PolicyEngine`, and the matching
-project ID:
+project ID. This is an API wiring example: `registry`, `authority` and `engine`
+are already-created objects, not values supplied by this snippet.
 
 ```python
 with LocalHost(registry, database_path,
@@ -49,8 +78,8 @@ Initialization is idempotent only for the same target, candidate, policy and
 implementers. `rebase(target, new_revision)` explicitly invalidates acceptance
 and in-flight claims after a revision or policy change. It preserves events,
 old jobs and discovered findings; findings reopen under the new binding.
-This supports developing XDG under XDG without silently reusing evidence from
-the previous candidate.
+This preserves the project's history while requiring reviewers to assess the
+current candidate rather than silently reusing an older result.
 
 ## Queue, independent review and termination
 

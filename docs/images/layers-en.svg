@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1120" viewBox="0 0 720 1120" role="img" aria-labelledby="title desc">
+<title id="title">Where should a failure be fixed?</title>
+<desc id="desc">Six responsibility layers separate goals, specification, development policy, execution, independent verification and delivery. Execution has AI work L3A and deterministic work L3B. Diagnose the cause instead of always retrying the worker.</desc>
+<metadata>{&quot;generator&quot;: &quot;scripts/render_diagrams.py&quot;, &quot;source&quot;: &quot;governance/framework.json; named devgov modules&quot;, &quot;source_digest&quot;: &quot;7f4957fb9dbb4b334f04486328414f3135fab20d45b39394aded3437cfbc8464&quot;, &quot;source_fields&quot;: [&quot;layers&quot;]}</metadata>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#252525"/></marker></defs>
+<rect width="720" height="1120" fill="white"/>
+<g font-family="Noto Sans CJK JP, DejaVu Sans, sans-serif" fill="#171717">
+<text x="32" y="48" font-size="31" font-weight="700" text-anchor="start">Where should a failure be fixed?</text>
+<text x="32" y="88" font-size="23" font-weight="400" text-anchor="start">Layers describe responsibility, not model strength.</text>
+<rect x="32" y="120" width="590" height="104" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="158" font-size="26" font-weight="700" text-anchor="start">L0  Goals and delegation</text>
+<text x="50" y="194" font-size="22" font-weight="400" text-anchor="start">What matters; which decisions stay human.</text>
+<rect x="32" y="246" width="590" height="104" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="284" font-size="26" font-weight="700" text-anchor="start">L1  Specification</text>
+<text x="50" y="320" font-size="22" font-weight="400" text-anchor="start">Required behavior and acceptance conditions.</text>
+<rect x="32" y="372" width="590" height="104" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="410" font-size="26" font-weight="700" text-anchor="start">L2  Development rules</text>
+<text x="50" y="446" font-size="22" font-weight="400" text-anchor="start">Checks, permissions, budgets and deferrals.</text>
+<rect x="32" y="498" width="590" height="174" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="536" font-size="26" font-weight="700" text-anchor="start">L3  Execution</text>
+<polyline points="327,553 327,651" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="50" y="584" font-size="24" font-weight="700" text-anchor="start">L3A  AI work</text>
+<text x="50" y="620" font-size="22" font-weight="400" text-anchor="start">Design and implement</text>
+<text x="50" y="651" font-size="22" font-weight="400" text-anchor="start">within the task scope.</text>
+<text x="346" y="584" font-size="24" font-weight="700" text-anchor="start">L3B  Deterministic</text>
+<text x="346" y="620" font-size="22" font-weight="400" text-anchor="start">Run known algorithms</text>
+<text x="346" y="651" font-size="22" font-weight="400" text-anchor="start">and commands.</text>
+<rect x="32" y="694" width="590" height="104" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="732" font-size="26" font-weight="700" text-anchor="start">L4  Independent verification</text>
+<text x="50" y="768" font-size="22" font-weight="400" text-anchor="start">Check actual evidence and missing work.</text>
+<rect x="32" y="820" width="590" height="104" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="858" font-size="26" font-weight="700" text-anchor="start">L5  Delivery and operation</text>
+<text x="50" y="894" font-size="22" font-weight="400" text-anchor="start">Merge, deploy, observe and recover.</text>
+<polyline points="622,746 664,746 664,298 626,298" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<text x="32" y="970" font-size="23" font-weight="400" text-anchor="start">A failed test can reveal a specification error (L1).</text>
+<text x="32" y="1065" font-size="21" font-weight="400" text-anchor="start">Examples: code defect → L3A; runner failure → L3B;</text>
+<text x="32" y="1094" font-size="21" font-weight="400" text-anchor="start">wrong check/oracle → L4. Confirm the cause before changing it.</text>
+</g>
+</svg>

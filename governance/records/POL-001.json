@@ -10,5 +10,6 @@
   ],
   "data": {
     "ref": "framework#/principles"
-  }
+  },
+  "bootstrap": true
 }
