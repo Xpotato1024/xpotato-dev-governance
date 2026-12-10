@@ -16,22 +16,18 @@ and independent review across runs.
 
 ## Installation
 
-Use Linux or Windows through WSL, with Bash, Python 3.10+, Git and working Python
-virtual-environment support. Installation needs internet access for the source
+Use Linux or Windows through WSL, with Bash, Python 3.10+, Git and
+[uv](https://docs.astral.sh/uv/getting-started/installation/). Installation needs internet access for the source
 and Python dependencies. The example below needs no model account or Node.js.
 
 Install from this repository:
 
 ```sh
-git clone https://github.com/Xpotato1024/xpotato-dev-governance.git
-cd xpotato-dev-governance
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
+uv tool install --from git+https://github.com/Xpotato1024/xpotato-dev-governance.git xpotato-dev-governance
 ```
 
-Keep this virtual environment active for the following commands. For installation
-troubleshooting, see [Your first project](docs/getting-started.md).
+uv manages an isolated environment for the CLI. If `xdg` is not on PATH, run
+`uv tool update-shell` and reopen the terminal. For installation troubleshooting, see [Your first project](docs/getting-started.md).
 
 ## Quick start
 
