@@ -140,6 +140,17 @@ WALデータベースをネットワークストレージに置くことを推�
 
 ## 常駐と監視の境界
 
+使用中の CLI の版は `xdg --version` で確認できます。任意のディレクトリで、既存の外部台帳の絶対パスを `DATABASE`、登録済みのプログラム ID を `PROGRAM` に指定して実行します。
+
+```sh
+xdg production status --program "$PROGRAM" --database "$DATABASE" --pretty
+xdg production health --program "$PROGRAM" --database "$DATABASE"
+```
+
+`snapshot`、`events`、`attempts`、`plans`、`basis`、`forecasts`、`commitments`、`metrics`、`outbox` も同じように読み取り専用で照会できます。成功時は終了コード 0、`health` が異常を検出した場合は 1 です。台帳がない、プログラムが未登録など、照会自体に失敗した場合は 2 です。稼働中の SQLite の WAL 関連ファイルにもアクセスできるようにします。照会時に台帳を初期化しません。
+
+DB の相対パス・既定値、`--output`、`scan` などの更新にはプロジェクトが必要です。これらの操作や旧版では `xdg --root /path/to/project production status --program "$PROGRAM" --database "$DATABASE"` のように初期化済みのルートを指定します。台帳はチェックアウトの外に置きます。監視で実行権限は得られません。
+
 `production run`は上限付きで作業を投入し、上限のあるローカルワーカーを待ちます。
 `waiting`と`paused_budget`は運用状態で、完了ではありません。OSサービスや外側の制御器から繰り返し呼びます。
 `scan`だけでは実行しません。`health`は正常走査の時刻を書き換えないので、独立監視側が走査停止を検出できます。

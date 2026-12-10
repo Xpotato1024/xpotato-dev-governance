@@ -308,9 +308,20 @@ def _write_result(value, pretty=False):
     sys.stdout.buffer.write(encoded + b"\n")
 
 
+class _Version(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        from importlib.metadata import PackageNotFoundError, version
+        try:
+            print("xdg", version("xpotato-dev-governance"))
+        except PackageNotFoundError:
+            parser.error("XDG package metadata unavailable")
+        parser.exit()
+
+
 def main(argv=None):
     p=argparse.ArgumentParser(prog="xdg", description="Deterministic development checks, evidence and production control.")
-    p.add_argument("--root",default=".",help="project root containing governance/ (default: current directory)")
+    p.add_argument("--version", action=_Version, nargs=0, help="show the installed XDG version and exit")
+    p.add_argument("--root",help="project root containing governance/ (default: current directory)")
     p.add_argument("--pretty",action="store_true",help="indent command JSON for reading; does not change evidence files or MCP")
     sub=p.add_subparsers(dest="cmd",required=True)
     sub.add_parser("validate",help="validate registry references, dependencies and project configuration")
@@ -347,6 +358,14 @@ def main(argv=None):
                              help="indent command JSON for reading (unavailable for MCP stdio)")
     a=p.parse_args(argv)
     try:
+        if a.root is None:
+            if a.cmd == "production":
+                from .production_cli import standalone_report, dispatch
+                if standalone_report(a):
+                    value, code = dispatch(None, a)
+                    _write_result(value, a.pretty)
+                    return code
+            a.root = "."
         if a.cmd=="init":
             from .project import initialize_project
             out=initialize_project(a.root,a.project_id,a.goal,a.criterion,json.loads(a.check_argv))
@@ -409,5 +428,6 @@ def main(argv=None):
         _write_result(out,a.pretty)
         return exit_code
     except (ValueError,KeyError,TypeError,OSError) as e:
-        print(f"xdg: {e}",file=sys.stderr)
+        label = "l0_input_error: " if a.cmd == "policy-conflicts" else ""
+        print(f"xdg: {label}{e}",file=sys.stderr)
         return 2

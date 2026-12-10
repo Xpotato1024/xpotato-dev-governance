@@ -171,6 +171,25 @@ influence planning while the original baseline remains in history.
 
 ## Service and monitoring boundary
 
+Check the installed CLI with `xdg --version`. From any directory, give the
+absolute path of an existing external ledger as `DATABASE` and its program ID as `PROGRAM`.
+
+```sh
+xdg production status --program "$PROGRAM" --database "$DATABASE" --pretty
+xdg production health --program "$PROGRAM" --database "$DATABASE"
+```
+
+The same read-only access works for `snapshot`, `events`, `attempts`, `plans`,
+`basis`, `forecasts`, `commitments`, `metrics` and `outbox`. A report exits 0
+on success. For `health`, exit 1 means the watchdog found a problem. Exit 2
+means the observation failed, for example a missing ledger or unknown program.
+Keep SQLite's live WAL files accessible. Reports never initialize the ledger.
+
+Relative or default database paths, `--output` and updates such as `scan`
+require a project. For these or older versions, use
+`xdg --root /path/to/project production status --program "$PROGRAM" --database "$DATABASE"`.
+Keep the ledger outside the checkout. Monitoring grants no execution rights.
+
 `production run` admits bounded work and waits for its bounded local workers.
 `waiting` and `paused_budget` are operational states, never completion. Use an
 OS service or your controller to invoke it again; `scan` alone does not execute

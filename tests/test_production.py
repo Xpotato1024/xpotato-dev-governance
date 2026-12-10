@@ -7,6 +7,7 @@ no successful fixture worker exit is treated as product acceptance.
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -83,6 +84,39 @@ class ProductionStoreTests(unittest.TestCase):
         self.path = Path(self.temp.name) / "production.sqlite"
         self.store = ProductionStore(self.path)
         self.addCleanup(lambda: self.store.close() if self.store else None)
+
+    def test_external_monitor_uses_only_an_existing_ledger(self):
+        self.install()
+        def cli(action, *options, db=self.path, root=None):
+            args = ["--root", str(root)] if root else []
+            return subprocess.run([sys.executable, "-m", "devgov", *args, "production", action,
+                                   "--program", "production-fixture", "--database", str(db), "--now", str(NOW), *options],
+                                  cwd=self.temp.name, env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
+                                  capture_output=True, text=True, timeout=10)
+
+        actions = ("status", "health", "snapshot", "events", "attempts", "outbox", "plans",
+                   "forecasts", "commitments", "metrics", "basis")
+        expected = {a: getattr(self.store, "planning_basis" if a == "basis" else a)(
+            "production-fixture", **({"now": NOW} if a in ("status", "health") else {})) for a in actions}
+        with self.store._transaction():  # A monitor must not need the writer lock.
+            for action in actions:
+                with self.subTest(action=action):
+                    result = cli(action)
+                    self.assertEqual(result.returncode, 1 if action == "health" else 0, result.stderr)
+                    self.assertEqual(json.loads(result.stdout), expected[action])
+        self.store.scan("production-fixture", NOW)
+        self.assertEqual(cli("health").returncode, 0)
+        path = self.path.parent / "absent" / "other.db"
+        for action in ("status", "scan", "import", "run", "recover", "commit-plan", "commitment", "accept-order"):
+            failure = cli(action, db=path)
+            self.assertEqual(failure.returncode, 2, failure.stderr)
+            self.assertIn("ledger" if action == "status" else "framework.json", failure.stderr)
+        self.assertFalse(path.parent.exists())
+        alias = self.path.with_suffix(".alias")
+        alias.hardlink_to(self.path)
+        result = cli("events", "--output", str(alias), root=Path(__file__).resolve().parents[1])
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("overwrite production ledger", result.stderr)
 
     def install(self, p=None):
         self.store.import_problem(p or problem())

@@ -5,11 +5,41 @@ import time
 from .core import canonical, require
 
 
+REPORTS = ("snapshot", "status", "health", "events", "attempts", "plans", "basis",
+           "forecasts", "commitments", "metrics", "outbox")
+
+
+def standalone_report(args):
+    return (args.action in REPORTS and not args.output and args.database
+            and Path(args.database).expanduser().is_absolute())
+
+
+def _report(database, args):
+    import sqlite3
+    from .production import ProductionStore
+    if args.output:
+        out = Path(args.output).expanduser().resolve()
+        for suffix in ("", "-wal", "-shm", "-journal"):
+            file = Path(str(database) + suffix)
+            require(out != file and not (out.exists() and file.exists() and out.samefile(file)),
+                    "output would overwrite production ledger")
+    try:
+        with ProductionStore(database, read_only=True) as store:
+            if args.action in {"status", "health"}:
+                return getattr(store, args.action)(args.program, now=args.now)
+            if args.action == "events":
+                return store.events(args.program, after=args.after)
+            if args.action == "basis":
+                return store.planning_basis(args.program)
+            return getattr(store, args.action)(args.program)
+    except sqlite3.Error as exc:
+        raise ValueError(f"cannot read production ledger: {exc}") from exc
+
+
 def register(sub):
     parser = sub.add_parser("production", help="finite-capacity schedules, durable reservations and conditional forecasts")
-    parser.add_argument("action", choices=["plan", "verify-plan", "forecast", "assess", "import", "snapshot", "status",
-        "health", "scan", "commit-plan", "events", "attempts", "plans", "basis", "forecasts", "commitments", "metrics", "outbox",
-        "run", "recover", "record-forecast", "commitment", "accept-order"],
+    parser.add_argument("action", choices=["plan", "verify-plan", "forecast", "assess", "import", *REPORTS,
+        "scan", "commit-plan", "run", "recover", "record-forecast", "commitment", "accept-order"],
         help="planning, forecast or trusted production-host operation")
     file_help = {
         "input": "operation input JSON; privileged host input must be outside the candidate",
@@ -17,7 +47,7 @@ def register(sub):
         "data": "duration and scenario evidence JSON for forecasts",
         "forecast": "forecast JSON for assessment or recording",
         "output": "write the result as canonical JSON to this file",
-        "database": "external durable production SQLite database",
+        "database": "external SQLite ledger (absolute path for read-only reports outside a project)",
         "program": "production program ID", "order": "order ID within the program",
         "config": "host-controlled execution configuration JSON",
         "policy": "host-controlled action policy JSON", "trust-dir": "external receipt trust directory",
@@ -62,10 +92,18 @@ def dispatch(registry, args):
                                       args.order, args.due_at, min_probability=args.min_probability)
     else:
         from .production import ProductionStore
-        path = args.database or default_database(registry.root).with_name("production.sqlite3")
-        database = outside_candidate(path, registry.root, "production database")
         require(args.program or action == "import", "--program required")
-        if action == "run":
+        if registry is None:
+            require(standalone_report(args), "project required")
+            database = Path(args.database).expanduser().resolve()
+            if Path("governance/framework.json").is_file():
+                database = outside_candidate(database, ".", "production database")
+        else:
+            path = args.database or default_database(registry.root).with_name("production.sqlite3")
+            database = outside_candidate(path, registry.root, "production database")
+        if action in REPORTS:
+            value = _report(database, args)
+        elif action == "run":
             from .production_host import ProductionExecutor
             value = ProductionExecutor(registry, database, args.config, args.policy, args.trust_dir).run(
                 args.program, max_seconds=args.max_seconds, max_operations=args.max_operations, max_parallel=args.max_parallel)
@@ -74,19 +112,11 @@ def dispatch(registry, args):
                 if action == "import":
                     problem = document(outside_candidate(args.input, registry.root, "trusted production input"))
                     value = store.import_problem(problem, expected_version=args.expected_version)
-                elif action == "snapshot":
-                    value = store.snapshot(args.program)
-                elif action in {"status", "health", "scan"}:
-                    value = getattr(store, action)(args.program, now=args.now)
+                elif action == "scan":
+                    value = store.scan(args.program, now=args.now)
                 elif action == "commit-plan":
                     require(args.expected_version is not None, "--expected-version required for atomic plan commit")
                     value = store.commit_plan(args.program, document(args.plan), expected_version=args.expected_version)
-                elif action == "events":
-                    value = store.events(args.program, after=args.after)
-                elif action in {"attempts", "plans", "forecasts", "commitments", "metrics", "outbox"}:
-                    value = getattr(store, action)(args.program)
-                elif action == "basis":
-                    value = store.planning_basis(args.program)
                 elif action == "record-forecast":
                     value = store.record_forecast(args.program, document(args.forecast))
                 elif action == "recover":

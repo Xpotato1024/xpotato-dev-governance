@@ -261,18 +261,33 @@ class L0Tests(unittest.TestCase):
 
     def test_cli_distinguishes_static_witness_missing_coverage_and_open_action(self):
         path = self.fixture.root / "policy.json"
-        def invoke(*args):
+        def invoke(*args, error=False):
             path.write_text(json.dumps(self.policy))
             run = subprocess.run([sys.executable,"-m","devgov",*args],cwd=Path(__file__).resolve().parents[1],
                                  text=True, capture_output=True, timeout=10)
+            if error:
+                self.assertEqual(run.returncode, 2)
+                self.assertIn("l0_input_error: empty L0 rules", run.stderr)
+                return
             self.assertIn(run.returncode, (0, 1), run.stderr)
             return run.returncode, json.loads(run.stdout)
         opts = ("policy-conflicts","--policy",str(path),"--trust-dir",str(self.authority.root))
-        self.assertEqual(invoke(*opts)[0], 0)
+        cfg = self.policy.pop("l0")
+        code, result = invoke(*opts)
+        self.assertEqual((code, result["diagnostic"]), (1, "l0_not_configured"))
+        self.policy["l0"] = config()
+        invoke(*opts, error=True)
+        self.policy["l0"] = config(rule("freeze", "deny"))
+        for check, expected in ((opts[:-2], "unchecked"), (opts, "checked")):
+            code, result = invoke(*check)
+            self.assertEqual((code, result["diagnostic"]), (0, "l0_static_pass_" + expected))
+            self.assertFalse(result["permission_granted"])
+        self.policy["l0"] = cfg
         self.policy["l0"]["rules"].append(rule("freeze","deny",path="src/z"))
         code, result = invoke(*opts)
         self.assertEqual(code,1)
         self.assertFalse(result["permission_granted"])
+        self.assertEqual(result["diagnostic"], "l0_conflict")
         self.assertEqual(result["conflicts"][0]["witness"]["path"], "src/z")
         code, suggested = invoke("norm-catalog","--stage","pr")
         self.assertEqual(code, 0)
