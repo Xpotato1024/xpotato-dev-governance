@@ -97,6 +97,20 @@ class PresentationCliTests(unittest.TestCase):
         return subprocess.run([sys.executable, "-m", "devgov", "--root", str(ROOT), *options],
                               cwd=ROOT, capture_output=True, text=True, input="", timeout=10, check=False)
 
+    def test_version_uses_installed_metadata_before_project_lookup(self):
+        from importlib.metadata import PackageNotFoundError, version
+        with tempfile.TemporaryDirectory() as empty:
+            result = subprocess.run([sys.executable, "-m", "devgov", "--root", empty, "--version"],
+                                    cwd=ROOT, capture_output=True, text=True, timeout=10)
+        try:
+            installed = version("xpotato-dev-governance")
+        except PackageNotFoundError:  # Uninstalled source checkout.
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("package metadata unavailable", result.stderr)
+        else:
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), f"xdg {installed}")
+
     def test_pretty_preserves_payload_and_exit_status_before_or_after_command(self):
         for command in [("validate",), ("reconcile", "--target", "product", "--revision", REV,
                                        "--as-of", NOW, "--check")]:

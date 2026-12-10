@@ -1,0 +1,38 @@
+# Steps for a pull_request job on Linux with contents: read.
+# Adjust the existing checkout. Capture before running candidate code.
+steps:
+  - uses: actions/checkout@v4
+    with:
+      fetch-depth: 2
+      persist-credentials: false
+  - name: Record the checked-out test merge
+    if: github.event_name == 'pull_request'
+    shell: python
+    run: |
+      import json, os, subprocess
+      from pathlib import Path
+
+      env = os.environ
+      event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
+      pr = event["pull_request"]
+      base, head = pr["base"]["sha"], pr["head"]["sha"]
+      def git(*args):
+          return subprocess.check_output(["git", "--no-replace-objects", *args], text=True).strip()
+
+      tested, *parents = git("rev-list", "--parents", "-1", "HEAD").split()
+      if tested != env["GITHUB_SHA"] or parents != [base, head]:
+          raise SystemExit("expected the event merge with base and head as ordered parents")
+      for parent in parents:
+          git("cat-file", "-e", parent + "^{commit}")
+      record = dict(repository=env["GITHUB_REPOSITORY"], pull_number=event["number"],
+                    tested_sha=tested, parents=parents, base_sha=base, head_sha=head,
+                    run_id=int(env["GITHUB_RUN_ID"]), run_attempt=int(env["GITHUB_RUN_ATTEMPT"]))
+      with (Path(env["RUNNER_TEMP"]) / "pr-merge.json").open("x") as output:
+          json.dump(record, output)
+  - uses: actions/upload-artifact@v4
+    if: github.event_name == 'pull_request'
+    with:
+      name: pr-merge-${{ github.run_id }}-${{ github.run_attempt }}
+      path: ${{ runner.temp }}/pr-merge.json
+      if-no-files-found: error
+  # Continue with the existing checks on this same checkout.

@@ -78,14 +78,27 @@ class ProductionStore:
     host responsibilities; an untrusted JSON file cannot supply these callbacks.
     """
 
-    def __init__(self, path):
+    def __init__(self, path, *, read_only=False):
         self.path = Path(path).expanduser().resolve()
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(str(self.path), timeout=15, isolation_level=None)
+        self.read_only = read_only
+        if not read_only:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        location = self.path.as_uri() + "?mode=ro" if read_only else str(self.path)
+        self.db = sqlite3.connect(location, uri=read_only, timeout=15, isolation_level=None)
         self.db.row_factory = sqlite3.Row
         try:
+            if read_only:
+                # One consistent snapshot across all queries in a monitoring command.
+                self.db.execute("BEGIN")
             application = self.db.execute("PRAGMA application_id").fetchone()[0]
             version = self.db.execute("PRAGMA user_version").fetchone()[0]
+            if read_only:
+                _need(application == _APPLICATION_ID, "database is not a production ledger")
+                _need(version == 1, "unsupported production database version")
+                row = self.db.execute("SELECT value FROM metadata WHERE key='store_id'").fetchone()
+                _need(row is not None and isinstance(row[0], str) and row[0].strip(), "missing production store identity")
+                self.store_id = row[0]
+                return
             tables = self.db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()
             _need(application == _APPLICATION_ID or application == 0 and not tables,
                   "database is not a production ledger")
@@ -178,6 +191,9 @@ class ProductionStore:
 
     @contextmanager
     def _transaction(self):
+        if self.read_only:
+            yield  # The read transaction lives until this connection is closed.
+            return
         self.db.execute("BEGIN IMMEDIATE")
         try:
             yield

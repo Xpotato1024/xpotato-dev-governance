@@ -55,7 +55,7 @@ def register(sub):
         pol.add_argument("--" + name, required=True, help=policy_help[name])
     for name in ("waivers", "debt", "approvals"):
         pol.add_argument("--" + name, help=policy_help[name])
-    conflicts = sub.add_parser("policy-conflicts", help="find typed L0 overlaps and show example paths and times")
+    conflicts = sub.add_parser("policy-conflicts", help="check L0 rules statically without granting permission")
     conflicts.add_argument("--policy", required=True, help="host-controlled policy outside the checkout")
     conflicts.add_argument("--trust-dir", help="also validate the authority and named principals against host trust")
     catalog = sub.add_parser("norm-catalog", help="extract proposed principle and documentation entries for host review")
@@ -162,11 +162,18 @@ def dispatch(registry, args):
         from .l0 import analyze_l0
         from .policy import EvidenceAuthority
         policy = document(outside_candidate(args.policy, registry.root, "trusted policy"))
+        require(isinstance(policy, dict), "policy must be a JSON object")
         principals = EvidenceAuthority(args.trust_dir, candidate_root=registry.root).config if args.trust_dir else None
         if principals is not None:
             require(principals["project_id"] == policy["project_id"], "foreign L0 trust store")
         value = analyze_l0(policy, principals["principals"] if principals is not None else None)
-        value["principal_check"] = "performed" if principals is not None and "l0" in policy else "not_performed"
+        checked = principals is not None and "l0" in policy
+        value["principal_check"] = "performed" if checked else "not_performed"
+        value["diagnostic"] = {
+            "pass": "l0_static_pass_checked" if checked else "l0_static_pass_unchecked",
+            "not_configured": "l0_not_configured",
+            "blocked": "l0_conflict",
+        }[value["status"]]
         return value, 0 if value["status"] == "pass" else 1
     elif cmd == "norm-catalog":
         from .norm_coverage import framework_norm_catalog
