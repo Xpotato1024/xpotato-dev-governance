@@ -102,11 +102,13 @@ class ProductionStoreTests(unittest.TestCase):
         return self.store.finish(claim["attempt_id"], fence=claim["fence"], now=at,
             outcome={"status": status, "execution_stopped": stopped}, events=events, verify_evidence=verifier)
 
-    def commitment_basis(self, *, commitment_id="baseline", existing=False):
+    def commitment_basis(self, *, commitment_id="baseline", existing=False, prepare=None):
         from devgov.forecast import forecast_completion
         if not existing:
             p = problem([operation("accept", phase="release", actor="release", resource="reviewer")])
             p["orders"][0]["acceptance_operation_id"] = "accept"
+            if prepare is not None:
+                prepare(p)
             self.store.import_problem(p)
         snapshot = self.store.snapshot("production-fixture")
         calibration = []
@@ -345,7 +347,7 @@ class ProductionStoreTests(unittest.TestCase):
         changed = self.store.snapshot(p["id"])
         changed["orders"][0]["implementers"].append("reviewer")
         self.store.import_problem(changed)
-        result = self.store.recover_execution(claim["attempt_id"], now=NOW + 1,
+        result = self.store.recover_execution(claim["attempt_id"], fence=claim["fence"], now=NOW + 1,
             observation={"state": "not_found"}, idempotent=True, authorize=authorize)
         self.assertEqual(result["action"], "quarantine")
 
@@ -356,7 +358,7 @@ class ProductionStoreTests(unittest.TestCase):
         self.install(p)
         claim = self.claim()
         self.store.mark_dispatched(claim["attempt_id"], fence=claim["fence"], now=NOW + 1)
-        self.store.recover_execution(claim["attempt_id"], now=NOW + 10,
+        claim = self.store.recover_execution(claim["attempt_id"], fence=claim["fence"], now=NOW + 10,
             observation={"state": "not_found"}, idempotent=True, authorize=authorize)
         with self.assertRaisesRegex(ValueError, "quota exhausted"):
             self.store.mark_dispatched(claim["attempt_id"], fence=claim["fence"], now=NOW + 10)
@@ -420,14 +422,14 @@ class ProductionStoreTests(unittest.TestCase):
         self.install()
         claim = self.claim()
         self.store.mark_dispatched(claim["attempt_id"], fence=claim["fence"], now=NOW)
-        recovered = self.store.recover_execution(claim["attempt_id"], now=NOW + 1, observation={"state": "not_found"})
+        recovered = self.store.recover_execution(claim["attempt_id"], fence=claim["fence"], now=NOW + 1, observation={"state": "not_found"})
         self.assertEqual(recovered["action"], "quarantine")
         with self.assertRaisesRegex(ValueError, "cannot be submitted"):
             self.store.mark_dispatched(claim["attempt_id"], fence=claim["fence"], now=NOW + 1)
-        partial = self.store.recover_execution(claim["attempt_id"], now=NOW + 2,
+        partial = self.store.recover_execution(claim["attempt_id"], fence=claim["fence"], now=NOW + 2,
             observation={"state": "not_executed", "definitive": True})
         self.assertEqual(partial["action"], "quarantine")
-        safe = self.store.recover_execution(claim["attempt_id"], now=NOW + 3,
+        safe = self.store.recover_execution(claim["attempt_id"], fence=claim["fence"], now=NOW + 3,
             observation={"state": "not_executed", "definitive": True, "prevents_late_execution": True}, authorize=authorize)
         self.assertEqual(safe["action"], "resubmit")
         self.assertEqual(safe["request_id"], claim["request_id"])
@@ -436,28 +438,103 @@ class ProductionStoreTests(unittest.TestCase):
         self.install()
         claim = self.claim()
         self.store.mark_dispatched(claim["attempt_id"], fence=claim["fence"], now=NOW)
-        recovered = self.store.recover_execution(claim["attempt_id"], now=NOW + 10,
+        recovered = self.store.recover_execution(claim["attempt_id"], fence=claim["fence"], now=NOW + 10,
             observation={"state": "not_found"}, idempotent=True, authorize=authorize)
         self.assertEqual(recovered["action"], "resubmit")
         self.assertEqual((recovered["request_id"], recovered["attempt_id"]), (claim["request_id"], claim["attempt_id"]))
-        self.store.mark_dispatched(claim["attempt_id"], fence=claim["fence"], now=NOW + 10)
+        self.assertGreater(recovered["fence"], claim["fence"])
+        self.store.mark_dispatched(claim["attempt_id"], fence=recovered["fence"], now=NOW + 10)
         self.assertEqual(len(self.store.attempts("production-fixture")), 1)
+
+    def test_recovered_submission_rejects_old_callbacks_and_binds_new_executor(self):
+        self.install()
+        original = self.claim()
+        self.store.mark_dispatched(original["attempt_id"], fence=original["fence"], now=NOW)
+        self.store.acknowledge(original["attempt_id"], fence=original["fence"], now=NOW,
+                               executor_ref="process:original")
+        approved_bindings = []
+        def authorize_recovery(op, mode, binding):
+            approved_bindings.append(binding)
+            return {"allowed": True, "grant_ref": "new-submission-authorization"}
+        recovered = self.store.recover_execution(original["attempt_id"], fence=original["fence"], now=NOW + 1,
+            observation={"state": "terminated", "definitive": True, "prevents_late_execution": True,
+                         "executor_ref": "process:original"}, authorize=authorize_recovery)
+        self.assertEqual(recovered["action"], "resubmit")
+        self.assertGreater(recovered["fence"], original["fence"])
+        self.assertEqual(recovered["bindings"]["fence"], recovered["fence"])
+        self.assertEqual(approved_bindings[0]["fence"], recovered["fence"])
+        self.assertIsNone(recovered["executor_ref"])
+        self.assertIsNone(recovered["started_at"])
+        self.assertIsNone(recovered["sent_at"])
+        self.assertIsNone(self.store.outbox("production-fixture")[0]["acknowledged_at"])
+        self.store.close()
+        self.store = ProductionStore(self.path)
+        self.store.mark_dispatched(recovered["attempt_id"], fence=recovered["fence"], now=NOW + 2)
+        stale_calls = [
+            lambda: self.store.finish(original["attempt_id"], fence=original["fence"], now=NOW + 3,
+                outcome={"status": "failed", "execution_stopped": True, "observation_ref": "termination-of-process:original"}),
+            lambda: self.store.acknowledge(original["attempt_id"], fence=original["fence"], now=NOW + 3,
+                executor_ref="process:original"),
+            lambda: self.store.heartbeat(original["attempt_id"], fence=original["fence"], now=NOW + 3, lease_s=30)]
+        for call in stale_calls:
+            with self.assertRaisesRegex(ValueError, "fenced"):
+                call()
+        for state in ("running", "complete", "not_found", "not_executed", "terminated"):
+            with self.subTest(stale_observation=state), self.assertRaisesRegex(ValueError, "fenced"):
+                self.store.recover_execution(original["attempt_id"], fence=original["fence"], now=NOW + 3,
+                    observation={"state": state, "executor_ref": "process:original", "definitive": True,
+                        "prevents_late_execution": True, "outcome": {"status": "failed", "execution_stopped": True}},
+                    idempotent=True, authorize=authorize)
+        self.assertEqual(len(self.store.snapshot("production-fixture")["reservations"]), 1)
+        self.assertEqual(self.store.attempts("production-fixture")[0]["status"], "sending")
+        current = self.store.acknowledge(recovered["attempt_id"], fence=recovered["fence"], now=NOW + 3,
+                                         executor_ref="process:replacement")
+        reattached = self.store.recover_execution(current["attempt_id"], fence=current["fence"], now=NOW + 4,
+            observation={"state": "running", "executor_ref": "process:replacement"})
+        self.assertEqual(reattached["action"], "reattach")
+        self.assertEqual((reattached["fence"], reattached["executor_ref"]),
+                         (current["fence"], "process:replacement"))
+        result = self.finish(current, at=NOW + 5, events={"artifact_ready": evidence()})
+        self.assertEqual(result["operation_state"], "done")
+        self.assertEqual(self.store.snapshot("production-fixture")["reservations"], [])
+        history = [event for event in self.store.events("production-fixture")
+                   if event["kind"] == "execution_submission_superseded"]
+        self.assertEqual(history[0]["payload"]["previous_submission"]["executor_ref"], "process:original")
+        self.assertEqual(history[0]["payload"]["previous_submission"]["fence"], original["fence"])
+
+    def test_concurrent_recovery_observations_can_only_create_one_new_submission(self):
+        self.install()
+        original = self.claim()
+        self.store.mark_dispatched(original["attempt_id"], fence=original["fence"], now=NOW)
+        def recover(_):
+            with ProductionStore(self.path) as other:
+                try:
+                    return other.recover_execution(original["attempt_id"], fence=original["fence"], now=NOW + 1,
+                        observation={"state": "not_found"}, idempotent=True, authorize=authorize)
+                except ValueError as exc:
+                    return {"error": str(exc)}
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(recover, range(2)))
+        self.assertEqual(sum(result.get("action") == "resubmit" for result in results), 1)
+        self.assertEqual(sum("fenced" in result.get("error", "") for result in results), 1)
+        self.assertEqual(self.store.attempts("production-fixture")[0]["fence"], original["fence"] + 1)
 
     def test_resubmission_needs_current_authority_and_submission_rechecks_source(self):
         self.install()
         claim = self.claim()
-        no_permission = self.store.recover_execution(claim["attempt_id"], now=NOW + 1,
+        no_permission = self.store.recover_execution(claim["attempt_id"], fence=claim["fence"], now=NOW + 1,
             observation={"state": "not_found"}, idempotent=True)
         self.assertEqual(no_permission["action"], "quarantine")
-        permitted = self.store.recover_execution(claim["attempt_id"], now=NOW + 2,
+        permitted = self.store.recover_execution(claim["attempt_id"], fence=claim["fence"], now=NOW + 2,
             observation={"state": "not_found"}, idempotent=True, authorize=authorize)
         self.assertEqual(permitted["action"], "resubmit")
+        claim = permitted
         changed = self.store.snapshot("production-fixture")
         changed["orders"][0]["source_sha256"] = "b" * 64
         self.store.import_problem(changed)
         with self.assertRaisesRegex(ValueError, "binding changed"):
             self.store.mark_dispatched(claim["attempt_id"], fence=claim["fence"], now=NOW + 2)
-        stale = self.store.recover_execution(claim["attempt_id"], now=NOW + 3,
+        stale = self.store.recover_execution(claim["attempt_id"], fence=claim["fence"], now=NOW + 3,
             observation={"state": "not_found"}, idempotent=True, authorize=authorize)
         self.assertEqual(stale["action"], "quarantine")
 
@@ -479,11 +556,11 @@ class ProductionStoreTests(unittest.TestCase):
         self.assertEqual(effect.read_text(), "crash-request")
         replay = self.claim(request="crash-request")
         self.assertFalse(replay["dispatch_allowed"])
-        known = self.store.recover_execution(attempt["attempt_id"], now=NOW + 1,
+        known = self.store.recover_execution(attempt["attempt_id"], fence=attempt["fence"], now=NOW + 1,
             observation={"state": "running", "executor_ref": "external:crash-request"})
         self.assertEqual(known["action"], "reattach")
         self.assertEqual(len(self.store.attempts("production-fixture")), 1)
-        result = self.store.recover_execution(attempt["attempt_id"], now=NOW + 5,
+        result = self.store.recover_execution(attempt["attempt_id"], fence=attempt["fence"], now=NOW + 5,
             observation={"state": "complete", "outcome": {"status": "succeeded", "execution_stopped": True},
                          "events": {"artifact_ready": evidence()}}, verify_evidence=verify)
         self.assertEqual(result["action"], "finished")
@@ -711,6 +788,7 @@ class ProductionStoreTests(unittest.TestCase):
         self.install()
         p = problem()
         p["id"] = "another-program"
+        p["orders"][0]["target_id"] = "another-target"
         self.store.import_problem(p)
         snapshot = self.store.snapshot(p["id"])
         plan = build_schedule(snapshot)
@@ -718,12 +796,30 @@ class ProductionStoreTests(unittest.TestCase):
             self.store.commit_plan(p["id"], plan, expected_version=self.store.version(p["id"]))
         self.assertEqual(self.store.plans(p["id"]), [])
 
+    def test_one_source_target_cannot_be_split_across_production_programs(self):
+        self.install()
+        before = self.store.status("production-fixture")
+        duplicate = problem()
+        duplicate["id"] = "another-program"
+        with self.assertRaisesRegex(ValueError, "target must belong to one"):
+            self.store.import_problem(duplicate)
+        self.assertEqual(self.store.status("production-fixture"), before)
+        with self.assertRaisesRegex(ValueError, "unknown production program"):
+            self.store.snapshot(duplicate["id"])
+
+    def test_multiple_orders_for_one_target_share_the_same_program(self):
+        second = order("second")
+        second["target_id"] = "order"
+        p = problem([operation(), operation("second", owner="second")], [order(), second])
+        self.install(p)
+        self.assertEqual(len(self.store.snapshot(p["id"])["orders"]), 2)
+
     def test_unrelated_work_continues_while_one_execution_is_uncertain(self):
         p = problem([operation("a"), operation("b", resource="reviewer")])
         self.install(p)
         first = self.claim("a")
         self.store.mark_dispatched(first["attempt_id"], fence=first["fence"], now=NOW)
-        self.store.recover_execution(first["attempt_id"], now=NOW + 1, observation={"state": "not_found"})
+        self.store.recover_execution(first["attempt_id"], fence=first["fence"], now=NOW + 1, observation={"state": "not_found"})
         self.assertTrue(self.claim("b", now=NOW + 1, request="independent")["claimed"])
 
     def test_forecast_history_is_append_only_and_stale_input_is_rejected(self):
@@ -749,7 +845,7 @@ class ProductionStoreTests(unittest.TestCase):
         commitment = self.commitment_basis()
         with self.assertRaisesRegex(ValueError, "authority denied"):
             self.store.record_commitment("production-fixture", commitment,
-                authorize=lambda record, bindings: {"allowed": False, "actor": "governance"})
+                now=NOW, authorize=lambda record, bindings: {"allowed": False, "actor": "governance"})
         permitted = lambda record, bindings: {"allowed": True, "actor": "governance", "grant_ref": "trusted-fixture-grant"}
         result = self.store.record_commitment("production-fixture", commitment, authorize=permitted, now=NOW)
         self.assertTrue(result["authorized"])
@@ -761,7 +857,7 @@ class ProductionStoreTests(unittest.TestCase):
             self.store.record_commitment("production-fixture", changed, authorize=permitted)
         second = self.commitment_basis(commitment_id="revised-baseline", existing=True)
         second.update(supersedes="baseline", due_at=NOW + 200)
-        self.store.record_commitment("production-fixture", second, authorize=permitted)
+        self.store.record_commitment("production-fixture", second, authorize=permitted, now=NOW)
         history = self.store.commitments("production-fixture")
         self.assertEqual([record["due_at"] for record in history], [NOW + 100, NOW + 200])
         self.assertEqual(self.store.snapshot("production-fixture")["policy"]["commitments"],
@@ -776,6 +872,73 @@ class ProductionStoreTests(unittest.TestCase):
             self.store.record_commitment("production-fixture", commitment,
                 authorize=lambda record, bindings: {"allowed": True, "actor": "governance"})
         self.assertEqual(self.store.commitments("production-fixture"), [])
+
+    def test_new_commitment_uses_wallclock_and_rejects_past_due_before_authorization(self):
+        commitment = self.commitment_basis()
+        called = []
+        def permission(record, binding):
+            called.append(binding)
+            return {"allowed": True, "actor": "governance"}
+        with patch("devgov.production.time.time", return_value=NOW + 1000):
+            with self.assertRaisesRegex(ValueError, "past due date"):
+                self.store.record_commitment("production-fixture", commitment, authorize=permission)
+        self.assertEqual(called, [])
+        self.assertEqual(self.store.commitments("production-fixture"), [])
+        self.assertEqual(self.store.snapshot("production-fixture")["now"], NOW)
+
+    def test_unstarted_commitment_cannot_ignore_elapsed_time_even_when_due_date_is_future(self):
+        commitment = self.commitment_basis()
+        with self.assertRaisesRegex(ValueError, "scheduled start passed"):
+            self.store.record_commitment("production-fixture", commitment, now=NOW + 1,
+                authorize=lambda *args: self.fail("expired planning clock reached authorizer"))
+        self.assertEqual(self.store.commitments("production-fixture"), [])
+
+    def test_future_start_window_allows_processing_time_without_shifting_resource_calendars(self):
+        def prepare(p):
+            p["operations"][0]["not_before"] = NOW + 20
+            p["operations"][0]["modes"][0]["valid_until"] = NOW + 25
+            next(resource for resource in p["resources"] if resource["id"] == "reviewer")["calendar"] = [
+                {"start": NOW + 5, "end": NOW + 10, "capacity": 0}]
+        commitment = self.commitment_basis(prepare=prepare)
+        with patch("devgov.production.time.time", return_value=NOW + 7):
+            result = self.store.record_commitment("production-fixture", commitment,
+                authorize=lambda record, binding: {"allowed": True, "actor": "governance"})
+        self.assertTrue(result["authorized"])
+        self.assertEqual(result["time_basis"], {"planning_at": NOW, "assessed_at": NOW + 7,
+                                              "latest_prestart_adoption_at": NOW + 20})
+        snapshot = self.store.snapshot("production-fixture")
+        self.assertEqual(snapshot["now"], NOW + 7)
+        self.assertEqual(snapshot["reservations"][0]["start"], NOW + 20)
+        self.assertEqual(snapshot["reservations"][0]["end"], NOW + 25)
+        self.assertEqual(self.store.events("production-fixture")[-1]["at"], NOW + 7)
+
+    def test_delayed_commitment_requires_refresh_for_admitted_unfinished_order(self):
+        def prepare(p):
+            p["operations"][0]["not_before"] = NOW + 20
+            p["orders"][0]["released_at"] = NOW - 1
+        commitment = self.commitment_basis(prepare=prepare)
+        with self.assertRaisesRegex(ValueError, "admitted unfinished"):
+            self.store.record_commitment("production-fixture", commitment, now=NOW + 1,
+                authorize=lambda *args: self.fail("unmodeled elapsed WIP reached authorizer"))
+
+    def test_future_start_commitment_rechecks_retained_receipt_at_adoption(self):
+        def prepare(p):
+            verification = operation("verified", phase="verify", duration=1)
+            verification["state"] = "done"
+            verification["events"] = {"check_pass": evidence(event="check_pass", at=NOW - 1, expires=NOW + 26)}
+            p["operations"].append(verification)
+            p["operations"][0]["not_before"] = NOW + 20
+            p["operations"][0]["depends_on"] = [{"operation_id": "verified", "event": "check_pass"}]
+        commitment = self.commitment_basis(prepare=prepare)
+        with self.assertRaisesRegex(ValueError, "evidence expired before adoption"):
+            self.store.record_commitment("production-fixture", commitment, now=NOW + 27,
+                authorize=lambda *args: self.fail("expired dependency reached authorizer"))
+
+    def test_new_commitment_cannot_backdate_adoption(self):
+        commitment = self.commitment_basis()
+        with self.assertRaisesRegex(ValueError, "cannot predate"):
+            self.store.record_commitment("production-fixture", commitment, now=NOW - 1,
+                authorize=lambda *args: self.fail("backdated commitment reached authorizer"))
 
     def test_new_required_operation_invalidates_commitment_without_relabeling_scope_version(self):
         commitment = self.commitment_basis()

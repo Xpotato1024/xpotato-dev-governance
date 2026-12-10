@@ -13,6 +13,7 @@ def register(sub):
     for name in ("input", "plan", "data", "forecast", "output", "database", "program", "order", "config", "policy", "trust-dir", "attempt"):
         parser.add_argument("--" + name)
     parser.add_argument("--expected-version", type=int)
+    parser.add_argument("--fence", type=int)
     parser.add_argument("--now", type=int)
     parser.add_argument("--due-at", type=int)
     parser.add_argument("--min-probability", type=float)
@@ -40,7 +41,8 @@ def dispatch(registry, args):
             value = verify_schedule(problem, document(args.plan, "schedule"))
         elif action == "forecast":
             value = forecast_completion(problem, document(args.data, "forecast data"),
-                                        simulations=args.simulations, seed=args.seed, method=args.method)
+                                        simulations=args.simulations, seed=args.seed, method=args.method,
+                                        plan=document(args.plan, "forecast baseline plan") if args.plan else None)
         else:
             require(args.order and args.due_at is not None and args.min_probability is not None,
                     "--order, --due-at and explicit --min-probability risk rule required")
@@ -78,9 +80,10 @@ def dispatch(registry, args):
                 elif action == "recover":
                     # Recovery observations are privileged host facts. A worker
                     # cannot supply 'not executed' to release occupied capacity.
-                    require(args.attempt, "--attempt required")
+                    require(args.attempt and args.fence is not None, "--attempt and --fence required")
                     observation = document(outside_candidate(args.input, registry.root, "trusted recovery observation"))
-                    value = store.recover_execution(args.attempt, now=args.now or int(time.time()), observation=observation)
+                    value = store.recover_execution(args.attempt, fence=args.fence,
+                        now=args.now if args.now is not None else int(time.time()), observation=observation)
                 else:
                     value = _authorized_record(store, registry, args)
     if args.output:

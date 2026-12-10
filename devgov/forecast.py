@@ -413,13 +413,23 @@ def forecast_report_digest(report):
                                           if key not in {"id", "forecast_digest"}})).hexdigest()
 
 
-def forecast_completion(problem, data, *, simulations=200, seed=0, method="sgs"):
+def _plan_identity(plan):
+    return "plan-" + hashlib.sha256(canonical_json({key: value for key, value in plan.items()
+                                                    if key != "id"})).hexdigest()
+
+
+def forecast_completion(problem, data, *, simulations=200, seed=0, method="sgs", plan=None):
     """Forecast all remaining work using joint samples and actual scheduling.
+
+    ``plan`` may provide an exact retained schedule. Its seal, full input binding
+    and constraints are checked before use; no optimizer rebuild replaces it.
+    Its selected modes, construction order and reserved start floors are replayed
+    for every sample. ``method`` chooses a baseline only when no plan is given.
 
     Unknown tails retain their simulation mass. No percentile/probability is
     reported as a complete distribution when scope or any sampled completion is
-    unknown. The complete normalized data snapshot is retained for reproducible
-    provenance and for recomputing calibration during commitment assessment.
+    unknown. Complete data and baseline snapshots permit deterministic replay at
+    commitment assessment. A public digest alone cannot authenticate samples.
     """
     from .scheduling import build_schedule
     from .schedule_verify import verify_schedule
@@ -433,9 +443,16 @@ def forecast_completion(problem, data, *, simulations=200, seed=0, method="sgs")
     rng = random.Random(seed)
     orders = {order["id"]: order for order in p["orders"]}
     fixed = {row["operation_id"]: row for row in fixed_reservations(p)}
-    baseline = build_schedule(p, method=method, max_seconds=0.05)
+    if plan is not None:
+        _need(isinstance(plan, dict), "forecast plan must be an object")
+    baseline = deepcopy(plan) if plan is not None else build_schedule(p, method=method, max_seconds=0.05)
+    _need(baseline.get("id") == _plan_identity(baseline), "forecast baseline plan integrity mismatch")
     baseline_valid = verify_schedule(p, baseline)["valid"]
+    _need(plan is None or baseline_valid, "forecast baseline plan failed independent verification")
+    _need(baseline.get("method") in {"sgs", "cp-sat", "sgs-fallback"}, "unsupported forecast baseline method")
+    method = "sgs" if baseline["method"] == "sgs" else "cp-sat"
     baseline_modes = {row["operation_id"]: row["mode_id"] for row in baseline["reservations"]}
+    baseline_starts = {row["operation_id"]: row["start"] for row in baseline["reservations"]}
     decision_order = [row["operation_id"] for row in baseline.get("diagnostics", {}).get("decisions", [])]
     decision_order.extend(row["operation_id"] for row in sorted(baseline["reservations"],
                           key=lambda row: (row["start"], row["end"], row["operation_id"]))
@@ -471,6 +488,9 @@ def forecast_completion(problem, data, *, simulations=200, seed=0, method="sgs")
             if op["id"] not in baseline_modes:
                 issues.add("no_baseline_dispatch_mode:" + op["id"])
                 continue
+            # A delayed or optimized reservation cannot be silently replaced by
+            # an earlier hypothetical dispatch when assessing its commitment.
+            op["not_before"] = max(op["not_before"], baseline_starts[op["id"]])
             if op["state"] == "uncertain_execution":
                 issues.add("uncertain_execution:" + op["id"])
                 continue
@@ -521,8 +541,8 @@ def forecast_completion(problem, data, *, simulations=200, seed=0, method="sgs")
             completion = {oid: None for oid in orders}
         else:
             try:
-                plan = build_schedule(sampled, method="sgs", max_seconds=0.05)
-                verification = verify_schedule(sampled, plan)
+                sampled_plan = build_schedule(sampled, method="sgs", max_seconds=0.05)
+                verification = verify_schedule(sampled, sampled_plan)
             except ValueError as exc:
                 issues.add("sample_schedule_error:" + str(exc))
                 completion = {oid: None for oid in orders}
@@ -531,8 +551,8 @@ def forecast_completion(problem, data, *, simulations=200, seed=0, method="sgs")
                     issues.add("sample_schedule_not_verified")
                     completion = {oid: None for oid in orders}
                 else:
-                    completion = {oid: plan["order_completion"].get(oid) for oid in orders}
-                    for item in plan.get("unscheduled", []):
+                    completion = {oid: sampled_plan["order_completion"].get(oid) for oid in orders}
+                    for item in sampled_plan.get("unscheduled", []):
                         issues.add("unscheduled:" + item["operation_id"] + ":" + item["reason"])
         # An unresolved planning package can never disappear behind a known DAG.
         for package in p["planning_packages"]:
@@ -558,6 +578,7 @@ def forecast_completion(problem, data, *, simulations=200, seed=0, method="sgs")
               "data_digest": hashlib.sha256(canonical_json(d)).hexdigest(), "data_snapshot": d,
               "settings": {"simulations": simulations, "seed": seed, "method": method,
                            "simulation_policy": "sgs_replay"}, "baseline_plan_id": baseline["id"],
+              "baseline_plan": baseline,
               "status": "conditional" if all(value is not None for value in program_samples) else "unknown",
               "scope_complete": not bool(p["planning_packages"]),
               "delivery_scope_complete": not bool(p["planning_packages"])
@@ -575,7 +596,7 @@ def forecast_completion(problem, data, *, simulations=200, seed=0, method="sgs")
                               "resources, calendars and host eligibility remain as modeled",
                               "unmodeled scope growth and unrecorded common causes are excluded",
                               "recovery samples occupy the operation's stated resources",
-                              "baseline modes and construction priority are replayed without duration hindsight",
+                              "exact baseline modes, construction priority and reserved start floors are replayed",
                               "earliest-fit backfill assumes sampled occupancy is known; operational uncertainty needs validation",
                               "frozen reservation conflicts remain unresolved scenarios"], **_AUTHORITY}
     report["forecast_digest"] = forecast_report_digest(report)
@@ -586,8 +607,10 @@ def forecast_completion(problem, data, *, simulations=200, seed=0, method="sgs")
 def assess_commitment(problem, plan, forecast, order_id, due_at, *, min_probability):
     """Assess a stated risk rule; return eligibility, never authorization.
 
-    The supplied forecast must be intact and bound to this complete input. Its
-    calibration is recomputed from retained held-out records. The chosen risk
+    The supplied forecast must bind this exact verified plan and complete input.
+    Calibration and, before supporting a commitment, the complete deterministic
+    simulation are recomputed from retained evidence. A resealed caller-edited
+    distribution is not computational evidence. The chosen risk
     level must be supported by both historical coverage and finite simulation
     evidence. Unknown scope/tails, stale observations or an invalid plan fail
     closed; a qualified authorizer must separately adopt any baseline.
@@ -622,6 +645,10 @@ def assess_commitment(problem, plan, forecast, order_id, due_at, *, min_probabil
     verification = verify_schedule(p, plan)
     if not verification["valid"] or plan.get("status") != "feasible":
         reasons.append("no_verified_feasible_plan")
+    if plan.get("id") != _plan_identity(plan):
+        reasons.append("plan_integrity_mismatch")
+    if forecast.get("baseline_plan_id") != plan.get("id") or forecast.get("baseline_plan") != plan:
+        reasons.append("forecast_plan_binding_mismatch")
     if p["planning_packages"] or not plan.get("scope_complete") or not forecast.get("scope_complete"):
         reasons.append("unknown_scope")
     order = next(order for order in p["orders"] if order["id"] == order_id)
@@ -629,6 +656,16 @@ def assess_commitment(problem, plan, forecast, order_id, due_at, *, min_probabil
     if not acceptance["modeled"]:
         reasons.append("unmodeled_order_acceptance:" + acceptance["reason"])
     settings = forecast.get("settings", {})
+    if not isinstance(settings, dict):
+        settings = {}
+    try:
+        _integer(settings.get("simulations"), "simulations", 1)
+        _need(settings["simulations"] <= 10000, "forecast replay simulation limit exceeded")
+        _integer(settings.get("seed"), "seed")
+        _need(settings.get("method") in {"sgs", "cp-sat"}
+              and settings.get("simulation_policy") == "sgs_replay", "unsupported forecast replay settings")
+    except ValueError:
+        reasons.append("invalid_forecast_replay_settings")
     calibrated = None
     try:
         data = _validate_data(forecast.get("data_snapshot"), p)
@@ -661,12 +698,23 @@ def assess_commitment(problem, plan, forecast, order_id, due_at, *, min_probabil
               and lower is not None and lower >= level]
     if not usable:
         reasons.append("insufficient_held_out_calibration_for_risk_rule")
+    replay_verified = False
+    if not reasons:
+        try:
+            replay = forecast_completion(p, data, simulations=settings["simulations"], seed=settings["seed"],
+                                         method=settings["method"], plan=plan)
+            replay_verified = replay["forecast_digest"] == forecast["forecast_digest"]
+        except (ValueError, TypeError, KeyError):
+            replay_verified = False
+        if not replay_verified:
+            reasons.append("forecast_replay_mismatch")
     return {"schema_version": 1, "status": "eligible" if not reasons else "unsupported",
             "supported": not reasons, "order_id": order_id, "due_at": due_at,
             "min_probability": min_probability, "conditional_on_time_probability": probability,
             "simulation_probability_lower_bound": lower,
             "calibrated_probability_level": min(usable) if usable else None,
             "model_feasibility": plan.get("status", "unknown"),
+            "forecast_replay_verified": replay_verified,
             "plan_id": plan.get("id"), "forecast_id": forecast.get("id"),
             "input_digest": digest, "reasons": sorted(set(reasons)),
             "authorization_required": True, **_AUTHORITY}

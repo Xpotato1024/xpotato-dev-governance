@@ -34,7 +34,7 @@ def tools(allow_execution=False, has_host=False, has_production=False):
         ("xdg_production_verify", "Independently verify a production schedule", schema({
             "problem": {"type": "object"}, "plan": {"type": "object"}}, ["problem", "plan"])),
         ("xdg_production_forecast", "Simulate a conditional delivery forecast; no commitment authority", schema({
-            "problem": {"type": "object"}, "data": {"type": "object"},
+            "problem": {"type": "object"}, "data": {"type": "object"}, "plan": {"type": "object"},
             "simulations": {"type": "integer", "minimum": 1, "maximum": 1000},
             "seed": {"type": "integer"}}, ["problem", "data"])),
     ]
@@ -99,7 +99,8 @@ class Server:
             return verify_schedule(arguments["problem"], arguments["plan"])
         if name == "xdg_production_forecast":
             from .forecast import forecast_completion
-            return forecast_completion(arguments["problem"], arguments["data"], simulations=arguments.get("simulations", 200), seed=arguments.get("seed", 0))
+            return forecast_completion(arguments["problem"], arguments["data"], simulations=arguments.get("simulations", 200),
+                                       seed=arguments.get("seed", 0), plan=arguments.get("plan"))
         if name == "xdg_production_status":
             return self.production.status(arguments["program"])
         if name == "xdg_production_health":

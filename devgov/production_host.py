@@ -5,12 +5,14 @@ profile identity and resource demands. Worker output never signs acceptance.
 This is a POSIX host adapter, not an adversarial filesystem sandbox.
 """
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
+from contextlib import closing
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 import json
 import os
 from pathlib import Path
+import sqlite3
 import sys
 import tempfile
 import time
@@ -54,9 +56,42 @@ class ProductionExecutor:
         self.config_path = outside_candidate(config_path, registry.root, "production configuration")
         self.policy_path = outside_candidate(policy_path, registry.root, "production policy")
         self.trust_dir = outside_candidate(trust_dir, registry.root, "production trust")
+        config, _, _ = self._load(check_targets=False)
+        self._bind_targets(config)
         self._load()
 
-    def _load(self):
+    @staticmethod
+    def _target_bindings(config):
+        return [(target, str(Path(value["root"]).expanduser().resolve()), value["workspace_resource"])
+                for target, value in config["targets"].items()]
+
+    def _bind_targets(self, config):
+        """Register physical identities before any claim transaction begins."""
+        from .production import ProductionStore
+        with ProductionStore(self.database) as store:
+            with store._transaction():
+                store.db.execute("""CREATE TABLE IF NOT EXISTS production_host_targets (
+                    target_id TEXT PRIMARY KEY, root TEXT NOT NULL UNIQUE,
+                    workspace_resource TEXT NOT NULL UNIQUE)""")
+                for target, root, workspace in self._target_bindings(config):
+                    existing = store.db.execute("""SELECT target_id,root,workspace_resource FROM production_host_targets
+                        WHERE target_id=? OR root=? OR workspace_resource=?""", (target, root, workspace)).fetchall()
+                    require(not existing or len(existing) == 1 and tuple(existing[0]) == (target, root, workspace),
+                            "production target, checkout and workspace identities must remain one-to-one across host configurations")
+                    store.db.execute("INSERT OR IGNORE INTO production_host_targets VALUES(?,?,?)", (target, root, workspace))
+
+    def _check_target_bindings(self, config):
+        # Authorization calls _load while a separate connection owns the claim
+        # write transaction. This connection only reads already committed host
+        # identities: it must never perform DDL or registration here.
+        with closing(sqlite3.connect(self.database.as_uri() + "?mode=ro", uri=True, timeout=1)) as database:
+            for target, root, workspace in self._target_bindings(config):
+                row = database.execute("SELECT target_id,root,workspace_resource FROM production_host_targets WHERE target_id=?",
+                                       (target,)).fetchone()
+                require(row == (target, root, workspace),
+                        "production target mapping changed; initialize a host with an unambiguous registered checkout")
+
+    def _load(self, *, check_targets=True):
         config = read_json(self.config_path)
         require(config.get("schema_version") == 1, "production host schema")
         require(isinstance(config.get("profiles"), dict) and config["profiles"], "host profiles required")
@@ -69,9 +104,11 @@ class ProductionExecutor:
                 require(not host_path.resolve().is_relative_to(root), "host state must be outside every target checkout")
             workspace = value.get("workspace_resource")
             require(isinstance(workspace, str) and workspace, "target workspace resource required")
-            require(root not in roots or roots[root] == workspace, "one checkout cannot alias multiple workspace resources")
+            require(root not in roots, "one checkout must use one production target identity")
             require(workspace not in workspace_ids or workspace_ids[workspace] == root, "workspace resource cannot alias distinct checkouts")
             roots[root], workspace_ids[workspace] = workspace, root
+        if check_targets:
+            self._check_target_bindings(config)
         require(isinstance(config.get("actor_resources"), dict), "actor resource mapping required")
         # One physical account/actor always names the same finite resource.
         for profile_id, profile in config["profiles"].items():

@@ -18,6 +18,13 @@ must be outside every configured candidate checkout. The database uses SQLite
 transactions and supports multiple local connections; it is not a distributed
 database or a recommendation to place a WAL database on network storage.
 
+Within one database, a target belongs to one program; put its orders together
+there. The host persists a one-to-one mapping between target ID, canonical
+checkout path and workspace resource, including across separate configurations.
+Aliases or reassignment are rejected before dispatch. Distinct targets may
+share account/GPU resources across programs. Use distinct worktrees and targets
+for isolated edits; a second program cannot silently own the same checkout.
+
 | Configuration field | Meaning |
 | --- | --- |
 | `schema_version` | Integer `1`. |
@@ -79,7 +86,7 @@ of a pending external send, created before that send occurs.
 | `claim(..., now, lease_s, request_id, authorize)` | Check typed readiness, actual resources, WIP, independence and external authorization; persist attempt/fence/outbox before send. |
 | `mark_dispatched`, `acknowledge`, `heartbeat` | Preserve send identity, executor reference and lease. New sends must remain source/policy qualified. |
 | `finish(..., outcome, events, verify_evidence)` | Append actual result and authenticate declared typed events. `execution_stopped: false` retains uncertain capacity. |
-| `recover_execution(..., observation, authorize=...)` | Reattach, finish from trusted evidence, or quarantine. A new send also needs fresh authorization. |
+| `recover_execution(..., fence, observation, authorize=...)` | Reattach, finish from trusted evidence, or quarantine. A new send also needs fresh authorization. |
 | `release_reservations(..., reason, authorize)` | Explicit recovery for unstarted frozen reservations; live holds cannot be released. All selected releases succeed or roll back together. |
 | `retry_operation(..., authorize, reason)` | Explicitly authorize another attempt after a known stop; failed attempts remain in history. |
 | `accept_order(..., evidence, verify_evidence)` | Require all current events, full independent criterion coverage and a separate independent `release_authority` statement. Release WIP; do not complete the product. |
@@ -98,7 +105,11 @@ are not evidence of independence.
 
 Outcome statuses are `succeeded`, `failed`, `timed_out`, `rejected` and
 `cancelled`. An authoritative `execution_stopped` boolean is always required.
-Status alone cannot release resources. The local adapter's task file contains
+Status alone cannot release resources. Every recovery observation requires the
+observed attempt generation as `fence` (CLI `recover --fence`). An authorized
+resubmission increments that fence and clears the prior executor identity;
+late callbacks from the previous generation are rejected. Reattaching to the
+same execution keeps its generation. The local adapter's task file contains
 the operation, mode, bound claim and authorization request; it does not contain
 trust keys. Its stdout may contain a signed `receipt`; ordinary text is a log.
 
@@ -111,10 +122,15 @@ replace the development target's independent completion receipt.
 
 ## Forecast data and commitment basis
 
-`forecast_completion(problem, data, simulations=200, seed=0, method="sgs")`
+`forecast_completion(problem, data, simulations=200, seed=0, method="sgs", plan=None)`
 retains the full data snapshot and provenance. Keep the exact problem used to
 build the plan. After reserving it, use `production basis` to retrieve its original
 input; do not combine a forecast from a later snapshot with an older plan.
+Pass the retained plan as `plan` (CLI `forecast --plan`) when forecasting a
+committed or CP-SAT schedule. The complete verified baseline, selected modes,
+priority and start floors are retained; a forecast for another plan cannot
+support this commitment. Assessment replays the bounded simulation from the
+retained input, data and seed to check computed samples, not just a digest.
 
 | Data collection | Required content |
 | --- | --- |
@@ -142,8 +158,15 @@ real deployment calibration remain operator responsibilities.
 A commitment names an immutable ID, order, plan, forecast, scope/revision/source,
 policy snapshot, due date, probability threshold, risk rule and authorizer.
 Changes explicitly reference the prior commitment with `supersedes`. Updating
-capacity, scope, state or the clock invalidates the planning generation; produce
-a current forecast before adopting a new promise. Latest authorized commitments
+capacity, scope or state invalidates the planning generation; produce a current
+forecast before adopting a new promise. Adoption uses the actual clock and rejects
+backdated records and already-past due dates. If time has advanced since planning,
+all remaining work must still be pending, with future reserved starts and valid
+evidence; running work, released unfinished orders or missed starts require a
+new plan and forecast. Set explicit future `not_before` times to leave room for
+planning and forecasting before the first start. Successful adoption advances
+the ledger clock; replaying an existing immutable ID only returns its history.
+Latest authorized commitments
 influence planning while the original baseline remains in history.
 
 ## Service and monitoring boundary

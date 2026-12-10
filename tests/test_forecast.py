@@ -7,11 +7,14 @@ fixtures establish behavior, not accuracy on actual development deliveries.
 from copy import deepcopy
 import json
 from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from devgov.forecast import (assess_commitment, forecast_completion,
                              forecast_report_digest)
-from devgov.scheduling import build_schedule
+from devgov.scheduling import _seal_plan, build_schedule
+from devgov.schedule_verify import verify_schedule
 
 
 NOW = 1000
@@ -88,6 +91,28 @@ def history(count=30, families=None):
                        "quantiles": {"0.5": issued + 4, "0.9": issued + 10, "0.95": issued + 12},
                        "evidence_ref": "held-out-fixture:" + str(index)})
     return result
+
+
+def slow_release_plan(p):
+    candidate = build_schedule(p)
+    release = next(row for row in candidate["reservations"] if row["operation_id"] == "release")
+    release.update(mode_id="slow", end=release["start"] + 500)
+    candidate["order_completion"]["order"] = release["end"]
+    candidate["objective"]["makespan"] = release["end"]
+    candidate["objective"]["weighted_tardiness"] = 2 * max(0, release["end"] - (NOW + 100))
+    candidate["verification"] = verify_schedule(p, candidate)
+    return _seal_plan(candidate)
+
+
+def release_alternatives():
+    p = commitment_problem()
+    release = next(op for op in p["operations"] if op["id"] == "release")
+    alternative = deepcopy(release["modes"][0])
+    alternative.update(id="slow", duration_s=500, estimate_key="slow-release")
+    release["modes"].append(alternative)
+    d = data()
+    d["calibration_records"] = history(families=["verify", "release"])
+    return p, d
 
 
 class ProductionForecastTests(unittest.TestCase):
@@ -265,11 +290,129 @@ class ProductionForecastTests(unittest.TestCase):
         self.assertFalse(coverage["0.95"]["supported"])
         decision = assess_commitment(p, build_schedule(p), report, "order", NOW + 100, min_probability=0.9)
         self.assertTrue(decision["supported"], decision)
+        self.assertTrue(decision["forecast_replay_verified"])
         self.assertEqual(decision["calibrated_probability_level"], 0.9)
         self.assertTrue(decision["authorization_required"])
         self.assertFalse(decision["commitment_authorized"])
         impossible = assess_commitment(p, build_schedule(p), report, "order", NOW + 1, min_probability=0.9)
         self.assertFalse(impossible["supported"])
+
+    def test_forecast_binds_exact_selected_plan_and_slow_mode(self):
+        p, d = release_alternatives()
+        fast_plan = build_schedule(p)
+        report = self.forecast(p, d)
+        slow_plan = slow_release_plan(p)
+        self.assertTrue(verify_schedule(p, slow_plan)["valid"])
+        self.assertEqual(slow_plan["input_digest"], fast_plan["input_digest"])
+        self.assertEqual(set(report["order_completion"]["order"]["completion_samples"]), {NOW + 5})
+        mismatch = assess_commitment(p, slow_plan, report, "order", NOW + 20, min_probability=0.9)
+        self.assertFalse(mismatch["supported"])
+        self.assertIn("forecast_plan_binding_mismatch", mismatch["reasons"])
+        actual = forecast_completion(p, d, simulations=40, seed=7, plan=slow_plan)
+        self.assertEqual(actual["baseline_plan"], slow_plan)
+        self.assertEqual(set(actual["order_completion"]["order"]["completion_samples"]), {NOW + 504})
+        self.assertFalse(assess_commitment(p, slow_plan, actual, "order", NOW + 20, min_probability=0.9)["supported"])
+        supported = assess_commitment(p, slow_plan, actual, "order", NOW + 600, min_probability=0.9)
+        self.assertTrue(supported["supported"], supported)
+        self.assertTrue(supported["forecast_replay_verified"])
+
+    def test_durable_commitment_rejects_fast_forecast_for_committed_slow_plan(self):
+        from devgov.production import ProductionStore
+        p, d = release_alternatives()
+        calls = []
+        with tempfile.TemporaryDirectory() as temporary, ProductionStore(Path(temporary) / "ledger.sqlite3") as store:
+            store.import_problem(p)
+            snapshot = store.snapshot(p["id"])
+            report = self.forecast(snapshot, d)
+            selected = slow_release_plan(snapshot)
+            self.assertTrue(verify_schedule(snapshot, selected)["valid"])
+            store.commit_plan(p["id"], selected, expected_version=store.version(p["id"]))
+            store.record_forecast(p["id"], report)
+            promise = {"id": "wrong-plan-promise", "order_id": "order", "plan_id": selected["id"],
+                       "forecast_id": report["id"], "due_at": NOW + 20, "authorizer": "governance",
+                       "risk_rule": "explicit-synthetic-risk-rule", "min_probability": 0.9,
+                       "revision": "r1", "scope_version": "s1", "source_sha256": SOURCE,
+                       "policy_snapshot": p["policy_snapshot"]}
+            def authorize(record, bindings):
+                calls.append(record)
+                return {"allowed": True, "actor": "governance"}
+            with self.assertRaisesRegex(ValueError, "forecast does not support"):
+                store.record_commitment(p["id"], promise, now=NOW, authorize=authorize)
+            self.assertFalse(calls)
+            self.assertFalse(store.commitments(p["id"]))
+
+    def test_retained_reservation_start_floors_survive_simulation(self):
+        p, d = release_alternatives()
+        selected = build_schedule(p)
+        for reservation in selected["reservations"]:
+            reservation["start"] += 20
+            reservation["end"] += 20
+        selected["order_completion"]["order"] += 20
+        selected["objective"]["makespan"] += 20
+        selected["next_wakeup_at"] = NOW + 20
+        selected["verification"] = verify_schedule(p, selected)
+        _seal_plan(selected)
+        self.assertTrue(verify_schedule(p, selected)["valid"])
+        report = forecast_completion(p, d, simulations=40, plan=selected)
+        self.assertEqual(set(report["order_completion"]["order"]["completion_samples"]), {NOW + 25})
+        self.assertFalse(assess_commitment(p, selected, report, "order", NOW + 20, min_probability=0.9)["supported"])
+        self.assertTrue(assess_commitment(p, selected, report, "order", NOW + 30, min_probability=0.9)["supported"])
+
+    def test_resealed_samples_and_relabelled_baseline_fail_deterministic_replay(self):
+        p, d = release_alternatives()
+        selected = build_schedule(p)
+        report = self.forecast(p, d)
+        optimistic = deepcopy(report)
+        optimistic["order_completion"]["order"]["completion_samples"] = [NOW] * 40
+        optimistic["forecast_digest"] = forecast_report_digest(optimistic)
+        optimistic["id"] = "forecast-" + optimistic["forecast_digest"]
+        result = assess_commitment(p, selected, optimistic, "order", NOW + 1, min_probability=0.9)
+        self.assertFalse(result["supported"])
+        self.assertIn("forecast_replay_mismatch", result["reasons"])
+        slow = slow_release_plan(p)
+        relabelled = deepcopy(report)
+        relabelled.update(baseline_plan_id=slow["id"], baseline_plan=slow)
+        relabelled["forecast_digest"] = forecast_report_digest(relabelled)
+        relabelled["id"] = "forecast-" + relabelled["forecast_digest"]
+        result = assess_commitment(p, slow, relabelled, "order", NOW + 20, min_probability=0.9)
+        self.assertFalse(result["supported"])
+        self.assertIn("forecast_replay_mismatch", result["reasons"])
+
+    def test_supplied_cp_plan_is_replayed_without_resolving_with_another_budget(self):
+        p, d = release_alternatives()
+        selected = build_schedule(p, method="cp-sat", max_seconds=2)
+        self.assertEqual(selected["method"], "cp-sat", selected["diagnostics"])
+        self.assertEqual(selected["diagnostics"]["optimization"]["settings"]["max_seconds"], 2)
+        for record in d["calibration_records"]:
+            record["method"] = "cp-sat"
+        with patch("devgov.scheduling_cp.optimize_schedule", side_effect=AssertionError("retained CP plan must not be rebuilt")):
+            report = forecast_completion(p, d, simulations=40, plan=selected)
+            self.assertEqual(report["settings"]["method"], "cp-sat")
+            self.assertEqual(report["baseline_plan"], selected)
+            result = assess_commitment(p, selected, report, "order", NOW + 20, min_probability=0.9)
+            self.assertTrue(result["supported"], result)
+            self.assertTrue(result["forecast_replay_verified"])
+        sgs = build_schedule(p)
+        mismatch = assess_commitment(p, sgs, report, "order", NOW + 20, min_probability=0.9)
+        self.assertFalse(mismatch["supported"])
+        self.assertIn("forecast_plan_binding_mismatch", mismatch["reasons"])
+
+    def test_supplied_plan_seal_and_replay_budget_are_enforced(self):
+        p, d = release_alternatives()
+        selected = build_schedule(p)
+        selected["reservations"][0]["start"] += 1
+        with self.assertRaisesRegex(ValueError, "plan integrity"):
+            forecast_completion(p, d, simulations=20, plan=selected)
+        selected = build_schedule(p)
+        oversized = self.forecast(p, d)
+        oversized["settings"]["simulations"] = 10001
+        oversized["order_completion"]["order"]["completion_samples"] = [NOW] * 10001
+        oversized["forecast_digest"] = forecast_report_digest(oversized)
+        oversized["id"] = "forecast-" + oversized["forecast_digest"]
+        with patch("devgov.forecast.forecast_completion", side_effect=AssertionError("invalid settings must not replay")):
+            result = assess_commitment(p, selected, oversized, "order", NOW + 20, min_probability=0.9)
+        self.assertFalse(result["supported"])
+        self.assertIn("invalid_forecast_replay_settings", result["reasons"])
 
     def test_commitment_requires_causal_terminal_release_acceptance(self):
         p, d = problem(), data()

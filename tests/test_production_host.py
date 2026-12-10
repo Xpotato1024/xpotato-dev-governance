@@ -19,6 +19,30 @@ spec.loader.exec_module(journey)
 
 
 class ProductionHostTests(unittest.TestCase):
+    def test_checkout_cannot_have_two_target_aliases(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            registry, control, database, _, authority = journey.prepare(Path(temporary))
+            config_path = control / "config.json"
+            config = json.loads(config_path.read_text())
+            config["targets"]["alias"] = deepcopy(config["targets"]["product"])
+            config_path.write_bytes(canonical(config))
+            with self.assertRaisesRegex(ValueError, "one production target identity"):
+                ProductionExecutor(registry, database, config_path, control / "policy.json", authority.root)
+
+    def test_separate_host_configs_cannot_alias_a_registered_checkout(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            registry, control, database, _, authority = journey.prepare(Path(temporary))
+            config_path = control / "config.json"
+            ProductionExecutor(registry, database, config_path, control / "policy.json", authority.root)
+            # The same trusted mapping can be reloaded after restart.
+            ProductionExecutor(registry, database, config_path, control / "policy.json", authority.root)
+            config = json.loads(config_path.read_text())
+            config["targets"]["alias"] = config["targets"].pop("product")
+            other_config = control / "other-config.json"
+            other_config.write_bytes(canonical(config))
+            with self.assertRaisesRegex(ValueError, "target|checkout|workspace"):
+                ProductionExecutor(registry, database, other_config, control / "policy.json", authority.root)
+
     def test_outer_model_timeout_keeps_unknown_provider_occupancy(self):
         from test_production_adapter_review import model_fixture
         with tempfile.TemporaryDirectory() as temporary:

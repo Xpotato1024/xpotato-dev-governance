@@ -104,6 +104,55 @@ def model_fixture(base, *, family="small-change", broader_scope=False, actor_cap
 
 
 class ProductionAdapterReviewTests(unittest.TestCase):
+    def test_cli_and_mcp_forecast_retain_the_supplied_plan(self):
+        from devgov.mcp import Server
+        problem = json.loads((ROOT / "examples/production-plan.json").read_text())
+        data = json.loads((ROOT / "examples/production-forecast-data.json").read_text())
+        plan = build_schedule(problem, method="cp-sat", max_seconds=0.3)
+        with tempfile.TemporaryDirectory() as temporary:
+            plan_path = Path(temporary) / "plan.json"
+            plan_path.write_bytes(canonical(plan))
+            result = subprocess.run([sys.executable, "-m", "devgov", "--root", str(ROOT),
+                "production", "forecast", "--input", str(ROOT / "examples/production-plan.json"),
+                "--data", str(ROOT / "examples/production-forecast-data.json"), "--plan", str(plan_path),
+                "--simulations", "4"], cwd=ROOT, capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for report in [json.loads(result.stdout), Server(ROOT).call("xdg_production_forecast", {
+                    "problem": problem, "data": data, "plan": plan, "simulations": 4})]:
+                self.assertEqual(report["baseline_plan_id"], plan["id"])
+                self.assertEqual(report["baseline_plan"], plan)
+                self.assertFalse(report["commitment_authorized"])
+
+    def test_cli_recovery_requires_the_observed_fence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            registry, control, database, problem, _ = JOURNEY.prepare(Path(temporary))
+            now = problem["now"]
+            with ProductionStore(database) as store:
+                store.import_problem(problem)
+                store.commit_plan("fixture", build_schedule(store.snapshot("fixture")),
+                                  expected_version=store.version("fixture"))
+                claim = store.claim("fixture", "A", "worker", now=now, lease_s=30,
+                                    request_id="generation-fixture", authorize=lambda *args: {"allowed": True})
+                store.mark_dispatched(claim["attempt_id"], fence=claim["fence"], now=now)
+                recovered = store.recover_execution(claim["attempt_id"], fence=claim["fence"], now=now,
+                    observation={"state": "not_executed", "definitive": True, "prevents_late_execution": True},
+                    authorize=lambda *args: {"allowed": True})
+                self.assertGreater(recovered["fence"], claim["fence"])
+            observation = control / "recovery.json"
+            observation.write_bytes(canonical({"state": "not_found"}))
+            argv = [sys.executable, "-m", "devgov", "--root", str(registry.root), "production", "recover",
+                    "--program", "fixture", "--database", str(database), "--attempt", claim["attempt_id"],
+                    "--now", str(now), "--input", str(observation)]
+            for fence_args in [[], ["--fence", str(claim["fence"])]]:
+                result = subprocess.run(argv + fence_args, cwd=ROOT, capture_output=True, text=True, timeout=10)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+            result = subprocess.run(argv + ["--fence", str(recovered["fence"])], cwd=ROOT,
+                                    capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["action"], "quarantine")
+            with ProductionStore(database) as store:
+                self.assertTrue(store.snapshot("fixture")["reservations"])
+
     def test_cli_commitment_cannot_authorize_another_orders_target(self):
         with tempfile.TemporaryDirectory() as temporary:
             registry, control, database, problem, authority = JOURNEY.prepare(Path(temporary))

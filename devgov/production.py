@@ -273,8 +273,12 @@ class ProductionStore:
         """
         p = validate_problem(problem)
         with self._transaction():
+            targets = {order["target_id"] for order in p["orders"]}
             for other in self.db.execute("SELECT problem FROM programs WHERE id!=?", (p["id"],)):
-                definitions = {resource["id"]: resource for resource in json.loads(other[0])["resources"]}
+                other_problem = json.loads(other[0])
+                _need(not targets.intersection(order["target_id"] for order in other_problem["orders"]),
+                      "a source target must belong to one production program; combine its orders in that program")
+                definitions = {resource["id"]: resource for resource in other_problem["resources"]}
                 for resource in p["resources"]:
                     shared = definitions.get(resource["id"])
                     if shared is not None:
@@ -691,9 +695,10 @@ class ProductionStore:
                   "current implementation set conflicts with independent submission")
             reservation = self.db.execute("SELECT * FROM reservations WHERE attempt_id=? AND active=1", (attempt_id,)).fetchone()
             _need(reservation is not None, "execution reservation is missing")
+            previously_submitted = attempt["sent_at"] is not None or bound.get("previous_submission_sent_at") is not None
             end = self._claim_capacity(problem, mode, reservation, now,
-                exclude_current_usage=attempt_id if attempt["sent_at"] is None else None)
-            if attempt["sent_at"] is not None:
+                exclude_current_usage=None if previously_submitted else attempt_id)
+            if previously_submitted:
                 self.db.execute("""INSERT INTO submission_usage_history(attempt_id,resource_id,kind,at,amount)
                     SELECT attempt_id,resource_id,kind,at,amount FROM usage WHERE attempt_id=?""", (attempt_id,))
             self.db.execute("UPDATE usage SET at=? WHERE attempt_id=?", (now, attempt_id))
@@ -947,25 +952,37 @@ class ProductionStore:
             return {**self._claim_view(self._attempt(attempt_id)), "operation_state": operation["state"],
                     "order_accepted": terminal_acceptance, "evidence_errors": evidence_errors}
 
-    def recover_execution(self, attempt_id, *, now, observation, executor_ref=None, idempotent=False, verify_evidence=None, authorize=None):
+    def recover_execution(self, attempt_id, *, fence, now, observation, executor_ref=None, idempotent=False, verify_evidence=None, authorize=None):
         """Reconcile a stable executor request without assuming not-found is final.
 
         An executor-confirmed idempotency contract may resubmit the *same* request.
         Otherwise retry requires both ``definitive`` and ``prevents_late_execution``
         on ``not_executed``/``terminated``.  A provisional miss stays quarantined.
+        Every observation names the submission fence that was queried. A new
+        send receives a new fence; delayed callbacks cannot retire its capacity.
         """
         now = _now(now)
         _need(isinstance(observation, dict), "executor observation must be an object")
         state = observation.get("state")
         _need(state in {"running", "complete", "not_found", "not_executed", "terminated"}, "unknown executor observation")
-        attempt = self._attempt(attempt_id)
+        _int(fence, "recovery fence", 1)
+        _need(observation.get("fence", fence) == fence, "executor observation is fenced")
+        attempt = self._attempt(attempt_id, fence)
+        reference = executor_ref or observation.get("executor_ref")
+        if reference is not None:
+            _text(reference, "executor_ref")
+            _need(attempt["executor_ref"] is None or attempt["executor_ref"] == reference,
+                  "executor observation identity changed")
         if state == "complete":
-            result = self.finish(attempt_id, fence=attempt["fence"], now=now,
+            result = self.finish(attempt_id, fence=fence, now=now,
                 outcome=observation.get("outcome"), events=observation.get("events"),
                 verify_evidence=verify_evidence, cost=observation.get("cost"))
             return {"action": "finished" if result["status"] == "finished" else "quarantine", **result}
         with self._transaction():
-            attempt = self._attempt(attempt_id)
+            attempt = self._attempt(attempt_id, fence)
+            if reference is not None:
+                _need(attempt["executor_ref"] is None or attempt["executor_ref"] == reference,
+                      "executor observation identity changed")
             _need(now >= attempt["created_at"], "recovery predates its intent")
             if attempt["status"] == "finished":
                 return {"action": "finished", **self._claim_view(attempt)}
@@ -987,12 +1004,26 @@ class ProductionStore:
                 binding_current = all(current[key] == original[key] for key in ("source_sha256", "revision", "scope_version", "policy_snapshot", "target_id"))
                 qualification_current = mode["valid_until"] is None or now < mode["valid_until"]
                 independent = op["phase"] not in INDEPENDENT_PHASES or mode["actor"] not in current["implementers"]
-                permitted = (binding_current and qualification_current and independent and callable(authorize)
-                    and _allowed(authorize(deepcopy(op), deepcopy(mode), {**deepcopy(original), **deepcopy(current), "now": now, "recovery": True})))
+                new_fence = self.db.execute("SELECT COALESCE(MAX(fence),0)+1 FROM attempts WHERE program_id=? AND operation_id=?",
+                                            (attempt["program_id"], attempt["operation_id"])).fetchone()[0]
+                new_binding = {**deepcopy(original), **deepcopy(current), "fence": new_fence,
+                    "submission_generation": original.get("submission_generation", 1) + 1,
+                    "previous_fence": attempt["fence"], "now": now, "recovery": True,
+                    "lease_until": now + problem["policy"]["dispatch_grace_s"],
+                    "previous_submission_sent_at": attempt["sent_at"] if attempt["sent_at"] is not None
+                        else original.get("previous_submission_sent_at")}
+                permission = None
+                if binding_current and qualification_current and independent and callable(authorize):
+                    permission = authorize(deepcopy(op), deepcopy(mode), deepcopy(new_binding))
+                permitted = _allowed(permission)
                 if permitted:
-                    self.db.execute("UPDATE attempts SET status='intent',lease_until=? WHERE id=?",
-                        (now + problem["policy"]["dispatch_grace_s"], attempt_id))
-                    self.db.execute("UPDATE outbox SET status='intent',last_error=NULL WHERE attempt_id=?", (attempt_id,))
+                    self._event(attempt["program_id"], "execution_submission_superseded", {
+                        "attempt_id": attempt_id, "previous_fence": attempt["fence"], "new_fence": new_fence,
+                        "previous_submission": self._claim_view(attempt), "observation": observation}, now)
+                    self.db.execute("""UPDATE attempts SET status='intent',fence=?,bindings=?,authorization=?,lease_until=?,
+                        executor_ref=NULL,sent_at=NULL,started_at=NULL,ended_at=NULL,outcome=NULL,evidence=NULL,cost=NULL WHERE id=?""",
+                        (new_fence, _json(new_binding), _json(permission), new_binding["lease_until"], attempt_id))
+                    self.db.execute("UPDATE outbox SET status='intent',sent_at=NULL,acknowledged_at=NULL,last_error=NULL WHERE attempt_id=?", (attempt_id,))
                     self._set_execution_state(attempt, "running")
                     action = "resubmit"
                 else:
@@ -1251,6 +1282,53 @@ class ProductionStore:
         self._program(program_id)
         return [json.loads(row[0]) for row in self.db.execute("SELECT report FROM forecasts WHERE program_id=? ORDER BY created_at,rowid", (program_id,))]
 
+    def _commitment_time_basis(self, problem, plan, recorded_at, due_at):
+        """Prove elapsed time did not omit work assumed to have already begun.
+
+        Sealed forecasts replay every reserved start as a floor.  A pending-only
+        plan therefore has a safe adoption window before its first reservation.
+        Once that start has passed, or work is in flight, a new input/forecast is
+        required; no probability or duration distribution is shifted implicitly.
+        """
+        _need(recorded_at >= problem["now"], "commitment adoption cannot predate its planning input")
+        _need(due_at >= recorded_at, "cannot adopt a new commitment with a past due date")
+        _need(not any(order.get("source_observation_required") for order in problem["orders"]),
+              "commitment needs a current trusted source observation")
+        operations = {op["id"]: op for op in problem["operations"]}
+        reservations = {row["operation_id"]: row for row in plan["reservations"]}
+        remaining = []
+        for op in operations.values():
+            if op["state"] == "done":
+                _need(all(self._event_current(problem, op, event, recorded_at) for event in op["produces"]),
+                      "commitment evidence expired before adoption; reverify and forecast")
+            else:
+                remaining.append(op)
+        if recorded_at > problem["now"]:
+            _need(not problem["planning_packages"] and remaining
+                  and all(op["state"] == "pending" and op["id"] in reservations for op in remaining),
+                  "elapsed commitment time requires a complete pending-only future plan")
+            _need(not any(order["released_at"] is not None and order["accepted_at"] is None for order in problem["orders"]),
+                  "elapsed time for admitted unfinished work requires a fresh forecast")
+            _need(all(recorded_at <= reservations[op["id"]]["start"] for op in remaining),
+                  "commitment planning clock is stale; a scheduled start passed before adoption")
+        for identifier, reservation in reservations.items():
+            op = operations[identifier]
+            mode = next(mode for mode in op["modes"] if mode["id"] == reservation["mode_id"])
+            _need(mode["valid_until"] is None or mode["valid_until"] >= reservation["end"],
+                  "commitment qualification expires before reserved completion")
+            for edge in op["depends_on"]:
+                producer = operations[edge["operation_id"]]
+                if producer["id"] not in reservations:
+                    _need(self._event_current(problem, producer, edge["event"], max(recorded_at, reservation["start"])),
+                          "commitment dependency evidence expires before its scheduled use")
+        for order in problem["orders"]:
+            evidence = order.get("acceptance_evidence")
+            if order["accepted_at"] is not None and isinstance(evidence, dict) and evidence.get("expires_at") is not None:
+                _need(evidence["expires_at"] > recorded_at, "retained order acceptance expired before commitment adoption")
+        return {"planning_at": problem["now"], "assessed_at": recorded_at,
+                "latest_prestart_adoption_at": min((reservations[op["id"]]["start"] for op in remaining
+                    if op["id"] in reservations), default=problem["now"])}
+
     def record_commitment(self, program_id, commitment, *, authorize, now=None):
         """Append an authorized baseline/change; never rewrite an earlier promise."""
         from .forecast import assess_commitment
@@ -1262,7 +1340,7 @@ class ProductionStore:
               "commitment requires an explicit probability risk threshold")
         with self._transaction():
             program_row, problem = self._program(program_id)
-            recorded_at = problem["now"] if now is None else _now(now)
+            recorded_at = _now(now)
             digest = hashlib.sha256(canonical_json(value)).hexdigest()
             existing = self.db.execute("SELECT * FROM commitments WHERE id=?", (value["id"],)).fetchone()
             if existing:
@@ -1283,13 +1361,16 @@ class ProductionStore:
             input_orders = {item["id"]: item for item in input_problem["orders"]}
             _need(input_problem["revision"] == problem["revision"] and input_problem["policy_snapshot"] == problem["policy_snapshot"]
                   and input_orders[value["order_id"]]["source_sha256"] == order["source_sha256"], "commitment planning basis is stale")
-            decision = assess_commitment(input_problem, json.loads(plan_row["plan"]), json.loads(forecast_row["report"]),
+            plan = json.loads(plan_row["plan"])
+            time_basis = self._commitment_time_basis(input_problem, plan, recorded_at, value["due_at"])
+            decision = assess_commitment(input_problem, plan, json.loads(forecast_row["report"]),
                 value["order_id"], value["due_at"], min_probability=value["min_probability"])
             _need(decision.get("supported") is True or decision.get("eligible") is True,
                   "forecast does not support the stated commitment policy")
             _need(callable(authorize), "commitment authorization callback is required")
             permission = authorize(deepcopy(value), {"program_id": program_id, "order": deepcopy(order),
-                "decision": deepcopy(decision), "policy_snapshot": problem["policy_snapshot"]})
+                "decision": deepcopy(decision), "policy_snapshot": problem["policy_snapshot"],
+                "time_basis": deepcopy(time_basis)})
             _need(isinstance(permission, dict) and permission.get("allowed") is True
                   and permission.get("actor") == value["authorizer"], "commitment authority denied or unbound")
             if existing is None:
@@ -1297,11 +1378,13 @@ class ProductionStore:
                 _need(previous is None or value.get("supersedes") == previous["id"], "commitment change must explicitly reference the previous baseline")
                 self.db.execute("INSERT INTO commitments VALUES(?,?,?,?,?,?,?)", (value["id"], program_id,
                     value["order_id"], recorded_at, _json(value), _json(permission), digest))
-                self.db.execute("UPDATE programs SET version=version+1 WHERE id=?", (program_id,))
+                _advance_clock(problem, recorded_at)
+                self._save(program_id, problem)
                 self._event(program_id, "commitment_recorded", {"commitment_id": value["id"],
-                    "order_id": value["order_id"], "due_at": value["due_at"], "supersedes": value.get("supersedes")}, recorded_at)
+                    "order_id": value["order_id"], "due_at": value["due_at"], "supersedes": value.get("supersedes"),
+                    "time_basis": time_basis}, recorded_at)
             return {"commitment_id": value["id"], "sha256": digest, "authorized": True,
-                    "program_completion_authorized": False}
+                    "program_completion_authorized": False, "time_basis": time_basis}
 
     def commitments(self, program_id):
         self._program(program_id)

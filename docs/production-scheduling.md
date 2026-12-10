@@ -152,7 +152,7 @@ establish that an operator's long-running deployment is working.
 ## Read forecasts without inventing a promise
 
 ```sh
-uv run --locked --extra dev xdg production forecast --input examples/production-plan.json --data examples/production-forecast-data.json --simulations 200 --seed 0 --output /tmp/xdg-forecast.json
+uv run --locked --extra dev xdg production forecast --input examples/production-plan.json --plan /tmp/xdg-plan.json --data examples/production-forecast-data.json --simulations 200 --seed 0 --output /tmp/xdg-forecast.json
 uv run --locked --extra dev xdg production assess --input examples/production-plan.json --plan /tmp/xdg-plan.json --forecast /tmp/xdg-forecast.json --order example --due-at 12 --min-probability 0.9
 ```
 
