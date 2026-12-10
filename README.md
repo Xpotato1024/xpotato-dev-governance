@@ -2,67 +2,117 @@
 
 [English](README.md) | [日本語](README.ja.md)
 
-**Keep the goal, unfinished work and verification results together when developing software with AI.**
+XDG is a Python toolkit for developers using AI coding tools. It records project
+requirements, runs declared checks, and saves results tied to the checked source.
+An optional local controller stores unfinished work and coordinates execution
+and independent review across runs.
 
-An AI can finish its assigned task while the product still lacks required behavior.
-XDG helps you describe what must work, run the checks that demonstrate it, and keep
-unaccepted work visible after an agent or a development session ends.
+## Features
 
-For example, a CSV exporter may handle ordinary text but damage a field containing
-a comma. XDG can run a check for that requirement and retain its failure and logs.
-When you configure its execution controller, the work also remains pending until
-the required checks and independent review are accepted.
+- Record goals, acceptance criteria and project rules in `governance/`.
+- Run check plans and save JSON reports, command logs and source fingerprints.
+- Retrieve requirements and rules relevant to a file or task through the CLI or MCP.
+- Persist pending work, run authorized commands and manage bounded retries with the optional local controller.
 
-![Development loop: define the goal, implement, verify, review and either continue or accept delivery](docs/images/development-loop-en.svg)
+## Installation
 
-XDG 0.2 is an installable Python package with command-line tools. You choose the
-requirements, check commands, reviewers and execution tools. It works as an
-independent project and can be used with your existing editor or AI coding tools.
+Use Linux or Windows through WSL, with Bash, Python 3.10+, Git and working Python
+virtual-environment support. Installation needs internet access for the source
+and Python dependencies. The example below needs no model account or Node.js.
 
-## Try it on a small project
+Install from this repository:
 
-Follow **[Your first project](docs/getting-started.md)**. The guide creates a
-temporary CSV project, runs a check that fails, repairs the exporter, and runs the
-same check successfully. It includes every source file and command you need.
+```sh
+git clone https://github.com/Xpotato1024/xpotato-dev-governance.git
+cd xpotato-dev-governance
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+```
 
-Use Linux or Windows through WSL, with Python 3.10+ and Git. Installation needs
-internet access to obtain the source and Python dependencies. The example uses
-standard Python and does not need a model account or Node.js.
+Keep this virtual environment active for the following commands. For installation
+troubleshooting, see [Your first project](docs/getting-started.md).
 
-## Choose how much to use
+## Quick start
 
-| Your next task | Use XDG for | Start here |
-| --- | --- | --- |
-| Check a project you or an AI are editing | Register a goal and its check commands; keep results tied to the checked source | [First project](docs/getting-started.md) |
-| Continue work across runs | Save pending work, run authorized commands, retry within limits and wait for independent acceptance | [Local controller](docs/local-host.md) |
-| Connect an AI client or an existing development tool | Retrieve relevant requirements and call XDG through MCP, Python or the separate Node package | [Embedding XDG](docs/integration-boundary.md) |
+Run these commands in the same Bash terminal. They create a temporary Git project
+with an addition function and a check that `add(2, 3)` returns `5`.
 
-You can start with verification alone. Automated execution needs additional setup:
-the controller's saved state, permission rules, execution commands or model profiles,
-and a way to obtain independent review. Installing XDG does not configure those
-accounts or start background agents.
+```sh
+xdg_example_dir="$(mktemp -d)"
+cd "$xdg_example_dir"
+git init -q
 
-## What does a successful check mean?
+cat > calculator.py <<'PY'
+def add(a, b):
+    return a + b
+PY
 
-It means the registered commands passed against the recorded source. You still
-need to decide whether those checks cover the actual goal. The execution
-controller requires separate acceptance evidence before closing a configured
-development target; a worker's exit code or a time limit cannot close it.
+cat > check_add.py <<'PY'
+from calculator import add
+assert add(2, 3) == 5
+PY
 
-The same approach keeps optional improvements bounded. A permitted postponement
-records its scope and review date, while unmet required behavior remains open.
-See [How the pieces fit together](docs/concepts.md) for these terms and decisions.
+xdg --root . init \
+  --project-id addition-example \
+  --goal 'Add two numbers' \
+  --criterion 'add(2, 3) returns 5' \
+  --check-argv '["python3", "check_add.py"]'
 
-## Where to go next
+git add calculator.py check_add.py .gitignore governance
+git -c user.name="XDG Example" -c user.email="xdg-example@example.invalid" \
+  commit -qm "Register addition check"
 
-- [Visual guide](docs/visual-guide.md): see the development layers, responsibilities, model classes and dependency direction.
-- [Documentation](docs/README.md): reading paths for users, operators, integrators and contributors.
-- [Model execution](docs/model-execution.md): connect a coding command or a compatible API.
-- [Contributing](CONTRIBUTING.md): develop and verify XDG itself; its full checks also require Node.js 24+ and npm.
+xdg --root . validate
+xdg --root . plan --stage local
+xdg --root . verify --stage local
+```
 
-The supplied local controller runs commands with its OS user's permissions.
-Deploy untrusted code with a separate account, container or external execution
-service as appropriate. The controller alone is not an isolation boundary.
+`init` creates `governance/`; the commit records the example's initial source.
+`init`'s message about an external host refers to the optional controller described
+below. You can run this check without configuring a host.
+`validate` checks the configuration, and `plan` lists the command without running
+it. `verify` runs `python3 check_add.py` and returns a JSON report containing
+`"status":"pass"` and `"program_completion_authorized":false`. Reports and command
+logs are saved under `.evidence/verification/` in the example project.
+
+This example checks only `add(2, 3)`. Choose checks that cover your project's
+requirements; product completion also requires independent acceptance. For a
+walkthrough of a failing check, an implementation repair and a successful rerun,
+follow [Your first project](docs/getting-started.md).
+
+To use an existing Git project, run `init` from its root with that project's ID,
+goal, criterion and check command, then commit the generated configuration before
+running `verify`. `init` refuses to replace an existing `governance/` directory.
+
+## Automated execution
+
+The optional controller needs a database outside the project checkout, permission
+rules, execution commands or model profiles, and trusted review evidence.
+Unattended continuation also needs scheduling; installation starts no agents.
+See [Local controller](docs/local-host.md) and [Operations](docs/operations.md).
+
+Commands run with the controller's OS-user permissions. Supply a separate
+account, container or external execution service when isolation is required;
+the controller itself does not provide isolation.
+
+## Documentation
+
+| Task | Guide |
+| --- | --- |
+| Run checks in an initialized project | [Standalone workflow](docs/standalone-workflow.md) |
+| Understand goals, evidence and acceptance | [Concepts](docs/concepts.md) · [Visual guide](docs/visual-guide.md) |
+| Connect a coding command or model API | [Model execution](docs/model-execution.md) |
+| Connect an AI client or integrate an existing tool | [MCP](docs/mcp.md) · [Embedding XDG](docs/integration-boundary.md) |
+| Use the separate Node evaluators | [Node package](packages/xdg-core/README.md) |
+
+See the [documentation index](docs/README.md) for all user, operator and API guides.
+
+## Development
+
+See [Contributing](CONTRIBUTING.md) for environment setup, issue reporting and the
+required verification plan. Developing XDG itself requires Node.js 24+ and npm in
+addition to Python and Git.
 
 ## License
 
