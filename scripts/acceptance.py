@@ -47,6 +47,9 @@ def main():
         run([str(python), "-m", "pip", "install", "--no-deps", "--no-index", "--ignore-installed", str(wheel)], base)
         module = run([str(python), "-c", "import devgov; print(devgov.__file__)"], base).strip()
         assert Path(module).resolve().is_relative_to(environment), module
+        offline_tokenizer = json.loads(run([str(python), str(ROOT / "scripts/offline_tokenizer_journey.py"),
+                                           str(base / "offline-tokenizer")], base, timeout=25))
+        assert offline_tokenizer["status"] == "pass" and offline_tokenizer["network_attempts"] == []
         journey = json.loads(run([str(python), str(ROOT / "scripts/installed_journey.py"),
                                   str(base / "project"), str(base / "control")], base, timeout=60))
         production = json.loads(run([str(python), str(ROOT / "scripts/production_journey.py"),
@@ -66,6 +69,7 @@ def main():
         assert documentation["first_use_example"]["status"] == "pass"
         report = {"schema_version":1,"status":"pass","wheel":wheel.name,
                   "dependency_install":"existing dependencies reused; XDG wheel installed separately",
+                  "offline_tokenizer":offline_tokenizer,
                   "journey":journey,"production_journey":production,"installed_mcp_stdio":"pass",
                   "published_documentation":documentation,"duration_s":time.monotonic()-started}
     path = Path(args.output)

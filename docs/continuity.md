@@ -127,4 +127,4 @@ cannot act as the operational controller for another project.
 
 The installed-consumer test covers worker exit, process restart, independent
 review and reopening after a blocking discovery. Maintainers can find its precise
-scope in [development acceptance](development-acceptance.md).
+scope in [development acceptance](maintainers/development-acceptance.md).

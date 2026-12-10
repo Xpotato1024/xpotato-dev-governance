@@ -1,9 +1,12 @@
 import copy
+import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import tiktoken
 
@@ -30,7 +33,13 @@ class ContextPacketTests(unittest.TestCase):
 
     def test_token_count_matches_actual_tokenizer_and_exact_boundary(self):
         result = self.packet()
-        exact = len(tiktoken.get_encoding("cl100k_base").encode(canonical(result["payload"]).decode(), disallowed_special=()))
+        # The independent upstream encoder reads the real verified vocabulary;
+        # this oracle must not depend on a developer's warm cache or download.
+        with tempfile.TemporaryDirectory() as cache:
+            key = hashlib.sha1(b"https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken").hexdigest()
+            shutil.copyfile(ROOT / "devgov/tokenizer_data/cl100k_base.tiktoken", Path(cache) / key)
+            with patch.dict(os.environ, {"TIKTOKEN_CACHE_DIR": cache}):
+                exact = len(tiktoken.get_encoding("cl100k_base").encode(canonical(result["payload"]).decode(), disallowed_special=()))
         self.assertEqual(result["token_count"], exact)
         self.assertEqual(self.packet(max_tokens=exact)["manifest"], result["manifest"])
         with self.assertRaisesRegex(ValueError, "overflow"):

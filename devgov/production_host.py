@@ -209,7 +209,7 @@ class ProductionExecutor:
                    "operation_id": operation["id"], "mode_id": mode["id"], "demands": mode["demands"],
                    "scope_version": order["scope_version"], "argv": profile["argv"],
                    "timeout_s": profile["timeout_s"]}
-        for key in ("gate_receipts", "approvals", "unresolved_conditions"):
+        for key in ("gate_receipts", "acceptance_receipts", "approvals", "unresolved_conditions"):
             if key in profile:
                 request[key] = profile[key]
         if model_binding:

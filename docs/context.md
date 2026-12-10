@@ -88,11 +88,46 @@ their full definitions and chunks, even when they are outside the affected scope
 
 The default `tiktoken:cl100k_base` adapter counts the exact serialized packet for
 that encoding. It does not claim to reproduce every provider's tokenizer or
-hidden message framing. Select a compatible tokenizer when required. The
-optional `local-tokenizers` dependency also supports
-`tokenizers-file:/absolute/tokenizer.json`; its file hash identifies the counting
-configuration. Model routing reserves output and explicit framing space in
-addition to the counted input.
+hidden message framing. Select a compatible tokenizer when required.
+
+The optional `local-tokenizers` dependency also supports
+`tokenizers-file:/absolute/tokenizer.json`. XDG disables saved truncation and
+padding settings for counting, so a short maximum length cannot hide required
+input and batch padding cannot inflate the payload count.
+
+The tokenizer's normalizer, pre-tokenizer and post-processor remain active, including its
+configured special tokens (`add_special_tokens: true`). XDG leaves the source
+JSON unchanged. Metadata retains its original file hash and separately records
+the effective counting options and their configuration hash. Model routing
+reserves output and provider framing space in addition to the counted input;
+tokenizer special tokens do not account for hidden provider framing.
+
+Nonzero BPE dropout is rejected because it can make repeated counts of the same
+input differ. Export an inference tokenizer with dropout set to `null` or `0`;
+XDG does not silently change the selected model's dropout setting.
+
+The default encoding's vocabulary is bundled with XDG and checked against its
+upstream SHA-256. Token counting works on first use without a network connection
+or a tokenizer cache. This applies after XDG and its Python dependencies have
+been installed; an offline installation still needs those package artifacts.
+
+Other supported `tiktoken` encodings use only local, hash-verified tokenizer data.
+To use one offline, prepare its cache on a connected machine. This example pins
+the upstream definition version recorded in XDG's
+[tokenizer provenance](../devgov/tokenizer_data/PROVENANCE.json):
+
+```sh
+TIKTOKEN_CACHE_DIR="$PWD/tokenizer-cache" uv run --with tiktoken==0.14.0 python -c 'import tiktoken; tiktoken.get_encoding("o200k_base")'
+```
+
+Copy that directory to the offline machine, set `TIKTOKEN_CACHE_DIR` to its new
+location and select `--tokenizer tiktoken:o200k_base`. If the required data is
+missing or corrupt, XDG reports how to prepare it and stops; it neither downloads
+data nor estimates the token count. Packet metadata identifies the tokenizer
+definition, vocabulary digest and data source.
+XDG uses pinned definitions for the seven standard tiktoken encodings; it does
+not run third-party tiktoken plugin constructors. For another exact tokenizer,
+use a compatible local tokenizer JSON through `tokenizers-file`.
 
 A packet includes a `manifest` that identifies chunks by content hash. Save that
 member and pass it through `--previous manifest.json` to find changed or removed
@@ -115,4 +150,4 @@ fails; a fixed percentage of token reduction is not assumed.
 `scripts/benchmark_product.py` applies XDG's own fixtures and timing budgets.
 Those checks show retrieval for the modeled tasks. They cannot establish that an
 unrecorded requirement or a future task will be understood correctly. See
-[performance measurement](performance.md) and [basic concepts](concepts.md).
+[performance measurement](maintainers/performance.md) and [basic concepts](concepts.md).

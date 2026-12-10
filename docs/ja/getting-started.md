@@ -97,6 +97,8 @@ xdg --root . plan --stage local
 
 `validate`は`"status":"pass"`を返すはずです。これは設定が正しいという意味です。
 `plan`では、実行予定の検証として`["{python}", "check_csv.py"]`を確認できます。
+
+通常の出力は、自動処理向けの1行のJSONです。ターミナルで読むときは、`xdg plan --stage local --pretty`のように`--pretty`を付けて整形できます。結果、終了コード、保存する証拠は変わりません。各オプションの説明は`xdg COMMAND --help`で確認できます。
 実行時には、`{python}`がXDG自身のPython環境の実行ファイルに置き換わります。
 この例はPythonの標準ライブラリだけを使います。追加のパッケージが必要な検証では、
 対象プロジェクトのPython環境や、そのプロジェクトの実行用コマンドを指定してください。

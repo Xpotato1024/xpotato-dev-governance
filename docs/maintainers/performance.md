@@ -1,11 +1,11 @@
 # Measure XDG overhead on the declared workload
 
-[English](performance.md) | [日本語](ja/performance.md)
+[English](performance.md) | [日本語](../ja/maintainers/performance.md)
 
 This is a maintainer guide for measuring XDG itself, not the speed or quality of
 an LLM. Use it when a change might slow context retrieval, state comparison or
 local work scheduling. For application check results, use
-[running checks](standalone-workflow.md).
+[running checks](../standalone-workflow.md).
 
 A p95 timing is the value below which approximately 95% of the recorded samples
 fall. Compare measurements on the same fixture and environment before concluding

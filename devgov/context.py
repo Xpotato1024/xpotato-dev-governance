@@ -18,14 +18,12 @@ def token_counter(identifier):
     """Count only serialized payload tokens; provider chat overhead is separate."""
     require(isinstance(identifier, str) and identifier, "tokenizer is required")
     if identifier.startswith("tiktoken:"):
-        try:
-            import tiktoken
-        except ImportError as exc:
-            raise ValueError("install XDG's declared tiktoken dependency for exact counting") from exc
-        encoding = tiktoken.get_encoding(identifier.split(":", 1)[1])
+        from .tokenizer import exact_encoding
+        encoding, identity = exact_encoding(identifier.split(":", 1)[1])
         return (lambda text: len(encoding.encode(text, disallowed_special=()))), {
             "id": identifier, "implementation": "tiktoken",
             "version": metadata.version("tiktoken"), "exact": True,
+            **identity,
             "scope": "canonical payload text; reserve provider framing and output separately",
         }
     if identifier.startswith("tokenizers-file:"):
@@ -34,11 +32,34 @@ def token_counter(identifier):
             from tokenizers import Tokenizer
         except ImportError as exc:
             raise ValueError("install tokenizers to use a local tokenizer JSON") from exc
-        tokenizer = Tokenizer.from_file(str(path))
-        return (lambda text: len(tokenizer.encode(text).ids)), {
+        try:
+            definition = path.read_bytes()
+            tokenizer = Tokenizer.from_str(definition.decode("utf-8"))
+        except (OSError, UnicodeError, ValueError):
+            raise ValueError("local tokenizer JSON is missing, unreadable or invalid; provide a complete "
+                             "compatible file with tokenizers-file:/absolute/tokenizer.json") from None
+        except Exception:
+            # The optional Rust binding reports invalid tokenizer JSON as a
+            # plain Exception. Do not expose raw provider or filesystem traces.
+            raise ValueError("local tokenizer JSON is invalid; export a complete tokenizer definition "
+                             "for the selected model") from None
+        require(getattr(tokenizer.model, "dropout", None) in (None, 0),
+                "local tokenizer BPE dropout must be disabled for deterministic counting; "
+                "export an inference tokenizer with dropout null or zero")
+        # Saved training/inference settings may truncate a perfectly valid
+        # tokenizer's output. Counting must see all input before budget checks.
+        # Padding is a batching concern; keep post-processing and special tokens.
+        tokenizer.no_truncation()
+        tokenizer.no_padding()
+        counting_options = {"truncation": False, "padding": False, "add_special_tokens": True}
+        definition_hash = hashlib.sha256(definition).hexdigest()
+        return (lambda text: len(tokenizer.encode(text, add_special_tokens=True).ids)), {
             "id": identifier, "implementation": "tokenizers",
             "version": metadata.version("tokenizers"), "exact": True,
-            "definition_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "definition_sha256": definition_hash,
+            "counting_options": counting_options,
+            "counting_configuration_sha256": digest({"definition_sha256": definition_hash,
+                                                       "counting_options": counting_options}),
             "scope": "canonical payload text; reserve provider framing and output separately",
         }
     raise ValueError("unsupported tokenizer; select an exact tiktoken encoding or tokenizer file")

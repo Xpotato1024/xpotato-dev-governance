@@ -5,6 +5,7 @@ is not a sandbox. External effects require an idempotent profile or their own
 fencing; uncertain non-idempotent executions are investigated, never replayed.
 """
 from contextlib import contextmanager
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -33,6 +34,27 @@ def positive(value, name):
             and math.isfinite(value) and value > 0, f"invalid {name}")
 
 
+def _completion_context(context):
+    """Normalize host-owned completion scope; a receipt cannot select it."""
+    from .policy import _path
+    require(isinstance(context, dict) and set(context) == {"stage", "profile", "paths", "record_ids"},
+            "completion context requires stage, profile, paths and record_ids")
+    for key in ("stage", "profile"):
+        require(isinstance(context[key], str) and context[key].strip(), "invalid completion " + key)
+    for key in ("paths", "record_ids"):
+        values = context[key]
+        require(isinstance(values, list) and values and
+                all(isinstance(value, str) and value.strip() for value in values) and
+                len(values) == len(set(values)), "complete nonempty completion " + key + " required")
+    return {"stage": context["stage"], "profile": context["profile"],
+            "paths": sorted(_path(path) for path in context["paths"]), "record_ids": sorted(context["record_ids"])}
+
+
+def completion_context_sha256(context):
+    """Bind a completion signer's decision to the host-selected release scope."""
+    return hashlib.sha256(canonical(_completion_context(context))).hexdigest()
+
+
 class LocalHost:
     """One-machine SQLite controller; API calls are trusted host operations.
 
@@ -43,13 +65,20 @@ class LocalHost:
     def __init__(self, registry, db_path, verify_receipt=None, *, max_attempts=2,
                  retry_delay_s=1, review_interval_s=60, authorize_action=None,
                  project_id="xdg", profile_resolver=None, source_observer=None,
-                 authorize_deferral=None):
+                 authorize_deferral=None, completion_contexts=None):
         require(type(max_attempts) is int and max_attempts > 0, "invalid retry limit")
         positive(retry_delay_s, "retry delay")
         positive(review_interval_s, "review interval")
         self.registry, self.verify_receipt = registry, verify_receipt
         self.authorize_action, self.project_id = authorize_action, project_id
         self.authorize_deferral = authorize_deferral
+        require(completion_contexts is None or isinstance(completion_contexts, dict),
+                "completion_contexts must be a host-controlled target map")
+        self.completion_contexts = deepcopy(completion_contexts or {})
+        for target, context in self.completion_contexts.items():
+            require(target in registry.continuity["targets"], "unknown completion context target")
+            _completion_context(context)
+        self._completion_deadlines = {}
         self.profile_resolver = profile_resolver
         self.source_observer = source_observer
         require(isinstance(project_id, str) and project_id, "host project ID required")
@@ -92,6 +121,9 @@ class LocalHost:
                 subject TEXT NOT NULL, envelope TEXT NOT NULL,
                 PRIMARY KEY(target,kind,subject)
             );
+            CREATE TABLE IF NOT EXISTS completion_controls (
+                target TEXT PRIMARY KEY REFERENCES targets(id), context_sha256 TEXT
+            );
             CREATE TABLE IF NOT EXISTS events (
                 seq INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL,
                 at TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL
@@ -105,6 +137,53 @@ class LocalHost:
         if "authorization" not in {c[1] for c in self.db.execute("PRAGMA table_info(work)")}:
             self.db.execute("ALTER TABLE work ADD COLUMN authorization TEXT")
         self.db.execute("INSERT OR IGNORE INTO claim_requests(target,request_id,work_id,actor,fence,created_at) SELECT target,request_id,work_id,actor,fence,updated_at FROM work WHERE request_id IS NOT NULL AND actor IS NOT NULL")
+        for row in self.db.execute("SELECT id FROM targets").fetchall():
+            self._register_completion_control(row["id"])
+
+    def _register_completion_control(self, target):
+        # Registration is durable even before the first completion is issued.
+        # Removing callbacks/configuration on restart cannot select legacy mode.
+        context = self.completion_contexts.get(target)
+        if self.authorize_action is not None or context is not None:
+            digest = completion_context_sha256(context) if context is not None else None
+            self.db.execute("INSERT INTO completion_controls(target,context_sha256) VALUES(?,?) "
+                            "ON CONFLICT(target) DO UPDATE SET context_sha256=COALESCE(excluded.context_sha256,completion_controls.context_sha256)",
+                            (target, digest))
+
+    def _completion_requires_policy(self, target, payload):
+        material = {"completion_context_sha256", "gate_receipts", "acceptance_receipts", "approvals",
+                    "unresolved_conditions", "stage", "profile", "paths", "record_ids",
+                    "authorization", "policy_required", "require_policy"}
+        return (self.authorize_action is not None or target in self.completion_contexts or
+                bool(self.db.execute("SELECT 1 FROM completion_controls WHERE target=?", (target,)).fetchone()) or
+                bool(material & set(payload)))
+
+    def _trusted_completion_context(self, target):
+        require(callable(self.authorize_action), "policy-bound completion requires a configured action authorizer")
+        require(target in self.completion_contexts, "policy-bound completion requires a trusted completion context")
+        return _completion_context(self.completion_contexts[target])
+
+    def _authorize_completion(self, row, state, payload, actor, source_sha256, now):
+        if not self._completion_requires_policy(row["id"], payload):
+            return {"allowed": True, "valid_until": None, "mode": "authenticated_legacy"}
+        context = self._trusted_completion_context(row["id"])
+        context_digest = completion_context_sha256(context)
+        require(payload.get("completion_context_sha256") == context_digest,
+                "completion context binding differs; renew the independent completion receipt")
+        request = {"project_id": self.project_id, "target_id": row["id"], "revision": row["revision"],
+                   "snapshot": row["snapshot"], "source_sha256": source_sha256, "actor": actor,
+                   "action": "release", "implementers": sorted(state["implementers"]),
+                   **context, "completion_context_sha256": context_digest}
+        for key in ("gate_receipts", "acceptance_receipts", "approvals", "unresolved_conditions"):
+            if key in payload:
+                request[key] = payload[key]
+        decision = self.authorize_action(request, now)
+        require(isinstance(decision, dict) and decision.get("allowed") is True,
+                "completion authorization denied: " + "; ".join(str(x) for x in decision.get("reasons", []))
+                if isinstance(decision, dict) else "invalid completion authorizer response")
+        if decision.get("valid_until"):
+            require(instant(decision["valid_until"]) > instant(now), "completion authorization expired")
+        return decision
 
     def close(self):
         self.db.close()
@@ -170,6 +249,7 @@ class LocalHost:
                 self.db.execute("INSERT INTO targets(id,revision,snapshot,state) VALUES(?,?,?,?)",
                                 (target_id, revision, self.registry.snapshot, canonical(state).decode()))
                 self._event(target_id, "target_initialized", {"revision": revision}, now)
+            self._register_completion_control(target_id)
         return self.sync(target_id, now)
 
     def rebase(self, target_id, revision, now=None):
@@ -291,7 +371,7 @@ class LocalHost:
                    "actor": actor, "action": "waive", "implementers": state["implementers"],
                    "profile": approved.get("profile"), "stage": approved.get("target_stage"),
                    "paths": paths, "record_ids": records, "subject_kind": kind, "subject_id": subject}
-        for key in ("gate_receipts", "approvals", "unresolved_conditions"):
+        for key in ("gate_receipts", "acceptance_receipts", "approvals", "unresolved_conditions"):
             if key in approved:
                 request[key] = approved[key]
         return {"key": (kind, subject), "waiver": waiver, "request": request,
@@ -325,14 +405,18 @@ class LocalHost:
 
     def _refresh_receipts(self, row, state, now, source_sha256=None):
         source_sha256 = source_sha256 or self.current_source()
+        self._completion_deadlines.pop(row["id"], None)
         authenticated, invalid, deferrals = {}, {}, {}
         records = self.db.execute("SELECT * FROM receipts WHERE target=?", (row["id"],)).fetchall()
         if records:
             require(callable(self.verify_receipt), "persisted evidence requires a configured receipt verifier")
         for record in records:
-            saved = json.loads(record["envelope"]).get("payload", {}).get("observation", {})
+            saved_payload = json.loads(record["envelope"]).get("payload", {})
+            saved = saved_payload.get("observation", {})
             if isinstance(saved, dict) and (saved.get("state") == "deferred" or saved.get("disposition") == "deferred"):
                 require(callable(self.authorize_deferral), "persisted deferrals require a configured deferral authorizer")
+            if record["kind"] == "completion" and self._completion_requires_policy(row["id"], saved_payload):
+                self._trusted_completion_context(row["id"])
         for record in records:
             key = record["kind"], record["subject"]
             try:
@@ -343,6 +427,10 @@ class LocalHost:
                     require(isinstance(payload.get("observation"), dict), "authenticated observation is missing")
                 if key[0] == "finding":
                     self._finding_identity(state, key[1], payload["observation"])
+                if key[0] == "completion":
+                    decision = self._authorize_completion(row, state, payload, actor, source_sha256, now)
+                    if decision.get("valid_until"):
+                        self._completion_deadlines[row["id"]] = decision["valid_until"]
                 entry = self._deferral_entry(row, state, envelope, payload, now, source_sha256)
                 if entry:
                     self._authorize_deferred(entry, [], now)
@@ -394,6 +482,8 @@ class LocalHost:
             self.db.execute("DELETE FROM receipts WHERE target=? AND kind='completion'", (row["id"],))
             valid.discard(("completion", row["id"]))
             self._event(row["id"], "completion_invalidated", {"reason": "observations_changed"}, now)
+        if ("completion", row["id"]) not in valid:
+            self._completion_deadlines.pop(row["id"], None)
         return valid
 
     def _insert_work(self, row, kind, subject, phase, action, priority, now, *, generation=None):
@@ -501,6 +591,8 @@ class LocalHost:
                 deadline = instant(expires)
                 require(deadline > instant(now), "authenticated receipt has expired")
                 wakeups.append(deadline.isoformat())
+        if ("completion", target) in valid and target in self._completion_deadlines:
+            wakeups.append(self._completion_deadlines[target])
         wakeups.extend(w["lease_until"] for w in rows if w["status"] == "running")
         wakeups.extend(w["available_at"] for w in rows if w["status"] in {"retry", "queued"} and w["available_at"] > now)
         wakeups.extend(w["available_at"] for w in rows if w["status"] in {"awaiting_evidence", "blocked", "blocked_profile"})
@@ -514,6 +606,7 @@ class LocalHost:
         require(self.current_source() == source_sha256, "source changed during reconciliation; rescan the target")
         return {"target_id": target, "revision": row["revision"], "snapshot": row["snapshot"], "source_sha256": source_sha256,
                 "status": state_name, "program_completion_authorized": completed,
+                "completion_policy_mode": "policy_required" if self._completion_requires_policy(target, {}) else "authenticated_legacy",
                 "evidence_authenticated": bool(valid), "structural": report,
                 "queue_counts": counts, "dispatchable": dispatchable,
                 "active_debt": {"count": len(debt), "risk": sum(item["risk"] for item in debt), "items": debt},
@@ -617,7 +710,10 @@ class LocalHost:
                    "phase": work["phase"], "argv": scope.get("argv", []),
                    "max_concurrency": scope.get("max_concurrency", 1), "source_sha256": self.current_source()}
         require("source_sha256" not in scope or scope["source_sha256"] == request["source_sha256"], "stale execution profile source")
-        for key in ("gate_receipts", "unresolved_conditions", "approvals", "model_binding"):
+        if work["phase"] == "completion":
+            context = self._trusted_completion_context(row["id"])
+            request.update(context, completion_context_sha256=completion_context_sha256(context))
+        for key in ("gate_receipts", "acceptance_receipts", "unresolved_conditions", "approvals", "model_binding"):
             if key in scope:
                 request[key] = scope[key]
         return request
@@ -745,6 +841,7 @@ class LocalHost:
             report = reconcile(self.registry, row["id"], row["revision"], now, state)
             require(report["status"] == "structurally_ready_for_trusted_review", "target still has unmet requirements")
             require(payload.get("observation_digest") == report["observation_digest"], "completion observation binding differs")
+            self._authorize_completion(row, state, payload, actor, source_sha256, now)
         else:
             require(isinstance(obs, dict), "observation object required")
             obs = json.loads(canonical(obs))
@@ -782,6 +879,8 @@ class LocalHost:
 
     def ingest(self, target_id, envelope, now=None):
         now = utc(now)
+        self._target(target_id)
+        self._register_completion_control(target_id)
         with self._transaction():
             row, state = self._target(target_id)
             self._ingest_locked(row, state, envelope, now)

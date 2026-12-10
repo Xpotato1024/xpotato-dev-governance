@@ -1,11 +1,11 @@
 # How maintainers verify XDG itself
 
-[English](development-acceptance.md) | [日本語](ja/development-acceptance.md)
+[English](development-acceptance.md) | [日本語](../ja/maintainers/development-acceptance.md)
 
 This page is the evidence map for XDG maintainers. It describes what XDG's own
 checks cover and what still needs independent judgment. It is not a setup guide
 or a list of requirements that every consuming project must adopt. New users
-should start with [getting started](getting-started.md).
+should start with [getting started](../getting-started.md).
 
 In the table, `CAP` identifies a capability, `OBL` a tracked development item and
 `AUD` an audit scope. These IDs link this repository's requirements, tests and
@@ -76,7 +76,11 @@ processes and HTTP sockets without requiring paid vendor credentials.
 ## Check the published instructions and reader understanding
 
 `scripts/check_documentation.py` checks language counterparts, matching executable
-examples, relative links and the reproducibility of the diagrams. Called from
+examples, relative links and the reproducibility of the diagrams. It also rejects
+internal capability, obligation and acceptance-history IDs in public-guide prose.
+Keep that history under `docs/maintainers/`; explicit fenced API examples retain
+their protocol identifiers. A page cannot bypass this rule by labeling itself a
+maintainer guide while remaining on the public reading path. Called from
 `scripts/acceptance.py`, it also executes the first-use guide with the separately
 installed wheel. The first-use result must fail before the correction, pass after
 it and retain `program_completion_authorized: false`.
@@ -122,6 +126,6 @@ scoped coding changes use an explicitly selected coding harness. Account login,
 provider pricing and production credentials remain external configuration.
 
 The Node package preserves the provenance and compatibility tests of its imported
-evaluators; see [code origins](maintainers/code-origins.md). Consumers can use its
+evaluators; see [code origins](code-origins.md). Consumers can use its
 package or the Python/JSON interfaces independently. A package-registry release
 or provisioned provider account is not a prerequisite for local installation.

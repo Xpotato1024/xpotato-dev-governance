@@ -40,7 +40,7 @@ the interface they use. Its code origins are a maintainer concern, described in
 
 A feature list is not proof of a particular project's completion. Current source,
 checks and independent acceptance determine that result. Maintainers can inspect
-XDG's own requirements and evidence mapping in [development acceptance](development-acceptance.md).
+XDG's own requirements and evidence mapping in [development acceptance](maintainers/development-acceptance.md).
 
 ## Keep further work bounded
 
@@ -52,4 +52,4 @@ work even when optional optimization is deferred.
 Measure delivery time and resource use with the project's declared checks and
 representative workflows. Add a new control for a demonstrated failure or accepted
 requirement; do not require unlimited polishing or a universal coverage target.
-See [performance measurement](performance.md) and [completion versus deferral](velocity.md).
+See [performance measurement](maintainers/performance.md) and [completion versus deferral](velocity.md).

@@ -68,6 +68,7 @@ These are responsibilities, not fixed model names.
 
 | Role | Responsibility |
 | --- | --- |
+| Intake / resident agent | Collects the user's requests, records work and returns questions or decisions that need human input |
 | Worker | Implements a bounded change and supplies its result |
 | Reviewer | Evaluates the change and its evidence independently of the implementation |
 | Orchestrator | Breaks a goal into work and selects the next useful task |

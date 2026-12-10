@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xpotato-dev-governance"
-version = "0.3.0"
+version = "0.3.1"
 description = "Model-independent AI development governance with evidence-based verification and durable workflows"
 license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE"]
+license-files = ["LICENSE", "NOTICE", "devgov/tokenizer_data/LICENSE.tiktoken"]
 authors = [{name = "Xpotato1024"}]
 keywords = ["ai-agents", "development-governance", "verification", "mcp", "durable-workflows"]
 classifiers = [
@@ -32,7 +32,7 @@ Repository = "https://github.com/Xpotato1024/xpotato-dev-governance"
 Issues = "https://github.com/Xpotato1024/xpotato-dev-governance/issues"
 
 [project.optional-dependencies]
-dev = ["pip", "setuptools>=77.0.3", "wheel", "ortools>=9.10,<10"]
+dev = ["pip", "setuptools>=77.0.3", "wheel", "ortools>=9.10,<10", "tokenizers>=0.21,<1"]
 optimization = ["ortools>=9.10,<10"]
 local-tokenizers = ["tokenizers>=0.21,<1"]
 
@@ -45,4 +45,4 @@ packages = ["devgov"]
 include-package-data = true
 
 [tool.setuptools.package-data]
-devgov = ["templates/governance/*.json", "templates/governance/records/*.json", "templates/governance/contracts/*.json"]
+devgov = ["templates/governance/*.json", "templates/governance/records/*.json", "templates/governance/contracts/*.json", "tokenizer_data/*.tiktoken", "tokenizer_data/*.json", "tokenizer_data/LICENSE.tiktoken"]

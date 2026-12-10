@@ -7,13 +7,15 @@ import unittest
 
 from devgov.continuity import observation_digest
 from devgov.core import Registry
-from devgov.host import LocalHost, later
+from devgov.host import LocalHost, completion_context_sha256, later
 from devgov.policy import EvidenceAuthority, PolicyEngine
 
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = "2026-12-10T00:00:00+00:00"
 SOURCE = "a" * 64
+COMPLETION_CONTEXTS = {"product": {"stage": "local", "profile": "standard",
+                                    "paths": ["src/app.py"], "record_ids": ["CON-001"]}}
 
 
 class EvidenceWakeupTests(unittest.TestCase):
@@ -47,13 +49,15 @@ class EvidenceWakeupTests(unittest.TestCase):
         return LocalHost(self.registry, self.base / "host.sqlite", self.authority.verify_receipt,
                          authorize_action=self.engine.evaluate_host_action,
                          authorize_deferral=self.engine.evaluate, project_id="wakeup-fixture",
-                         source_observer=lambda: SOURCE)
+                         source_observer=lambda: SOURCE, completion_contexts=COMPLETION_CONTEXTS)
 
     def signed(self, kind, subject, observation=None, ttl=300, actor="reviewer", **extra):
         payload = {"target_id": "product", "revision": "candidate-1", "snapshot": self.registry.snapshot,
                    "source_sha256": SOURCE, "kind": kind, "id": subject, **extra}
         if observation is not None:
             payload["observation"] = observation
+        if kind == "completion":
+            payload.setdefault("completion_context_sha256", completion_context_sha256(COMPLETION_CONTEXTS["product"]))
         return self.authority.sign(actor, payload, NOW, ttl_s=ttl)
 
     def ready(self, short_kind=None):

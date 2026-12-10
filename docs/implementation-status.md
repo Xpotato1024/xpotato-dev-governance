@@ -1,23 +1,24 @@
-# Implementation and operating evidence
+# Implementation and operating requirements
 
 [English](implementation-status.md) | [日本語](ja/implementation-status.md)
 
-Use this page to distinguish executable controls, configured integrations and
-evidence that a deployment is actually operating. The layer diagram and feature
-inventory are not a certificate of complete implementation or product acceptance.
+This page is for people adopting XDG or configuring a development host. Use it to
+check which controls are implemented and which evidence your deployment still
+needs. Start with [your first project](getting-started.md) to try the basic check
+workflow; the table below describes the broader system.
 
-This audit started from public commit
-`25623402da09969d15d6aede7ccb78d416392b99` on 2026-12-10. The accompanying change
-repairs the concrete defects listed below. A new version still needs its own
-source-bound verification and independent acceptance.
+A feature's implementation, a passing verification run and acceptance of a
+particular deployment are separate claims. The table describes executable
+controls and their limits; it does not certify that your deployment is complete.
 
 ## What the code enforces
 
 | Area | Executable implementation | Remaining boundary |
 | --- | --- | --- |
-| L0: human governance | External principal roles, delegation scopes and authenticated statements. | Goals, values and undelegated decisions require human input; a resident-agent escalation label does not deliver a message. |
+| L0: human governance | External principal roles, delegation scopes and authenticated statements. | There is no general permit/deny conflict checker for L0 policy. Goals, values and undelegated decisions require human input; a resident-agent escalation label does not deliver a message. |
 | L1: specification | Typed schemas, units, arithmetic constraints, ownership consistency and generated bindings. | General requirement completeness and architectural correctness require review. A `specification_owner` declaration alone does not authorize protected changes. |
 | L2: development governance | Scoped action grants, protected-change approvals, required gates, independent acceptance, bounded waivers and debt limits. | The framework's principles are not all executable policies. Hosts must supply complete implementation identities and trusted observations. |
+| Norm coverage | Explicit mechanical, independent, hybrid and unmapped classifications; required norms and source-bound independent acceptance in the action evaluator. | Coverage is limited to the trusted host's declared inventory. Missing configuration is reported, not inferred from prose. Actual merge/release routes must invoke the evaluator. See [norms](norms.md). |
 | L3: execution | Real subprocess/API execution, time and output bounds, durable claims, fencing, failure routes and bounded recovery. | Coding tools, accounts and execution profiles require configuration. Same-user filesystem isolation and per-task worktrees are not automatically provided. |
 | L4: verification | Declared checks, source-bound results, signed reviewer evidence and separation from known implementers. | A signature authenticates a statement; it does not establish semantic correctness, complete discovery or adversarial independence. |
 | L5: delivery | Completion requires required obligations, audits, finding dispositions and a current independent completion receipt. | Production merge, deployment, rollback and continuous observation need configured host actions and services. |
@@ -34,63 +35,50 @@ Source entry points are [policy](../devgov/policy.py), [contracts](../devgov/con
 The [integration boundary](integration-boundary.md) identifies responsibilities
 that remain with a consuming host.
 
-## Defects reproduced and repaired by this change
+## Checks, acceptance and publication
 
-| Defect | Enforced behavior and regression evidence |
-| --- | --- |
-| A protected-change signer could have a role without an approval grant covering the requested change. A request could omit implementer identities. | Exact request binding plus a scoped `approve_protected_change` grant, independent signer and explicit implementation identities are required; grant expiry bounds the result. Independent actions and waiver application also reject unknown implementer lists. See [policy tests](../tests/test_policy.py). |
-| An unknown failure was routed to investigation but its implementation work was still retried; timeout was treated as a known transient cause. | Undiagnosed failures stop automatic retry. A trusted host adapter can explicitly supply a diagnosed signal; route eligibility, idempotence and both retry bounds must still hold. See [host tests](../tests/test_host.py). |
-| Investigation could modify source and then accept its own output. | Investigation actors enter the implementer set. Source changes during an investigation invalidate the run's evidence; edits are preserved for review. See [investigation regressions](../tests/test_investigation_isolation.py). |
-| A completed target could return no wakeup despite an accepted receipt expiring shortly. | Valid authenticated receipt expiries participate in the earliest wakeup; invalid evidence does not supply a deadline. See [expiry regressions](../tests/test_evidence_wakeup.py). |
-| A selected contract record carried a file path without the normative contract content. | Selected contract bodies and applicable executable check definitions are included, budgeted and individually hashed. Missing/unsafe references fail. See [context regressions](../tests/test_context.py). |
+`xdg verify` executes the declared checks and records their results against the
+candidate source. A passing run does not authorize completion, merge or release.
+The [local host](local-host.md) separately verifies authenticated evidence,
+reviewer independence, required acceptance criteria, audit coverage and unresolved
+findings before it can accept a completion receipt.
 
-These repairs do not make the host a sandbox. Investigation changes are detected
-at the source-observation boundary; concurrent changes cannot be attributed to
-one process from hashes alone. A trusted adapter's causal signal is not an
-automatic root-cause proof. See [local host](local-host.md) and
-[policy contracts](policy-contracts.md) for the exact contracts.
+For documentation, executing the published example, checking links and comparing
+language versions establishes consistency and executable instructions. A reader
+who did not participate in development must also be able to explain XDG, complete
+the first-use path and interpret the result. Those observations need their own
+acceptance evidence.
 
-Live claims also re-evaluate current implementers: an approver taking investigation
-work later cannot retain independence through an old request. The
-[claim regressions](../tests/test_claim_independence.py) cover that transition,
-new implementers and continued unprotected work.
+With a configured [norm inventory](norms.md), the action evaluator blocks the
+applicable stage when a mandatory norm is unmapped or its check or independent
+acceptance is missing. The receipt must match the candidate source, norm definition,
+action, scope, implementers and languages; an older review cannot silently approve
+a changed candidate. This is an action gate for a configured host, not a repository
+protection setting installed by `xdg verify`.
 
-## What the earlier completion record establishes
+The repository's scheduled [continuity workflow](../.github/workflows/reconcile.yml)
+performs structural reconciliation and verification. It does not connect to a live
+host database, dispatch development work or provide an independent watchdog.
+A deployment must connect its trusted authorization and acceptance checks to the
+actual merge or release action; a successful workflow alone supplies no publication
+authority. See [embedding XDG](integration-boundary.md) for that integration boundary.
 
-The local self-development database inspected at the start of this audit recorded
-completion for `237b6e01df97b82a52a109d0927a0130310cf554`, with its last scan at
-`2026-12-09T17:09:44.876434Z`. That binding is older than the audited public main.
-Its events showed initialization, reconciliation and evidence ingestion, but no
-work claim, work exit or work failure events. This supports recorded acceptance
-of that older candidate, not execution of the current development by a running
-durable controller.
+## Evidence needed for an accepted deployment
 
-The referenced audit artifact was not available in the inspected workspace, and
-the old OBL-008 receipt did not include the current reader-comprehension criterion
-AC2. These observations require fresh evidence; they do not establish that no
-such evidence exists elsewhere. Old receipts must not be relabeled as current.
+1. Acceptance evidence bound to the current source for every mandatory requirement,
+   including independent execution and interpretation of the published guide.
+2. Configured implementation, review and release identities with the necessary
+   grants, separation of duties and retrievable evidence artifacts.
+3. Observed scheduling and restart against the real durable target, including an
+   independent check that detects a stopped scheduler and confirms recovery.
+4. Measured qualification for each model, harness and task family used when model
+   execution is enabled.
+5. Recorded dispositions for required findings, and an independent completion
+   receipt for the current observations. Production planning also needs configured
+   resources, acceptance operations and evidence from the deployment where it runs.
 
-The scheduled [continuity workflow](../.github/workflows/reconcile.yml) performs
-structural reconciliation and verification. It does not connect to a live host
-database, dispatch coding work or provision an independent watchdog. Passing that
-workflow alone cannot establish continuous operation.
-
-## Evidence still required for a completed deployment
-
-1. Current-source acceptance for every mandatory obligation, including a reader
-   independently completing and interpreting the published guide.
-2. Configured, independently authorized implementation, review and release
-   identities with retrievable evidence artifacts.
-3. An observed scheduler/restart journey against the real durable target, plus
-   an independently observed stale-scheduler failure and recovery.
-4. Measured qualification for each actual model, harness and task family used by
-   the deployment, when model execution is enabled.
-5. Recorded disposition of required findings. Scheduling is now required by
-   OBL-011 / CAP-14–16; executable tests and independent implementation review
-   support this change, while deployment acceptance remains source-bound.
-
-The required inventory remains [the development target](../governance/development-target.json).
-Do not infer acceptance from the presence of an inventory row, a completed chat,
-a worker exit or successful tests. [Development acceptance](development-acceptance.md)
-describes the installed fixture and its limits; [operations](operations.md)
-describes the services an operator must actually run.
+[Operations](operations.md) explains the services an operator must run.
+[Continuity and completion](continuity.md) explains how new findings or stale
+evidence reopen work. Maintainers can inspect XDG's own
+[acceptance map](maintainers/development-acceptance.md) and
+[archived audit observations](maintainers/development-audit-2026-12-10.md).

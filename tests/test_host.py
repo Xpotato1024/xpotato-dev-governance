@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from devgov.continuity import instant, observation_digest
 from devgov.core import Registry
-from devgov.host import LocalHost, later, utc
+from devgov.host import LocalHost, completion_context_sha256, later, utc
 from devgov.policy import EvidenceAuthority, PolicyEngine
 
 
@@ -21,6 +21,8 @@ NOW = "2026-12-10T00:00:00+00:00"
 ROLES = {"reviewer": ["independent_reviewer"], "release": ["release_authority"],
          "planner": ["governance_owner"], "worker": ["worker"]}
 SOURCE = "a" * 64
+COMPLETION_CONTEXTS = {"product": {"stage": "local", "profile": "standard",
+                                    "paths": ["src/app.py"], "record_ids": ["CON-001"]}}
 
 
 def source_fixture():
@@ -61,7 +63,7 @@ class HostTests(unittest.TestCase):
         self.registry.project["budgets"]["max_reconcile_candidates"] = 1
         self.registry.snapshot = "host-fixture-policy"
         self.db_path = Path(self.temp.name) / "host.sqlite"
-        self.host = LocalHost(self.registry, self.db_path, verified_fixture, authorize_action=authorized_fixture, source_observer=source_fixture)
+        self.host = LocalHost(self.registry, self.db_path, verified_fixture, authorize_action=authorized_fixture, source_observer=source_fixture, completion_contexts=COMPLETION_CONTEXTS)
         self.addCleanup(lambda: self.host.close() if self.host else None)
         self.host.initialize("product", "candidate-1", ["worker"], NOW)
 
@@ -70,6 +72,8 @@ class HostTests(unittest.TestCase):
                    "kind": kind, "id": subject, "actor": actor, **extra}
         if observation is not None:
             payload["observation"] = observation
+        if kind == "completion":
+            payload.setdefault("completion_context_sha256", completion_context_sha256(COMPLETION_CONTEXTS["product"]))
         return {"proof": "fixture-authenticated", "expires_at": expires or later(NOW, 3600), "payload": payload}
 
     def approve(self, subject, expires=None):
@@ -93,7 +97,7 @@ class HostTests(unittest.TestCase):
         first = self.host.sync("product", NOW)
         ids = [w["work_id"] for w in first["dispatchable"]]
         self.host.close()
-        self.host = LocalHost(self.registry, self.db_path, verified_fixture, authorize_action=authorized_fixture, source_observer=source_fixture)
+        self.host = LocalHost(self.registry, self.db_path, verified_fixture, authorize_action=authorized_fixture, source_observer=source_fixture, completion_contexts=COMPLETION_CONTEXTS)
         second = self.host.sync("product", NOW)
         self.assertEqual(ids, [w["work_id"] for w in second["dispatchable"]])
         self.assertFalse(second["program_completion_authorized"])
@@ -133,7 +137,7 @@ class HostTests(unittest.TestCase):
             legacy.execute("PRAGMA user_version=1")
         for _ in range(2):
             self.host = LocalHost(self.registry, self.db_path, verified_fixture,
-                                  authorize_action=authorized_fixture, source_observer=source_fixture)
+                                  authorize_action=authorized_fixture, source_observer=source_fixture, completion_contexts=COMPLETION_CONTEXTS)
             self.assertEqual(self.host.db.execute("PRAGMA user_version").fetchone()[0], 1)
             self.assertIn("authorization", {row[1] for row in self.host.db.execute("PRAGMA table_info(work)")})
             for table, records in preserved.items():
@@ -164,7 +168,7 @@ class HostTests(unittest.TestCase):
             before = list(future.iterdump())
         with self.assertRaisesRegex(ValueError, "unsupported host database version"):
             LocalHost(self.registry, future_path, verified_fixture,
-                      authorize_action=authorized_fixture, source_observer=source_fixture)
+                      authorize_action=authorized_fixture, source_observer=source_fixture, completion_contexts=COMPLETION_CONTEXTS)
         with sqlite3.connect(future_path) as future:
             self.assertEqual(future.execute("PRAGMA user_version").fetchone()[0], 2)
             self.assertEqual(list(future.iterdump()), before)
@@ -182,7 +186,7 @@ class HostTests(unittest.TestCase):
         self.assertEqual(claim["work_id"], again["work_id"])
         self.assertEqual(claim["fence"], again["fence"])
         self.assertEqual(again["attempts"], 1)
-        with LocalHost(self.registry, self.db_path, verified_fixture, authorize_action=authorized_fixture, source_observer=source_fixture) as other:
+        with LocalHost(self.registry, self.db_path, verified_fixture, authorize_action=authorized_fixture, source_observer=source_fixture, completion_contexts=COMPLETION_CONTEXTS) as other:
             second = other.claim("product", "worker-2", 30, NOW)
         self.assertNotEqual(claim["work_id"], second["work_id"])
 
@@ -195,7 +199,7 @@ class HostTests(unittest.TestCase):
 
     def test_concurrent_connections_never_claim_the_same_work(self):
         def claim(actor):
-            with LocalHost(self.registry, self.db_path, verified_fixture, authorize_action=authorized_fixture, source_observer=source_fixture) as host:
+            with LocalHost(self.registry, self.db_path, verified_fixture, authorize_action=authorized_fixture, source_observer=source_fixture, completion_contexts=COMPLETION_CONTEXTS) as host:
                 return host.claim("product", actor, 30, NOW)
         with ThreadPoolExecutor(max_workers=4) as pool:
             claims = list(pool.map(claim, ["w1", "w2", "w3", "w4"]))
@@ -502,7 +506,7 @@ class HostTests(unittest.TestCase):
         self.host.close()
         self.host = LocalHost(self.registry, self.db_path, authority.verify_receipt,
                               authorize_action=engine.evaluate_host_action, authorize_deferral=engine.evaluate,
-                              project_id="host-real-crypto", source_observer=source_fixture)
+                              project_id="host-real-crypto", source_observer=source_fixture, completion_contexts=COMPLETION_CONTEXTS)
         reopened = self.host.status("product", NOW)
         self.assertTrue(reopened["program_completion_authorized"])
         self.assertEqual(reopened["active_debt"]["risk"], 1)
@@ -519,7 +523,7 @@ class HostTests(unittest.TestCase):
         self.host.close()
         self.host = LocalHost(self.registry, self.db_path, authority.verify_receipt,
                               authorize_action=engine.evaluate_host_action, authorize_deferral=engine.evaluate,
-                              project_id="host-real-crypto", source_observer=source_fixture)
+                              project_id="host-real-crypto", source_observer=source_fixture, completion_contexts=COMPLETION_CONTEXTS)
         self.finding("F-second")
         candidate = self.deferral(authority, "F-second", risk=1)
         candidate["payload"]["observation"]["active_debt"] = []
@@ -670,7 +674,7 @@ class HostTests(unittest.TestCase):
     def test_actor_capacity_is_atomic_and_defaults_to_one(self):
         claim = self.host.claim("product", "worker", 30, NOW)
         self.assertIsNotNone(claim)
-        with LocalHost(self.registry, self.db_path, verified_fixture, authorize_action=authorized_fixture, source_observer=source_fixture) as other:
+        with LocalHost(self.registry, self.db_path, verified_fixture, authorize_action=authorized_fixture, source_observer=source_fixture, completion_contexts=COMPLETION_CONTEXTS) as other:
             self.assertIsNone(other.claim("product", "worker", 30, NOW))
             second = other.claim("product", "worker-2", 30, NOW)
         self.assertIsNotNone(second)
@@ -742,7 +746,7 @@ class HostTests(unittest.TestCase):
         self.registry.root = candidate
         self.host.close()
         self.host = LocalHost(self.registry, Path(self.temp.name) / "real-host.sqlite", verified_fixture,
-                              authorize_action=authorized_fixture)
+                              authorize_action=authorized_fixture, completion_contexts=COMPLETION_CONTEXTS)
         self.host.initialize("product", "candidate-1", ["worker"], NOW)
         before = self.complete()
         self.assertTrue(before["program_completion_authorized"])

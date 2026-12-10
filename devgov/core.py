@@ -284,46 +284,59 @@ class Registry:
                 "overall_approval":False,"executed":False}
 
 
+def _write_result(value, pretty=False):
+    """Presentation changes do not alter canonical evidence or MCP framing."""
+    encoded = (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False).encode("utf-8")
+               if pretty else canonical(value))
+    sys.stdout.buffer.write(encoded + b"\n")
+
+
 def main(argv=None):
-    p=argparse.ArgumentParser(prog="xdg")
-    p.add_argument("--root",default=".")
+    p=argparse.ArgumentParser(prog="xdg", description="Deterministic development checks, evidence and production control.")
+    p.add_argument("--root",default=".",help="project root containing governance/ (default: current directory)")
+    p.add_argument("--pretty",action="store_true",help="indent command JSON for reading; does not change evidence files or MCP")
     sub=p.add_subparsers(dest="cmd",required=True)
-    sub.add_parser("validate")
-    c=sub.add_parser("context")
-    c.add_argument("--path",action="append",default=[])
-    c.add_argument("--id",action="append",default=[])
-    c.add_argument("--max-bytes",type=int)
-    for name in ("record","impact"):
-        sub.add_parser(name).add_argument("id")
-    r=sub.add_parser("route")
-    r.add_argument("--detected",required=True)
-    r.add_argument("--signal",required=True)
-    r.add_argument("--attempts",type=int,default=0)
-    mc=sub.add_parser("model-candidates")
-    mc.add_argument("--role",required=True)
-    mc.add_argument("--class",dest="task_class",required=True)
-    sub.add_parser("plan").add_argument("--stage",required=True)
+    sub.add_parser("validate",help="validate registry references, dependencies and project configuration")
+    c=sub.add_parser("context",help="resolve current scoped rules and their dependencies")
+    c.add_argument("--path",action="append",default=[],help="project-relative affected path; repeat for multiple paths")
+    c.add_argument("--id",action="append",default=[],help="additional record ID; repeat for multiple records")
+    c.add_argument("--max-bytes",type=int,help="maximum UTF-8 bytes; reject overflow instead of truncating rules")
+    sub.add_parser("record",help="read one canonical record, including historical records").add_argument("id",help="record ID")
+    sub.add_parser("impact",help="list active records affected by a record change").add_argument("id",help="changed record ID")
+    r=sub.add_parser("route",help="route a diagnosed failure to its responsible layer")
+    r.add_argument("--detected",required=True,help="layer where the failure was observed")
+    r.add_argument("--signal",required=True,help="diagnostic signal declared by the framework")
+    r.add_argument("--attempts",type=int,default=0,help="attempts already made for this failure (default: 0)")
+    mc=sub.add_parser("model-candidates",help="list catalog candidates without granting execution authority")
+    mc.add_argument("--role",required=True,help="framework role, such as worker or orchestrator")
+    mc.add_argument("--class",dest="task_class",required=True,help="declared workload class")
+    sub.add_parser("plan",help="show the declared checks and time budget without executing them").add_argument("--stage",required=True,help="project stage, such as local, pr or release")
     vf=sub.add_parser("verify",help="execute the declared local check plan and save evidence")
-    vf.add_argument("--stage",required=True)
+    vf.add_argument("--stage",required=True,help="project stage whose declared checks will run")
     vf.add_argument("--output",default=".evidence/verification",
                     help="evidence directory, relative to --root unless absolute")
-    rc=sub.add_parser("reconcile")
-    rc.add_argument("--target",required=True)
-    rc.add_argument("--revision")
-    rc.add_argument("--as-of")
-    rc.add_argument("--state")
+    rc=sub.add_parser("reconcile",help="report target obligations and next actions without authorizing completion")
+    rc.add_argument("--target",required=True,help="target ID declared in the continuity contract")
+    rc.add_argument("--revision",help="candidate revision (default: current Git HEAD)")
+    rc.add_argument("--as-of",help="evaluation time as an ISO 8601 timestamp (default: current time)")
+    rc.add_argument("--state",help="JSON observation state; claims here are not authenticated receipts")
     rc.add_argument("--check",action="store_true",
                     help="exit 1 unless structurally ready; does not grant completion")
     from .cli import register as register_extensions
     extended=register_extensions(sub)
+    # Suppression preserves a global --pretty when no subcommand flag is given.
+    for command in sub.choices.values():
+        command.add_argument("--pretty",action="store_true",default=argparse.SUPPRESS,
+                             help="indent command JSON for reading (unavailable for MCP stdio)")
     a=p.parse_args(argv)
     try:
         if a.cmd=="init":
             from .project import initialize_project
             out=initialize_project(a.root,a.project_id,a.goal,a.criterion,json.loads(a.check_argv))
-            sys.stdout.buffer.write(canonical(out)+b"\n")
+            _write_result(out,a.pretty)
             return 0
         if a.cmd=="mcp":
+            require(not a.pretty,"--pretty is unavailable for MCP stdio")
             from .mcp import main as mcp_main
             options=["--root",a.root]
             if a.allow_execution:
@@ -373,8 +386,8 @@ def main(argv=None):
                 exit_code=1
         else:
             out=reg.plan(a.stage)
-        sys.stdout.buffer.write(canonical(out)+b"\n")
+        _write_result(out,a.pretty)
         return exit_code
     except (ValueError,KeyError,TypeError,OSError) as e:
-        print(f"devgov: {e}",file=sys.stderr)
+        print(f"xdg: {e}",file=sys.stderr)
         return 2

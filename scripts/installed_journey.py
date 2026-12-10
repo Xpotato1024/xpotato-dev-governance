@@ -51,6 +51,8 @@ policy = {"schema_version": 1, "project_id": "installed-fixture", "snapshot": re
     "profiles": {"standard": {"allow_deferred": []}}, "nonwaivable": ["required_contract_violation"],
     "debt_budget": {"max_open": 0, "max_risk": 0}, "protected_paths": [],
     "required_gates": {"local": []},
+    "completion_contexts": {"product": {"stage": "local", "profile": "standard",
+        "paths": ["csv_app.py"], "record_ids": ["REQ-PROJECT"]}},
     "grants": [{"actor": actor, "actions": actions, "targets": ["product"],
                 "paths": ["*"], "record_ids": ["*"], "stages": ["local"], "profiles": ["standard"]}
                for actor, actions in [("worker", ["execute"]), ("reviewer", ["review"]), ("release", ["release"])]]}
@@ -73,6 +75,7 @@ base={'target_id':claim['target'],'revision':claim['revision'],'snapshot':claim[
       'kind':claim['kind'],'id':claim['subject'],'source_sha256':source_snapshot(root)['source_sha256']}
 if claim['phase']=='completion':
     base['observation_digest']=observation_digest(task['state'])
+    base['completion_context_sha256']=task['authorization']['completion_context_sha256']
 else:
     report=run_verification(Registry(root),'pr',root/'.evidence/review')
     if report['status']!='pass': raise SystemExit(7)
@@ -97,14 +100,18 @@ first = command([XDG, "--root", str(ROOT), "host", "run", "--database", str(data
                  "--trust-dir", str(authority.root), "--policy", str(CONTROL / "policy.json"),
                  "--profiles", str(CONTROL / "profiles.json"), "--max-steps", "1", "--max-seconds", "30"])
 assert first["status"] == "paused_budget" and not first["target"]["program_completion_authorized"]
-with LocalHost(registry, database, authority.verify_receipt, authorize_action=engine.evaluate_host_action, authorize_deferral=engine.evaluate, project_id="installed-fixture") as host:
+with LocalHost(registry, database, authority.verify_receipt, authorize_action=engine.evaluate_host_action,
+               authorize_deferral=engine.evaluate, completion_contexts=policy["completion_contexts"],
+               project_id="installed-fixture") as host:
     recovered = host.status("product")
     assert any(w["phase"] == "review" for w in recovered["dispatchable"]), recovered
 result = command([XDG, "--root", str(ROOT), "host", "run", "--database", str(database),
                   "--trust-dir", str(authority.root), "--policy", str(CONTROL / "policy.json"),
                   "--profiles", str(CONTROL / "profiles.json"), "--max-steps", "10", "--max-seconds", "5"])
 assert result["status"] == "completed", result
-with LocalHost(registry, database, authority.verify_receipt, authorize_action=engine.evaluate_host_action, authorize_deferral=engine.evaluate, project_id="installed-fixture") as host:
+with LocalHost(registry, database, authority.verify_receipt, authorize_action=engine.evaluate_host_action,
+               authorize_deferral=engine.evaluate, completion_contexts=policy["completion_contexts"],
+               project_id="installed-fixture") as host:
     assert host.status("product")["program_completion_authorized"]
     completed_digest = observation_digest(host.observations("product"))
     reopened = host.add_finding("product", {"id": "F-new", "severity": "blocking", "disposition": "open",
