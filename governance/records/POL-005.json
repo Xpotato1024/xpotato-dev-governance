@@ -10,5 +10,6 @@
   ],
   "data": {
     "ref": "framework#/model_profiles"
-  }
+  },
+  "bootstrap": true
 }

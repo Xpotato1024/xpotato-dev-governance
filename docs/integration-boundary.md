@@ -1,59 +1,73 @@
-# Independent XDG and future Hub integration
+# Add XDG to an existing development workflow
 
 [English](integration-boundary.md) | [日本語](ja/integration-boundary.md)
 
-The optional `devgov verify` CLI executes a project's declared mechanical checks.
-The independently replaceable `devgov.host` adapter adds single-machine durable
-claims, dispatch and completion when no Hub host is available. Mechanical check
-results remain local observations; the durable host validates acceptance receipts
-through its configured external policy and evidence authority. Scheduler, identity,
-agent dispatch and permit ownership remain host responsibilities, outside the pure
-XDG evaluators. Consumers can use those evaluators without running this adapter.
+Use this page when a CLI, CI job, editor integration or task service needs XDG's
+checks without replacing its existing workflow. XDG is independently installable;
+it does not need another project's service, source checkout or credentials.
+If you only want to try a declared check, start with [getting started](getting-started.md).
 
-The canonical integration contract is POL-008 / CON-005.
-Hub's implementation is still evolving. XDG is allowed to reuse pinned,
-license-preserving snapshots of reusable Hub code without waiting for a Hub
-refactor, modifying Hub, or fetching its source at build/runtime.
+## Choose the smallest integration that does the job
 
-## Ownership
-
-| Capability | XDG | External host (Hub/CI/other) |
+| What you need | Interface | What you supply |
 | --- | --- | --- |
-| Contract, ADR, context, architecture and test policy | Own semantics and evaluation | Supply project data and call |
-| Evidence | Evaluate normalized, revision-bound observations | Acquire/authenticate/store receipts |
-| Review and worker eligibility | Development predicate, conflict and qualification | Identity, grants, live capacity, actual assignment |
-| Product completion | Evaluate target and gaps; propose next action | Durable queue, execution, resumption and scheduling |
-| Permission and release | Evaluate development prerequisites | Atomic permit issuance/use, authorization, merge/deploy |
-| Operational state | Explicit input/result contracts | Runner, lease, resources, GUI, notifications |
+| Run the project's recorded checks and keep results | `xdg plan`, `xdg verify` | The project checkout, governance files and executables named in its check plan. |
+| Give an assistant read access to requirements and plans | `xdg-mcp` | An MCP client and a fixed project root. Execution is a separate opt-in. |
+| Use contract, context or completion assessment in your own program | Python library or CLI JSON output | Project data and observations that match the current source and rules. |
+| Evaluate evidence snapshots or assignment recommendations in Node | `@xpotato/xdg-core` | Data in the package's documented input shape. The functions do not execute work. |
+| Retain unfinished work and resume after process exit | Optional `xdg host` | A host-owned database, external permissions, verification identities and executable profiles. |
 
-No circular source/runtime dependency. A standalone CLI/CI consumer can evaluate
-without Hub; a host integrates through a versioned library or JSON protocol.
-Keep side effects behind host adapters. A Hub consumer uses its existing queue
-and identities; it does not need the optional local SQLite host or its key store.
+The Python and Node packages cover different functions. An ordinary Python
+consumer does not need Node. A consumer of the Node evaluators does not need the
+Python host or its SQLite database. Developing XDG itself uses both runtimes to
+verify both packages.
 
-## First import
+See [MCP](mcp.md), the [Node package README](../packages/xdg-core/README.md),
+[local host](local-host.md) and [model execution](model-execution.md) for the chosen
+interface. Pin the package revision or built artifact used by the integrating
+application and verify changes before upgrading it.
 
-Pinned Hub commit: 380d6ed20829d59663241494a3b514b315d38ba9.
-The Node package copies delegated evidence and assignment predicates exactly,
-extracts pure review/CI evidence checks from the permit implementation and
-keeps the old transaction adapter internal for parity tests. Original test
-assertions are retained; added public tests ensure evidence assessment cannot
-grant authority. A synthetic CI display adapter and operational work-claim,
-role roster, scheduler and runner code were deliberately not imported.
-Upstream source file/blob mapping, license and notice are in
-[PROVENANCE.json](../packages/xdg-core/PROVENANCE.json) and
-[licenses/hub](../packages/xdg-core/licenses/hub). The copied Node API is versioned separately; no package registry publication is implied.
+![The Python host uses a registry and external trust callbacks; the optional qualified profile resolver supplies a selection to the host before a separate process executes the provider call.](images/dependencies-en.svg)
 
-Keep the temporary duplicate source in separate repositories during independent
-development, but do not maintain permanent bidirectional synchronization.
-When Hub is ready, compare pinned behavior with current Hub, adapt caller
-inputs, test parity, pin a package artifact/version, shadow in production only
-with safe observation, then remove replaced predicates. If the behavior has
-diverged, explicitly decide which change is normative; do not overwrite newer
-behavior automatically. Hub deployment and dependency changes require their
-own verification. XDG progress must not wait for that migration.
+If you choose the Python host, these are its object and callback connections.
+The Node package is a separate interface and is not shown. Arrows do not indicate
+class inheritance; the local host remains optional for evaluation-only consumers.
 
-The Python CLI supplies registry, contracts, policy, qualification and reconciliation while
-Node handles imported predicates. This is a transitional split by capability,
-not two competing implementations of each rule. Consolidation is a later
-decision supported by portability/performance and parity tests.
+## Decide which system owns each operation
+
+A **host** is the process that stores work and runs authorized operations. It may
+be XDG's supplied local host or an application that you already operate. Pure
+XDG evaluators take data and return an assessment; they do not secretly create a
+queue, start an agent or merge a pull request.
+
+| Responsibility | XDG evaluation | Host or integrating application |
+| --- | --- | --- |
+| Requirements and rules | Interpret contracts, decisions and applicable context. | Supply and govern the project's records. |
+| Evidence | Check structure, source/version bindings and configured trust requirements. | Obtain results, establish their origin and retain artifacts. |
+| Assignment | Assess constraints, conflicts and model qualification. | Provide identities, permissions, live capacity and actual assignment. |
+| Continuation | Identify required gaps and propose the next bounded actions. | Store unfinished work, claim it atomically, execute and schedule another scan. |
+| Delivery | Assess required development conditions. | Authorize and perform merge, release or deployment. |
+| Operations | Expose explicit state and health results. | Supply OS isolation, monitoring, notifications and recovery. |
+
+The optional local host implements many of the operations in the right column
+on one machine. Its accepted evidence is checked through the configured external
+policy and evidence authority. A mechanical `verify` result remains a local
+observation until a trusted process evaluates and accepts it.
+
+## Keep authority outside the candidate being checked
+
+Caller-supplied data is not proof of its origin. A function that says a snapshot
+is eligible for review does not grant merge or execution permission. Bind evidence
+to the observed source and current policy, authenticate the responsible reviewer,
+and invalidate old acceptance after relevant changes.
+
+If an existing service already owns work queues and identities, retain those
+systems and connect only the interfaces it needs. It need not adopt the local
+host. When changing an integration, compare old and new behavior using the same
+inputs, verify the new artifact, then remove replaced code in the consuming
+application's own change. Do not synchronize two evolving implementations in
+both directions automatically.
+
+The source history of imported Node evaluators is recorded separately for
+maintainers in [code origins](maintainers/code-origins.md). It does not add a
+runtime dependency or require knowledge of that history to use the package.

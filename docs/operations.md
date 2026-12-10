@@ -1,11 +1,20 @@
-# Running continuation without an active chat
+# Schedule continuation and recover unfinished work
 
 [English](operations.md) | [日本語](ja/operations.md)
 
-Use the durable local host or connect the pure evaluators to Hub. A roadmap, an
-MCP session or a scheduled read-only report cannot dispatch missing work by itself.
-The local host's database, external policy, profiles and evidence authority are the
+Use this guide after configuring the local host's identities, permission policy
+and execution profiles. It explains how to invoke that host repeatedly and how
+to recover without losing review work. Installing XDG alone does not start a
+background service.
+
+If you have not created a target yet, begin with [getting started](getting-started.md).
+Read [local host](local-host.md) for state and permission details; the commands
+below assume those inputs already exist and are templates to adapt.
+
+The database, external policy, execution profiles and evidence authority are the
 operational state. Keep them outside the candidate checkout and back them up.
+A roadmap or scheduled read-only report can show gaps, but a configured execution
+process is needed to perform the work.
 
 ## Initialize and run a bounded controller
 

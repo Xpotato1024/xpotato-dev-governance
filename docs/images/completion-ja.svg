@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1180" viewBox="0 0 720 1180" role="img" aria-labelledby="title desc">
+<title id="title">何がそろえば、完了にできる？</title>
+<desc id="desc">必須基準の受け入れ、必要な監査、阻害する問題や未処置の発見がないこと、現在のソースに対応した認証済み証拠が必要です。さらに独立したリリース判断を要します。不足や古い証拠があれば未完了の作業を保持します。</desc>
+<metadata>{&quot;generator&quot;: &quot;scripts/render_diagrams.py&quot;, &quot;source&quot;: &quot;governance/framework.json; named devgov modules&quot;, &quot;source_digest&quot;: &quot;7f4957fb9dbb4b334f04486328414f3135fab20d45b39394aded3437cfbc8464&quot;, &quot;source_fields&quot;: [&quot;layers&quot;]}</metadata>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#252525"/></marker></defs>
+<rect width="720" height="1180" fill="white"/>
+<g font-family="Noto Sans CJK JP, DejaVu Sans, sans-serif" fill="#171717">
+<text x="32" y="48" font-size="31" font-weight="700" text-anchor="start">何がそろえば、完了にできる？</text>
+<text x="32" y="90" font-size="23" font-weight="400" text-anchor="start">一つのタスクではなく、目標全体について確認します。</text>
+<rect x="32" y="126" width="312" height="142" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="164" font-size="24" font-weight="700" text-anchor="start">必須の基準</text>
+<text x="50" y="200" font-size="23" font-weight="400" text-anchor="start">必要な動作すべてに、</text>
+<text x="50" y="233" font-size="23" font-weight="400" text-anchor="start">受け入れた証拠がある。</text>
+<rect x="376" y="126" width="312" height="142" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="394" y="164" font-size="24" font-weight="700" text-anchor="start">必要な監査</text>
+<text x="394" y="200" font-size="23" font-weight="400" text-anchor="start">決めた確認範囲を</text>
+<text x="394" y="233" font-size="23" font-weight="400" text-anchor="start">監査できている。</text>
+<rect x="32" y="292" width="312" height="142" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="330" font-size="24" font-weight="700" text-anchor="start">発見した問題の処置</text>
+<text x="50" y="366" font-size="23" font-weight="400" text-anchor="start">阻害問題や、処置が</text>
+<text x="50" y="399" font-size="23" font-weight="400" text-anchor="start">未定の発見がない。</text>
+<rect x="376" y="292" width="312" height="142" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="394" y="330" font-size="24" font-weight="700" text-anchor="start">現在のソースの証拠</text>
+<text x="394" y="366" font-size="23" font-weight="400" text-anchor="start">認証済みで、現在の</text>
+<text x="394" y="399" font-size="23" font-weight="400" text-anchor="start">ソースと方針に一致。</text>
+<polyline points="188,268 188,280 16,280 16,468 360,468" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="532,268 532,280 704,280 704,468 360,468" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="188,434 188,468 360,468 360,504" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="532,434 532,468 360,468" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="134" y="510" width="452" height="108" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="152" y="548" font-size="26" font-weight="700" text-anchor="start">すべての条件がそろったか？</text>
+<text x="152" y="584" font-size="20" font-weight="400" text-anchor="start">コントローラーが、保存した証拠を照合する。</text>
+<polyline points="360,618 360,692" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="380" y="662" font-size="23" font-weight="400" text-anchor="start">はい</text>
+<rect x="134" y="698" width="452" height="122" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="152" y="736" font-size="24" font-weight="700" text-anchor="start">独立したリリース判断</text>
+<text x="152" y="772" font-size="22" font-weight="400" text-anchor="start">別の権限主体が、この状態に</text>
+<text x="152" y="803" font-size="22" font-weight="400" text-anchor="start">対する受け入れを決める。</text>
+<polyline points="360,820 360,872" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="134" y="878" width="452" height="80" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="152" y="916" font-size="25" font-weight="700" text-anchor="start">完了を許可できる</text>
+<rect x="134" y="978" width="452" height="80" rx="8" fill="white" stroke="#252525" stroke-width="2.5" stroke-dasharray="8 5"/>
+<text x="152" y="1016" font-size="25" font-weight="700" text-anchor="start">未完了の作業を保持する</text>
+<polyline points="586,562 666,562 666,1018 590,1018" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<text x="619" y="539" font-size="22" font-weight="400" text-anchor="start">いいえ</text>
+<text x="32" y="1125" font-size="21" font-weight="400" text-anchor="start">不足があれば未完了のまま、次に必要な作業を保持します。</text>
+<text x="32" y="1154" font-size="21" font-weight="400" text-anchor="start">任意項目の延期にも、有効な許可と見直し期限が必要です。 </text>
+</g>
+</svg>

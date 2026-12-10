@@ -1,6 +1,17 @@
-# Qualified models in the durable host
+# Connect evaluated models to saved work
 
 [English](qualified-host.md) | [日本語](ja/qualified-host.md)
+
+Use this advanced integration guide after you understand
+[model profiles](model-execution.md) and [the local host](local-host.md). It joins
+three pieces: a saved work queue, evidence that a model configuration can perform
+the requested work, and permission to execute that work.
+
+The configuration example describes the fields you must supply. The final
+credential-free example is executable and uses a small Python fixture in place
+of an LLM, so you can inspect selection and queued review without a paid account.
+It does not qualify any real model. If you only want to run a check, use
+[getting started](getting-started.md) instead.
 
 `xdg host run --routing /absolute/host-state/routing.json` connects task selection,
 independent qualification, actual provider execution and the durable review queue.
@@ -8,7 +19,11 @@ The routing file, action policy, authority keys and host database belong outside
 the candidate checkout. Install XDG in the Python environment that runs the host;
 the host invokes the same interpreter's `devgov.execution` module.
 
-The routing file contains five required fields:
+## Prepare the routing file
+
+The routing file tells the host which phase may run, which profiles exist, which
+evaluations support them, and whether they are available now. It contains five
+required fields:
 
 | Field | Contents |
 | --- | --- |
@@ -25,7 +40,12 @@ selection. The resolver rereads the external routing file for every model
 selection. Restart the bounded host invocation after adding a previously absent
 phase to the top-level phase map.
 
-## A bounded phase
+## Limit what one phase may do
+
+A phase is a part of the workflow, such as implementation or review. This example
+allows a worker to work on two named files under measured cost, time and quality
+limits. Replace the file paths, record IDs and profile names with real entries;
+this fragment alone is not a complete routing file.
 
 ```json
 {
@@ -244,11 +264,14 @@ python -m devgov --root "$XDG_QUALIFIED_DEMO/candidate" host run \
   --max-steps 1 --max-seconds 10
 ```
 
-The final output reports one executed step and pending review, with
-`program_completion_authorized: false`. `src/feature.txt` contains `ready`. The
-review requirement remains because an implementation fixture's success is not
-an independent acceptance or release decision. A new invocation of `host status`
-against the same database observes the durable review work.
+The final JSON reports `executed_steps: 1`, `status: paused_budget` and
+`target.program_completion_authorized: false`. The pause is expected: this example
+allows only one step. `src/feature.txt` contains `ready`, and a review job remains
+in `target.dispatchable`.
+
+The review requirement remains because the implementation fixture's success is
+not an independent acceptance or release decision. A new invocation of
+`host status` against the same database observes that durable review work.
 
 For a real model, replace the fixture profile and rerun an appropriate independent
 suite. Pin the actual model/deployment revision, harness version, reasoning

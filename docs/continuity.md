@@ -1,95 +1,130 @@
-# Target-level completion and bounded continuous development
+# Keep required work open until it is accepted
 
 [English](continuity.md) | [日本語](ja/continuity.md)
 
-POL-007 and CON-004 define the continuity contract; governance/continuity.json
-is the machine-readable product target and obligation inventory.
-The roadmap is explanatory, not the queue. ADR-003 records the user-authorized
-implementation/merge scope; runtime acceptance still requires current evidence.
+Use continuation when development must survive an agent's exit, a stopped process
+or a failed attempt. XDG keeps the target's required work distinct from one run of
+a worker. The target is the outcome to accept; the host is the process that stores
+work and invokes tools. These terms are introduced in [basic concepts](concepts.md).
 
-## Failure mode
-Even an independent clean-room auditor may review only implemented code,
-sample an incomplete feature list, accept a mocked workflow, or describe gaps
-without causing further execution. Separate task acceptance from milestone and
-product acceptance. A session exit is not a terminal program state. The
-controller, not an agent, owns the continuation/termination predicate.
+## Why a successful worker is not enough
 
-Define capability inventory and real-world quality targets independently of
-the current implementation. Audit in both directions (requirement -> actual
-working feature -> independent evidence; observed surface -> requirement),
-including missing, partial, stubbed, unreachable and unverified capability.
-Audit actual install/use/recovery and nonfunctional/product dimensions. Record
-coverage, denominator, unassessed scope and evidence, not just "no findings".
-Unknown and required gaps block the target; a report is not remediation.
-No exhaustive semantic completeness guarantee is possible for an underspecified
-product. New findings are independent discovery candidates, not automatic scope
-expansion. Mandatory and optional scope changes require authorized disposition.
+Suppose an exporter is implemented but its installation instructions still fail
+on a supported system. The worker can have finished its assigned coding task
+while the product target remains incomplete. Likewise, a code review can find no
+defects in existing functions while overlooking an entirely missing capability.
 
-## Control
-D0 reconciler evaluates declared target, durable evidence and due work.
-An orchestrator obtains context, diagnoses and delegates. An independent
-verifier validates evidence and the authority service checks termination.
-Every invocation must persist state or an explicit interruption, then a
-controller can resume. An event trigger plus a periodic scan detects stale
-leases, unresolved findings, expired deferrals and missing audit coverage.
-Use stable obligation generation and idempotent dispatch, leases/fencing,
-transactional state and bounded retry budgets. A watchdog independent of the
-scheduler detects missing successful scans. No endless polishing: a target may
-be accepted only within its authorized boundary; optional improvements must be
-accepted, explicitly rejected, or validly deferred. Budget exhaustion,
-unavailability, ambiguity and authority blocks are not completion.
+Declare the required capabilities and quality conditions independently of the
+current code. Review both directions: each requirement must have a working result
+and evidence, and each actual product surface must be covered by an appropriate
+requirement. Check installation, ordinary use and recovery, not only mocked
+functions. Record what was assessed and what remains unknown.
 
-## Pure reconciliation and the durable adapter
-`python3 -m devgov reconcile --target product` emits a read-only report
-using no observation state (all unknown). `--state PATH --revision REV
---as-of ISO8601` lets a caller supply a snapshot-bound observation fixture.
-The observation shape is exercised in tests/test_continuity.py; claims are
-not authenticated. Even structurally complete receipts never grant completion,
-dispatch or release. The current target contains ten obligations;
-nine required and one optional, with four independent audit scopes.
-The workflow runs the report on a schedule, manually or on main pushes and
-publishes it as an Actions summary. It does not run or authorize an agent.
-The optional `devgov.host.LocalHost` now implements persisted observations,
-authenticated evidence, atomic claims/leases/fencing, dispatch, bounded retries,
-scan health, investigation and independent completion. Use `xdg host` with an
-external policy and trust directory. Model phases can use the qualified resolver;
-deterministic phases use explicit command profiles. The real installed journey
-proves continuation after worker exit and process restart, and reopening after a
-new blocking finding. See [local host](local-host.md), [operation](operations.md)
-and [development acceptance](development-acceptance.md).
+A new suggestion does not automatically become a required feature. Required and
+optional scope changes need an authorized decision. The declared boundary must be
+clear enough to decide completion; no controller can prove an underspecified
+product semantically complete.
 
-These are host adapters, not hidden side effects in the pure evaluator. Hub can
-retain its own queue and call the same completion predicates. The GitHub report
-has no live host state, so its unknown observations are not a declaration that
-the installed implementation is missing or accepted.
+![Implementation is followed by checks and independent review; missing requirements or findings keep the target open until authorized completion.](images/completion-en.svg)
 
-## Continuation output
+Completion belongs to the declared target and its current evidence, not to the
+exit of one worker.
 
-The bounded `candidate_actions` list includes `kind: obligation`, `audit` and
-`finding`. A missing final audit becomes executable after required capabilities
-are structurally accepted. An unresolved discovery always requires repair,
-investigation or an explicit disposition, including a nonblocking discovery;
-the evaluator does not turn every suggestion into mandatory implementation.
-Mandatory deferrals return to immediate consideration. Optional, independently
-recorded deferrals can remain deferred until their review date.
+## Observe, decide, execute and check again
 
-Every proposal includes an `action_id` bound to target, candidate revision,
-policy snapshot, observation digest, kind, item and action. Rescanning unchanged
-observations leaves that ID stable; changed observations invalidate the proposal.
-It is a proposal identity, not an atomic claim or a permanent deduplication key.
-The host must keep per-obligation generations/attempts, claim atomically and
-recheck the current observation before dispatch. Host state updates must remove
-or advance handled work so later candidates can enter the bounded list.
+1. Load the declared target and the latest stored evidence.
+2. Identify missing requirements, review work, findings and expired results.
+3. Obtain authority and claim a bounded piece of ready work without duplicating it.
+4. Execute it, preserving output and the resulting source version.
+5. Obtain independent review and update the stored evidence.
+6. Recheck the target, or retain a future wakeup if work is waiting.
 
-`action_required` means runnable proposals remain. `waiting` means pending
-scope has no immediate proposal but has a future review/lease wakeup. Both block
-`--check` with exit code 1. `next_wakeup_at` is the earliest normalized UTC time
-from `review_schedule`. Expired leases become recovery proposals. A structurally
-ready target may still have a future optional-deferral review; retain that wakeup.
-An unresolved valid target can never emit neither an action nor a wakeup; if
-that invariant fails, evaluation errors instead of implying readiness.
+The **reconciler** performs the comparison in steps 1–2 and proposes what should
+happen next. It does not create authority or establish the truth of untrusted
+input. An orchestrator can diagnose and delegate; an independent verifier checks
+evidence; a release authority makes the separately authorized completion decision.
 
-`--check` exiting 0 means `structurally_ready_for_trusted_review`, not authorization
-to finish, merge or release. Input claims and reviewer strings still need a host
-trust adapter. Invalid/stale input exits 2. Default reporting continues to exit 0
-when it successfully describes an unfinished target for dashboards and schedules.
+A host must save unfinished work before an invocation ends. Event triggers
+provide prompt reactions, while periodic scans catch missed events, stale work
+claims and expired deferrals. A separate watchdog checks whether scans have
+stopped. Exhausting time, retries or model capacity pauses work rather than
+accepting a result. See [operation](operations.md) for scheduling.
+
+## Read the structural report
+
+From an initialized project, this command reports the target's declared state:
+
+```sh
+python3 -m devgov reconcile --target product
+```
+
+Without supplied observations, the report treats evidence as unknown. It does
+not inspect your application and infer which requirements have been implemented.
+An integration can provide a saved observation file using `--state PATH`, an
+explicit `--revision REV`, and optionally `--as-of ISO8601`.
+
+```sh
+python3 -m devgov reconcile --target product --state observations.json --check
+```
+
+| Result | Meaning | What the host does next |
+| --- | --- | --- |
+| `action_required` | There are proposals that can be considered now. | Authorize, claim and execute a bounded batch, then refresh observations. |
+| `waiting` | Work remains, with a future review or lease deadline. | Keep the queue and arrange the next wakeup. |
+| `structurally_ready_for_trusted_review` | The supplied observations satisfy the structural conditions. | Authenticate their origin and obtain the independent completion decision. |
+| Invalid or stale input | The data cannot describe the current target reliably. | Correct or refresh it; do not infer acceptance. |
+
+With `--check`, the first two states exit 1, structural readiness exits 0, and
+invalid input exits 2. Without `--check`, generating an accurate report exits 0
+even if work remains. Neither mode authenticates caller-supplied claims or grants
+permission to merge, release or finish a target.
+
+## Use the local host to persist and authenticate the workflow
+
+The optional `devgov.host.LocalHost` stores observations and jobs in SQLite,
+checks signed evidence against external trust configuration, claims jobs,
+executes authorized profiles and resumes after restart. A successful implementation
+creates review work. Completion also requires all required criteria, audits and
+finding decisions, followed by a separate release receipt for the current state.
+
+Use [local host](local-host.md) for the state and authorization API,
+[qualified execution](qualified-host.md) for model-backed phases, and
+[operation](operations.md) for recurring invocations. Another application can
+retain its existing queue and call the evaluation functions instead of adopting
+this host. Commands and state storage are explicit adapters, not hidden side
+effects of the pure evaluator.
+
+## Interpret proposals without duplicating work
+
+`candidate_actions` can contain an obligation, audit or finding. An obligation is
+a required or optional piece of the target; a finding is a newly recorded gap.
+The output limits one batch, while `remaining_candidate_count` reports more work.
+Refresh observations after the batch so later work is considered.
+
+A proposal's `action_id` binds its target, revision, policy and current observations.
+It stays stable only while those observations stay unchanged. It is not a durable
+job claim. The host separately records attempt generations, expiring claims and a
+fencing token that rejects results from an older claimant. Recheck dependencies
+and authorization immediately before execution.
+
+Unresolved findings need repair, investigation or an explicit decision, including
+nonblocking findings. Required gaps cannot disappear through a deferral. An
+independently approved optional deferral can wait until its review date. Keep the
+`next_wakeup_at` deadline even when no agent is currently running.
+
+A valid unfinished target must have a proposed action or a future wakeup. If that
+invariant cannot be met, evaluation returns an error instead of pretending the
+target is ready. Changes to source, evidence, policy or required findings invalidate
+old completion. This is how a later discovery can reopen an accepted target.
+
+## How XDG itself exercises this behavior
+
+XDG's own `governance/continuity.json` contains its development obligations and
+required audit scopes. Those counts belong to this repository, not every project.
+The GitHub `Product continuity` workflow reports structural state and, on scheduled
+runs, executes release checks. It has no live host database or release keys and
+cannot act as the operational controller for another project.
+
+The installed-consumer test covers worker exit, process restart, independent
+review and reopening after a blocking discovery. Maintainers can find its precise
+scope in [development acceptance](development-acceptance.md).

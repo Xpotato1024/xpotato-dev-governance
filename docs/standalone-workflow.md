@@ -1,15 +1,18 @@
-# Standalone verification and continuation
+# Run checks and interpret unfinished work
 
 [English](standalone-workflow.md) | [日本語](ja/standalone-workflow.md)
 
-Install the Python package first (`python3 -m pip install ".[dev]"` for developing XDG itself).
-This workflow runs against any initialized project Git checkout. It does not require a Hub checkout,
-server, credentials or runner. Python 3.10+ with the package dependencies is sufficient for registry and
-reconciliation commands. The local verification adapter uses POSIX process
-facilities; Linux and WSL are the acceptance-verified environments. macOS has not
-been verified by the installed-consumer acceptance procedure. The project must
-supply its declared executables; this repository declares Node 24 and npm checks
-as well as Python checks.
+Use this workflow to run an initialized project's checks, save their results and
+see what required work remains. If XDG or the project has not been set up, follow
+[getting started](getting-started.md) first. Run the commands below from the
+project's Git root, with the environment containing XDG activated.
+
+Registry and reconciliation commands need Python 3.10+ and the package's declared
+dependencies. Verification also needs the executables in that project's check
+plan. For example, XDG's own development plan uses Node 24 and npm as well as
+Python; a Python-only consumer does not need them. The local executor uses POSIX
+process facilities. Linux and WSL are acceptance-verified; the installed-consumer
+journey has not been verified on macOS.
 
 ## Execute checks and retain the observations
 
@@ -43,11 +46,17 @@ python3 -m devgov reconcile --target product
 
 Without a state file, all observations are unknown. This is useful for seeing
 the declared scope, but it is not a live assessment of how much code exists.
-The actual host supplies an observation JSON file using the schema exercised in
-`tests/test_continuity.py`. Its `target_id`, `revision` and `snapshot` must match
+For a live assessment, a host—the process that runs and stores work—must supply
+current observations. The optional [local host](local-host.md) stores these for
+you. An integration using the read-only CLI supplies a JSON state file; its
+`target_id`, `revision` and `snapshot` must match
 the target, candidate Git HEAD (or explicit `--revision`) and current registry
 snapshot from `validate`. It supplies implementer identities, per-criterion
 receipts, audit coverage and findings, rather than an overall "done" flag.
+The `--state` command below is an integration example: `observations.json` must
+already exist and contain those current observations. The validation contract is
+implemented in [`devgov/continuity.py`](../devgov/continuity.py); executable state
+examples are in [`tests/test_continuity.py`](../tests/test_continuity.py).
 
 ```sh
 python3 -m devgov reconcile --target product --state observations.json --check
@@ -85,5 +94,6 @@ protocol in SQLite and actually dispatches host-authorized command or qualified
 model profiles, requires signed independent evidence, and resumes after restart.
 See [local host](local-host.md), [qualified host](qualified-host.md) and
 [operation](operations.md) for the authority boundary and scheduling commands.
-It does not install a daemon implicitly. Hub can adopt the evaluators later
-without becoming a build or runtime dependency of XDG.
+It does not install a daemon implicitly. A new project's model catalog is empty;
+configure and evaluate profiles before attempting model-backed execution. The
+ordinary check and reconciliation commands do not require a model account.

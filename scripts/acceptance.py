@@ -57,9 +57,14 @@ def main():
         responses = [json.loads(line) for line in output.splitlines()]
         assert [x['id'] for x in responses] == [1,2]
         assert any(t["name"] == "xdg_reconcile" for t in responses[1]["result"]["tools"])
+        documentation = json.loads(run([str(python), str(ROOT / "scripts/check_documentation.py"),
+                                        "--consumer-bin", str(environment / "bin")], base, timeout=50))
+        assert documentation["status"] == "pass"
+        assert documentation["first_use_example"]["status"] == "pass"
         report = {"schema_version":1,"status":"pass","wheel":wheel.name,
                   "dependency_install":"existing dependencies reused; XDG wheel installed separately",
-                  "journey":journey,"installed_mcp_stdio":"pass","duration_s":time.monotonic()-started}
+                  "journey":journey,"installed_mcp_stdio":"pass",
+                  "published_documentation":documentation,"duration_s":time.monotonic()-started}
     path = Path(args.output)
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")

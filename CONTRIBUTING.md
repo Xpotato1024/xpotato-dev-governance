@@ -52,13 +52,30 @@ private keys, provider credentials, host databases or execution artifacts.
 - Keep new work within the stated scope. Record required gaps rather than silently
   dropping them, and distinguish optional improvements from release requirements.
 
+## Check the reader's experience
+
+A documentation change needs a named reader and a concrete question or first task.
+Start from the [first-use guide](docs/getting-started.md), with no development
+conversation or separate application as assumed knowledge. Keep implementation
+identifiers and migration history in the appropriate reference pages.
+
+The acceptance plan checks links, language pairs, current diagrams and the shell
+example extracted from the published guide. An independent reader also needs to
+complete the guide and explain what check success does and does not authorize.
+Record misunderstandings and the reviewed revision; a clean link report cannot
+replace that review. CON-007 defines this acceptance boundary.
+
+Only records marked `bootstrap: true` are copied by project initialization. Keep
+project-specific decisions and grants unmarked or explicitly false; do not seed
+another project with a developer's chosen models or repository paths.
+
 ## License and imported material
 
 Contributions intentionally submitted for inclusion are covered by
 [Apache License 2.0](LICENSE), subject to its contribution terms and any applicable
 separate agreement. Retain attribution and license notices for imported material.
 
-Hub-derived code has a pinned [provenance record](packages/xdg-core/PROVENANCE.json),
+Imported code has a pinned [provenance record](packages/xdg-core/PROVENANCE.json),
 [license](packages/xdg-core/licenses/hub/LICENSE) and
 [notice](packages/xdg-core/licenses/hub/NOTICE). Record changes to imported files
 and retain prominent modification notices. Do not replace the frozen source with

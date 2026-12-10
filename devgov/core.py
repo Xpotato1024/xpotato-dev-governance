@@ -127,6 +127,8 @@ class Registry:
         require(bool(records), "empty registry")
         successors = {}
         for key, r in records.items():
+            require("bootstrap" not in r or type(r["bootstrap"]) is bool,
+                    f"bootstrap export must be an explicit boolean: {key}")
             require(r["status"] in {"active","superseded"}, f"invalid status: {key}")
             require(r["kind"] in {"decision","policy","contract","requirement"}, f"invalid kind: {key}")
             scope = r["scope"]

@@ -11,5 +11,6 @@
   ],
   "data": {
     "ref": "framework#/context"
-  }
+  },
+  "bootstrap": true
 }

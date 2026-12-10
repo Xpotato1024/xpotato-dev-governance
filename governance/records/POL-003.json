@@ -10,5 +10,6 @@
   ],
   "data": {
     "ref": "framework#/layers"
-  }
+  },
+  "bootstrap": true
 }

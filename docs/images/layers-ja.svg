@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1120" viewBox="0 0 720 1120" role="img" aria-labelledby="title desc">
+<title id="title">問題は、どの段階で直す？</title>
+<desc id="desc">目的、仕様、開発ルール、実行、独立検証、公開運用を六つの責任層に分けます。実行はAIのL3Aと決定的処理のL3Bに分かれます。原因の層を調べ、ワーカーへの再試行だけで済ませません。</desc>
+<metadata>{&quot;generator&quot;: &quot;scripts/render_diagrams.py&quot;, &quot;source&quot;: &quot;governance/framework.json; named devgov modules&quot;, &quot;source_digest&quot;: &quot;7f4957fb9dbb4b334f04486328414f3135fab20d45b39394aded3437cfbc8464&quot;, &quot;source_fields&quot;: [&quot;layers&quot;]}</metadata>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#252525"/></marker></defs>
+<rect width="720" height="1120" fill="white"/>
+<g font-family="Noto Sans CJK JP, DejaVu Sans, sans-serif" fill="#171717">
+<text x="32" y="48" font-size="31" font-weight="700" text-anchor="start">問題は、どの段階で直す？</text>
+<text x="32" y="88" font-size="23" font-weight="400" text-anchor="start">レイヤーは責任の区分です。モデル性能の順位ではありません。</text>
+<rect x="32" y="120" width="590" height="104" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="158" font-size="26" font-weight="700" text-anchor="start">L0  目的と委任</text>
+<text x="50" y="194" font-size="22" font-weight="400" text-anchor="start">何を目指し、どこまで任せるか。</text>
+<rect x="32" y="246" width="590" height="104" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="284" font-size="26" font-weight="700" text-anchor="start">L1  仕様</text>
+<text x="50" y="320" font-size="22" font-weight="400" text-anchor="start">必要な動作と、受け入れる条件。</text>
+<rect x="32" y="372" width="590" height="104" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="410" font-size="26" font-weight="700" text-anchor="start">L2  開発のルール</text>
+<text x="50" y="446" font-size="22" font-weight="400" text-anchor="start">検証、権限、予算、許容する未完了。</text>
+<rect x="32" y="498" width="590" height="174" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="536" font-size="26" font-weight="700" text-anchor="start">L3  実行</text>
+<polyline points="327,553 327,651" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="50" y="584" font-size="24" font-weight="700" text-anchor="start">L3A  AIによる作業</text>
+<text x="50" y="620" font-size="22" font-weight="400" text-anchor="start">範囲を決めて、</text>
+<text x="50" y="651" font-size="22" font-weight="400" text-anchor="start">設計・実装する。</text>
+<text x="346" y="584" font-size="24" font-weight="700" text-anchor="start">L3B  決定的な処理</text>
+<text x="346" y="620" font-size="22" font-weight="400" text-anchor="start">既知の手順や</text>
+<text x="346" y="651" font-size="22" font-weight="400" text-anchor="start">コマンドを実行する。</text>
+<rect x="32" y="694" width="590" height="104" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="732" font-size="26" font-weight="700" text-anchor="start">L4  独立した検証</text>
+<text x="50" y="768" font-size="22" font-weight="400" text-anchor="start">実際の証拠と、残る不足を確かめる。</text>
+<rect x="32" y="820" width="590" height="104" rx="8" fill="white" stroke="#252525" stroke-width="2.5"/>
+<text x="50" y="858" font-size="26" font-weight="700" text-anchor="start">L5  公開と運用</text>
+<text x="50" y="894" font-size="22" font-weight="400" text-anchor="start">マージ、配備、監視、復旧。</text>
+<polyline points="622,746 664,746 664,298 626,298" fill="none" stroke="#252525" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<text x="32" y="970" font-size="23" font-weight="400" text-anchor="start">テストで見つかった問題でも、原因が仕様ならL1へ戻します。</text>
+<text x="32" y="1065" font-size="21" font-weight="400" text-anchor="start">例：実装の誤り→L3A、実行環境の故障→L3B、</text>
+<text x="32" y="1094" font-size="21" font-weight="400" text-anchor="start">判定基準の誤り→L4。原因を確かめてから変更します。 </text>
+</g>
+</svg>

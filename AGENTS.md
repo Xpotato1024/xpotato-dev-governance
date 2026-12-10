@@ -13,6 +13,18 @@ protected change. Keep independent work moving when one branch is blocked.
 Authorization, external policy and independent acceptance remain separate from
 model capability and task planning.
 
+For human-facing documentation, apply CON-007. Name the intended reader and first
+task; do not assume access to this development conversation or a sibling project.
+Keep user guidance, operational reference and code-origin history on distinct
+reading paths. Required license notices and actual compatibility limits must stay.
+Execute the published first-use example itself. A reviewer without development
+history must also explain the product, complete that path and interpret its result;
+matching translations, runnable fixtures and green CI do not prove comprehension.
+
+Only records explicitly marked `bootstrap: true` may seed another project. Do
+not export project-specific permissions, model selections or source-path maps.
+New local records are not reusable defaults unless that decision is explicit.
+
 For XDG itself, ADR-003 records the user's implementation and merge delegation.
 The required product inventory is `governance/development-target.json`; its
 metadata cannot close an obligation. Record discoveries, run independent audits,

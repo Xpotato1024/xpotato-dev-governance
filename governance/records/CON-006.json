@@ -14,5 +14,6 @@
     "contract_file": "governance/contracts/execution-budget.json",
     "generated": "generated/execution-budget",
     "purpose": "XDG checks its own declared execution and context budgets through its typed contract engine."
-  }
+  },
+  "bootstrap": false
 }

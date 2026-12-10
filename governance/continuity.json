@@ -211,13 +211,19 @@
       "record_ids": [
         "POL-001",
         "CON-004",
-        "POL-008"
+        "POL-008",
+        "CON-007"
       ],
-      "title": "CLI/MCP and independent hub adapter",
+      "title": "CLI/MCP, independent integration and readable first-use documentation",
       "criteria": [
         {
           "id": "OBL-008-AC1",
-          "statement": "Documented install and real integration journey pass in declared supported environments; hub remains optional.",
+          "statement": "Documented installation and real integration pass in supported environments without requiring another application.",
+          "verification": "independent_hybrid"
+        },
+        {
+          "id": "OBL-008-AC2",
+          "statement": "An independent reader without development history can explain the product, complete the published first-use path and distinguish check success from authorized completion. Published diagrams and language versions are consistent.",
           "verification": "independent_hybrid"
         }
       ]

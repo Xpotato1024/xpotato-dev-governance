@@ -9,5 +9,6 @@
   "data": {
     "approach": "prose-only"
   },
-  "rationale": "Illustrative predecessor; not an actual adopted policy."
+  "rationale": "Illustrative predecessor; not an actual adopted policy.",
+  "bootstrap": true
 }

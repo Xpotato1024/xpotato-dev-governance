@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "id": "XDG-0.2",
-  "goal": "Complete the independently usable XDG functions discussed with the user and apply them to XDG development itself",
+  "goal": "Provide independently usable development governance and apply its contracts, verification and independent acceptance to XDG itself",
   "authorization": {
     "source": "User instruction, 2026-12-10 JST",
     "implementation": "All discussed XDG functions; merge authorized; corrections by hotfix",
-    "hub_changes": "Not required; Hub remains an independent consumer"
+    "consumer_changes": "Not required; Consumer applications have independent release cycles"
   },
   "supported_environments": [
     "Linux with Python 3.10+ and Git",
@@ -101,7 +101,7 @@
     {
       "id": "CAP-10",
       "obligation": "OBL-008",
-      "acceptance": "Installable CLI, MCP stdio, independent consumer integration and no Hub runtime/build dependency",
+      "acceptance": "Installable CLI, MCP stdio and independent consumer integration without another application as a build or runtime prerequisite",
       "verification": [
         "tests/test_mcp.py",
         "tests/test_project.py",
@@ -127,6 +127,18 @@
       "verification": [
         "scripts/acceptance.py",
         "docs/development-acceptance.md"
+      ],
+      "state": "runtime_evidence_required"
+    },
+    {
+      "id": "CAP-13",
+      "obligation": "OBL-008",
+      "acceptance": "A newcomer can understand the product without development history, follow the published first-use example, interpret failure/success and recognize the independent-acceptance boundary; diagrams and translations agree with the implementation",
+      "verification": [
+        "scripts/acceptance.py",
+        "scripts/check_documentation.py",
+        "docs/getting-started.md",
+        "docs/visual-guide.md"
       ],
       "state": "runtime_evidence_required"
     }

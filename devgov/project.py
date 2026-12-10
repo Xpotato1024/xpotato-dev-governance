@@ -24,15 +24,34 @@ def initialize_project(root, project_id, goal, criterion, argv):
     try:
         governance = temporary / "governance"
         governance.mkdir()
-        shutil.copy2(source / "framework.json", governance / "framework.json")
-        shutil.copytree(source / "records", governance / "records")
-        # XDG's implementation, merge and publication delegations must not become
-        # another project's permission grants through the bootstrap template.
-        for name in ("ADR-003.json", "ADR-004.json", "CON-006.json"):
-            (governance / "records" / name).unlink(missing_ok=True)
-        project = read_json(source / "project.json")
-        project.update({"id": project_id, "status": "configured"})
-        project["components"]["application"] = ["*"]
+        framework = read_json(source / "framework.json")
+        # Discovery examples from XDG development are not this project's choices
+        # or qualifications. Operators explicitly configure their own catalog.
+        catalog = framework["model_catalog"]
+        catalog.update({"status": "unconfigured", "as_of": None, "models": [], "sources": {}})
+        catalog["resident_products"]["examples"] = []
+        (governance / "framework.json").write_bytes(canonical(framework) + b"\n")
+        (governance / "records").mkdir()
+        # Export only records explicitly designated as reusable. A new local
+        # decision or grant stays local unless its author opts it in deliberately.
+        for path in sorted((source / "records").glob("*.json")):
+            record = read_json(path)
+            if record.get("bootstrap") is True:
+                shutil.copy2(path, governance / "records" / path.name)
+        project = {
+            "schema_version": 1, "id": project_id, "status": "configured",
+            "components": {
+                "application": ["*"],
+                "runtime": ["src/*", "app/*", "lib/*"],
+                "verification": ["tests/*", ".github/*"],
+                "governance": ["governance/*"],
+                "documentation": ["README*.md", "AGENTS*.md", "CONTRIBUTING*.md", "docs/*"],
+                "packaging": ["pyproject.toml", "package.json", "LICENSE", "NOTICE"],
+                "node_core": []
+            },
+            "protected_paths": ["governance/*", "tests/*", ".github/*", "AGENTS*.md", "LICENSE", "NOTICE"],
+            "budgets": read_json(source / "project.json")["budgets"]
+        }
         project["checks"] = {"CHK-PROJECT": {"layer": "acceptance", "argv": argv,
                              "timeout_s": 60, "covers": ["REQ-PROJECT"]}}
         project["stages"] = {name: {"budget_s": 70, "checks": ["CHK-PROJECT"]}
