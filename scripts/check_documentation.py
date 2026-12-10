@@ -11,14 +11,23 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 FENCES = re.compile(r"```[^\n]*\n(.*?)```", re.S)
 LINKS = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+# Keep the original uppercase namespace. Mixed-case names start with a
+# number in this registry, so ordinary phrases such as "cap-based" stay valid.
 INTERNAL_HISTORY_IDS = re.compile(
-    r"(?<![A-Za-z0-9_])(?:(?:OBL|CAP)-[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*|AC[0-9]+)"
-    r"(?![A-Za-z0-9_])")
+    r"(?<![A-Za-z0-9_])(?:(?:OBL-|CAP-|(?i:obl-|cap-)(?=[0-9]))"
+    r"[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*|(?i:AC)[0-9]+)(?![A-Za-z0-9_])", re.ASCII)
+
+
+def normalize_history_ids(line):
+    """Normalize compatibility forms and dash punctuation for lint only."""
+    return "".join("-" if unicodedata.category(c) == "Pd" or c == "\u2212" else c
+                   for c in unicodedata.normalize("NFKC", line))
 
 
 def document_pairs(root):
@@ -62,7 +71,9 @@ def check_audience(relative, body):
     prose = FENCES.sub(lambda match: "\n" * match.group(0).count("\n"), body)
     errors = []
     for number, line in enumerate(prose.splitlines(), 1):
-        identifiers = sorted(set(INTERNAL_HISTORY_IDS.findall(line)))
+        # NFKC may turn an adjacent full-width letter into an ASCII word character.
+        identifiers = sorted(set(INTERNAL_HISTORY_IDS.findall(line)).union(
+            INTERNAL_HISTORY_IDS.findall(normalize_history_ids(line))))
         if identifiers:
             errors.append(
                 f"Internal development reference in public guide: {relative}:{number}: "

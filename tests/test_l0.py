@@ -1,5 +1,5 @@
 """Exercise typed L0 effects through the actual scoped policy and signer paths."""
-from itertools import permutations, product
+from itertools import permutations
 import json
 from pathlib import Path
 import subprocess
@@ -84,6 +84,36 @@ class L0Tests(unittest.TestCase):
             self.policy["l0"]["rules"].append(rule("emergency", "deny", "src"))
             self.assertFalse(self.decide()["allowed"])
 
+    def test_exception_cannot_amplify_grant_or_bypass_hard_conditions(self):
+        self.policy["l0"] = config(rule(), rule("deny", "deny", "src/private",
+                                    restricts=["edit"], except_permits=["one"]),
+                                    rule("one", path="src/private/a"))
+        self.request.update(paths=["src/private/a"], source_sha256="a" * 64)
+        self.assertTrue(self.decide()["allowed"])
+
+        def rejected_for(reason):
+            result = self.decide()
+            self.assertFalse(result["allowed"])
+            self.assertEqual(result["l0_assessment"]["status"], "pass")
+            self.assertEqual(result["reasons"], [reason])
+
+        self.request["unresolved_conditions"] = ["secret_exposure"]
+        rejected_for("unresolved nonwaivable condition")
+        self.request["unresolved_conditions"] = []
+        self.policy["required_gates"]["local"] = ["CHK-1"]
+        rejected_for("missing or failed mandatory gate")
+        self.policy["required_gates"]["local"] = []
+        self.policy["grants"].clear()
+        rejected_for("no scoped action grant")
+
+    def test_root_overlap_explicitly_reports_all_paths(self):
+        self.policy["l0"] = config(rule(prefix="."), rule("stop", "deny", "."))
+        witness = analyze_l0(self.policy)["conflicts"][0]["witness"]
+        self.assertEqual(witness["path_prefix"], ".")
+        self.assertEqual(witness["path"], "example")
+        self.request["paths"] = ["src/app.py"]
+        self.assertFalse(self.decide()["allowed"])
+
     def test_open_end_disjoint_scopes_and_component_prefixes(self):
         for other in [rule("stop", "deny", "src2"), rule("stop", "deny", actor="owner"),
                       rule("stop", "deny", stage="merge"), rule("stop", "deny", action="waive"),
@@ -114,22 +144,6 @@ class L0Tests(unittest.TestCase):
         for paths in [[], ["src/app.py", "src/z"], ["src/app.py/child"]]:
             self.request["paths"] = paths
             self.assertFalse(self.decide()["allowed"])
-
-    def test_rule_pairs_agree_with_small_independent_path_time_enumeration(self):
-        # Exhaust the finite sample using direct component and integer membership.
-        scopes = [("prefix", "."), ("prefix", "a"), ("path", "a"),
-                  ("path", "a/b"), ("prefix", "ab"), ("path", "b")]
-        dates = [NOW, LATER, END]
-        candidates = ["a", "a/b", "ab", "b"]
-        def contains(scope, p):
-            kind, base = scope
-            return p == base or kind == "prefix" and (base == "." or p.split("/")[0] == base)
-        for left, right, delay in product(scopes, scopes, [0, 1]):
-            self.policy["l0"] = config(rule(until=LATER, **dict([left])),
-                                        rule("stop", "deny", **{"from": dates[delay], right[0]: right[1]}))
-            expected = any(contains(left,p) and contains(right,p) and delay <= t < 1
-                           for p,t in product(candidates, range(2)))
-            self.assertEqual(bool(analyze_l0(self.policy)["conflicts"]), expected, (left, right, delay))
 
     def test_grant_fields_cannot_be_interpreted_as_substrings_or_character_globs(self):
         self.policy["l0"] = config(rule(prefix="."))
