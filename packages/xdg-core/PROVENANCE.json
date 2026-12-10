@@ -14,7 +14,7 @@
       "path": "test/delegated-execution-evidence.test.mjs",
       "origin_path": "apps/local-hub/domain/delegated-execution-evidence.test.mjs",
       "origin_blob_sha": "24e03c1dbe5005f624d815267565775c87cd4ea5",
-      "notes": "Modified import path; original assertions retained."
+      "notes": "Modified import path; original assertions retained. Added explicit upstream attribution and modification notice."
     },
     {
       "path": "src/assignment-advisor.mjs",
@@ -26,7 +26,7 @@
       "path": "test/assignment-advisor.test.mjs",
       "origin_path": "apps/local-hub/domain/assignment-advisor.test.mjs",
       "origin_blob_sha": "91c14d92d58014c3f1606558a69e478c05936d9e",
-      "notes": "Modified import path; original assertions retained."
+      "notes": "Modified import path; original assertions retained. Added explicit upstream attribution and modification notice."
     },
     {
       "path": "src/review-evidence.mjs",
@@ -44,7 +44,7 @@
       "path": "test/shadow-permit.test.mjs",
       "origin_path": "packages/hub-review-permit/permit.test.mjs",
       "origin_blob_sha": "283af0083e23612b8d94aa642a76aef11a5a10d7",
-      "notes": "Modified import path; original assertions retained."
+      "notes": "Modified import path; original assertions retained. Added explicit upstream attribution and modification notice."
     },
     {
       "path": "licenses/hub/LICENSE",

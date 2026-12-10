@@ -1,3 +1,6 @@
+// Modified from Xpotato-Hub packages/hub-review-permit/permit.test.mjs.
+// Import path adapted for XDG; original assertions retained.
+// Copyright (c) 2026 The Xpotato-Hub Authors; see ../licenses/hub.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { evaluateShadow, PERMIT_TTL_MS, recordApproval, SHADOW_SCOPE } from '../src/internal/shadow-permit.mjs'

@@ -1,3 +1,6 @@
+// Modified from Xpotato-Hub apps/local-hub/domain/delegated-execution-evidence.test.mjs.
+// Import path adapted for XDG; original assertions retained.
+// Copyright (c) 2026 The Xpotato-Hub Authors; see ../licenses/hub.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { classifyDelegatedExecutionEvidence } from '../src/delegated-execution-evidence.mjs';

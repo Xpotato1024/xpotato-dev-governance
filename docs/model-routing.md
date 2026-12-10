@@ -1,5 +1,7 @@
 # Workload classes and model assignment (draft)
 
+[English](model-routing.md) | [日本語](ja/model-routing.md)
+
 The canonical policy is POL-005; the dated, non-qualified model catalog is
 POL-006. Model role, workload class, capability and authority are orthogonal.
 Do not turn the illustrative class assignment into a universal performance

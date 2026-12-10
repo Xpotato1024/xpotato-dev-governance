@@ -21,6 +21,7 @@ class ProjectTests(unittest.TestCase):
             self.assertEqual(result["snapshot"], registry.snapshot)
             self.assertEqual(registry.continuity["obligations"][0]["criteria"][0]["statement"], "Export and re-import real UTF-8 rows")
             self.assertNotIn("ADR-003", registry.records)
+            self.assertNotIn("ADR-004", registry.records)
             self.assertEqual(registry.project["checks"]["CHK-PROJECT"]["argv"], ["python3", "-m", "unittest"])
             with self.assertRaisesRegex(ValueError, "already exists"):
                 initialize_project(root, "other", "new", "new", ["true"])

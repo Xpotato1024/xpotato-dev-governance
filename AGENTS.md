@@ -1,5 +1,7 @@
 # Agent entry point
 
+[English](AGENTS.md) | [日本語](AGENTS.ja.md)
+
 Read the canonical registry and the applicable scoped context before changing a
 candidate. Install this package and its declared dependencies in a virtual
 environment. Use `xdg validate`, `xdg context --path PATH` and `xdg plan --stage local`;

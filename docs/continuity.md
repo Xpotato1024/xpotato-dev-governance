@@ -1,5 +1,7 @@
 # Target-level completion and bounded continuous development
 
+[English](continuity.md) | [日本語](ja/continuity.md)
+
 POL-007 and CON-004 define the continuity contract; governance/continuity.json
 is the machine-readable product target and obligation inventory.
 The roadmap is explanatory, not the queue. ADR-003 records the user-authorized

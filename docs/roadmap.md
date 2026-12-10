@@ -1,5 +1,7 @@
 # Product boundary and further work
 
+[English](roadmap.md) | [日本語](ja/roadmap.md)
+
 XDG 0.2 implements the required product target in `governance/continuity.json`:
 typed contracts, scoped context, trusted policy, actual verification, durable
 continuation/recovery, qualified execution routing, independent completion,

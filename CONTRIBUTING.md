@@ -1,0 +1,68 @@
+# Contributing to XDG
+
+[English](CONTRIBUTING.md) | [日本語](CONTRIBUTING.ja.md)
+
+Use an [issue](https://github.com/Xpotato1024/xpotato-dev-governance/issues)
+to describe a reproducible bug, a missing capability, or a proposed improvement.
+Include the expected behavior, observed behavior, relevant XDG version or commit,
+and a minimal example. Remove credentials and private project data from reports.
+
+## Set up and check a change
+
+Read [AGENTS.md](AGENTS.md) and the applicable
+[documentation](docs/README.md). XDG develops against its own governance registry.
+Linux and Windows through WSL are the acceptance-verified environments. Developing
+this repository requires Python 3.10+, Git, Node.js 24+ and npm.
+
+```sh
+git clone https://github.com/Xpotato1024/xpotato-dev-governance.git
+cd xpotato-dev-governance
+python3 -m venv .venv
+.venv/bin/python -m pip install ".[dev]"
+.venv/bin/xdg --root . validate
+.venv/bin/xdg --root . context --path README.md
+.venv/bin/xdg --root . plan --stage local
+.venv/bin/xdg --root . verify --stage local
+```
+
+Use the file you intend to change in `context --path`. On a Debian/Ubuntu system
+without `ensurepip`, install its `python3-venv` package or use an installed `uv`
+with `uv venv --seed .venv`. Before opening a pull request, run the declared PR
+plan and include the result with the explanation of your change:
+
+```sh
+.venv/bin/xdg --root . verify --stage pr
+```
+
+The plan includes a separate installed Python consumer and a packed Node consumer.
+The command writes receipts and logs under `.evidence/`. These are local
+observations; independent review and authorization remain separate. Do not commit
+private keys, provider credentials, host databases or execution artifacts.
+
+## Keep changes reviewable
+
+- Explain the problem, the intended behavior, and how the change was verified.
+- Preserve the separation of implementation, policy and independent acceptance.
+  A green test run or an agent's completion message is not release authorization.
+- Keep contracts and generated artifacts consistent. Add a meaningful regression
+  check for a demonstrated behavioral defect; prose-only edits do not need tests
+  that merely repeat the new wording.
+- Update English and Japanese document pairs together. Preserve command names,
+  schema keys and record IDs; both languages describe the same implementation.
+- Keep new work within the stated scope. Record required gaps rather than silently
+  dropping them, and distinguish optional improvements from release requirements.
+
+## License and imported material
+
+Contributions intentionally submitted for inclusion are covered by
+[Apache License 2.0](LICENSE), subject to its contribution terms and any applicable
+separate agreement. Retain attribution and license notices for imported material.
+
+Hub-derived code has a pinned [provenance record](packages/xdg-core/PROVENANCE.json),
+[license](packages/xdg-core/licenses/hub/LICENSE) and
+[notice](packages/xdg-core/licenses/hub/NOTICE). Record changes to imported files
+and retain prominent modification notices. Do not replace the frozen source with
+an automatic moving-branch synchronization.
+
+The public GitHub repository and local distribution builds do not imply a PyPI or
+npm release. The Node package's `private: true` prevents accidental npm publishing.

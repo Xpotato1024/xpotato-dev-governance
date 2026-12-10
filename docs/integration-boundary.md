@@ -1,10 +1,14 @@
 # Independent XDG and future Hub integration
 
+[English](integration-boundary.md) | [日本語](ja/integration-boundary.md)
+
 The optional `devgov verify` CLI executes a project's declared mechanical checks.
 The independently replaceable `devgov.host` adapter adds single-machine durable
-claims, dispatch and completion when no Hub host is available. Its receipts are untrusted local observations; it
-does not move scheduler, identity, agent dispatch or permit ownership into the
-XDG core. Consumers can use the pure evaluators without running this adapter.
+claims, dispatch and completion when no Hub host is available. Mechanical check
+results remain local observations; the durable host validates acceptance receipts
+through its configured external policy and evidence authority. Scheduler, identity,
+agent dispatch and permit ownership remain host responsibilities, outside the pure
+XDG evaluators. Consumers can use those evaluators without running this adapter.
 
 The canonical integration contract is POL-008 / CON-005.
 Hub's implementation is still evolving. XDG is allowed to reuse pinned,
@@ -36,8 +40,9 @@ keeps the old transaction adapter internal for parity tests. Original test
 assertions are retained; added public tests ensure evidence assessment cannot
 grant authority. A synthetic CI display adapter and operational work-claim,
 role roster, scheduler and runner code were deliberately not imported.
-Upstream source file/blob mapping, license and notice are in PROVENANCE.json
-and licenses/hub. The copied Node API is versioned separately; no package registry publication is implied.
+Upstream source file/blob mapping, license and notice are in
+[PROVENANCE.json](../packages/xdg-core/PROVENANCE.json) and
+[licenses/hub](../packages/xdg-core/licenses/hub). The copied Node API is versioned separately; no package registry publication is implied.
 
 Keep the temporary duplicate source in separate repositories during independent
 development, but do not maintain permanent bidirectional synchronization.

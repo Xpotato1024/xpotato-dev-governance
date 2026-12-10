@@ -1,5 +1,7 @@
 # Verification architecture
 
+[English](verification.md) | [日本語](ja/verification.md)
+
 Define review acceptance criteria and test strategy before writing tests.
 Mechanical obligations must be executed, semantic obligations independently
 reviewed. Findings should include requirement/contract ID, candidate revision,
@@ -45,8 +47,9 @@ untracked files are fingerprinted, including deletions and executable modes.
 Ignored dependencies and external symlink targets are outside that fingerprint.
 Submodules and special source files are unsupported.
 
-Execution currently requires Linux, macOS or WSL. This optional local host adapter
-runs trusted project commands with the invoking user's permissions. It provides
+Execution uses POSIX process facilities. Linux and WSL are acceptance-verified;
+macOS has not been verified by the installed-consumer acceptance procedure. This
+optional local host adapter runs trusted project commands with the invoking user's permissions. It provides
 local observations, not an immutable sandbox, attestation or semantic acceptance.
 A change restored inside a single check can escape snapshot comparisons.
 `overall_approval` and completion/authentication flags remain false. CI uses this

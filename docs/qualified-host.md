@@ -1,5 +1,7 @@
 # Qualified models in the durable host
 
+[English](qualified-host.md) | [日本語](ja/qualified-host.md)
+
 `xdg host run --routing /absolute/host-state/routing.json` connects task selection,
 independent qualification, actual provider execution and the durable review queue.
 The routing file, action policy, authority keys and host database belong outside
