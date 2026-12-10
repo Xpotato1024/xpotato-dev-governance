@@ -189,7 +189,7 @@ def run_verification(registry, stage, output_dir):
     observed_source_change = False
     for index, declared in enumerate(plan["checks"], 1):
         argv = [sys.executable if value == "{python}" else value for value in declared["argv"]]
-        receipt = {"id": declared["id"], "argv": argv, "layer": declared["layer"],
+        receipt = {"id": declared["id"], "declared_argv": declared["argv"], "argv": argv, "layer": declared["layer"],
                    "covers": declared["covers"], "declared_timeout_s": declared["timeout_s"]}
         remaining = plan["budget_s"] - (time.monotonic() - started)
         if remaining <= 0:
@@ -205,7 +205,7 @@ def run_verification(registry, stage, output_dir):
             if argv[0] == sys.executable:
                 # -I and -E ignore the environment on direct Python checks.
                 argv = [argv[0], "-X", f"pycache_prefix={cache}", *argv[1:]]
-            receipt.update(declared_argv=declared["argv"], argv=argv)
+            receipt["argv"] = argv
             result = _execute(argv, root, stdout_path, stderr_path, timeout, env=env)
         logs = {name: {"path": path.name, "sha256": _sha256(path),
                        "captured_bytes": result["captured_bytes"][name],

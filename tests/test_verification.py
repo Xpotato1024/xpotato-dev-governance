@@ -75,6 +75,10 @@ class VerificationTests(unittest.TestCase):
         self.assertTrue(result["source_unchanged"])
         self.assertEqual(result["status"], "failed")
         self.assertEqual([item["exit_code"] for item in result["checks"]], [7] * len(cases))
+        for item, declared in zip(result["checks"], cases):
+            self.assertEqual(item["declared_argv"], declared["argv"])
+            self.assertEqual(item["argv"][1], "-X")
+            self.assertTrue(item["argv"][2].startswith("pycache_prefix="))
         self.assertEqual(cache.read_bytes(), original)
 
     def test_each_check_has_a_private_temporary_python_cache(self):
