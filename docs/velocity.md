@@ -2,85 +2,50 @@
 
 [English](velocity.md) | [日本語](ja/velocity.md)
 
-Use this page when a team is spending too much time polishing low-value details,
-or when an agent ends work while required functionality is still missing. XDG
-supports a clear completion boundary: mandatory requirements must hold; some
-optional work may be rejected or deferred under explicit conditions.
+When planning or reviewing a change, identify the promised outcome and choose
+the risk profile before execution. A CSV export must preserve every promised
+record. Further speedups can wait once the agreed time limit is met.
 
-## Separate a required gap from an optional improvement
+## Keep the completion boundary
 
-For a CSV exporter, preserving the promised records is a required behavior. A
-faster implementation may be an optional optimization if the existing one meets
-the agreed time limit. A failing required round-trip check cannot be reclassified
-as optional merely because repairing it is difficult.
+Keep missing behavior or independent acceptance open. Repair it or investigate.
+Isolate experiments with a question, limits and an exit condition. Never lower
+the risk profile to pass. At a session limit, [save and resume](continuity.md).
+Reject low-value optional work or stop polishing an accepted result.
 
-| Situation | Permitted decision |
-| --- | --- |
-| A required behavior or independent acceptance is missing | Keep the target open and repair or investigate. |
-| A nonblocking defect or technical debt is within delegated risk limits | Repair it or obtain a scoped, expiring deferral. |
-| A proposed improvement has insufficient value for this target | Reject it explicitly or keep it outside the required scope. |
-| An uncertain idea needs an experiment | Define an isolated prototype, its question, limits and exit condition. |
-| A command or session reaches its execution budget | Save unfinished work and resume or replan; do not mark it complete. |
+For permitted debt, record owner, scope, reason, risk, evidence, approver,
+stage, deadline and exit condition. [Policy](policy-contracts.md) checks both
+individual and aggregate risk. The [host](local-host.md) retains review dates.
+Recheck scope, source and expiry. Deferral cannot waive a mandatory check,
+unauthorized access, secret exposure or missing independent acceptance.
 
-Quality, continued development, authority and delivery time are all objectives.
-Within the agreed requirements, minimize the whole time to an accepted result:
-waiting, context retrieval, review, CI, rework and human interruption count too.
-Code volume and a green but irrelevant test are not measures of delivered value.
+## Simplify what you touch
 
-## Choose the risk conditions before execution
+When work repeats, costs rise or requirements change, ask what would break
+or go undetected if you removed it. Use the existing review.
 
-A project's policy distinguishes an isolated prototype, a standard change and a
-critical change. A prototype can test an assumption without claiming production
-readiness. A standard change can allow limited debt. Critical work needs the
-stronger evidence declared by its policy. An agent may not downgrade the profile
-to avoid a failing check.
+| Area | Try first | Preserve |
+| --- | --- | --- |
+| Rules and agent instructions | Point to one decision or automate a deterministic check | Authority boundaries and independent judgment |
+| Code and dependencies | Reuse existing behavior or remove an unused path | Callers, compatibility and independent verifiers |
+| Docs | Link to one reference for details | A runnable first task in each language |
+| Tests | Share setup and table-driven cases | Each failure mode and its expected reason |
 
-## Review existing rules, tests and code when changing them
+Before [merging or retiring records](context.md), trace their obligations.
+Replay successful cases and old failures, including a deliberately broken
+input or implementation where useful. Confirm where each guarantee survives
+or who authorized its end. Inactivity alone proves little. For a remaining gap,
+identify the extra protection, recurring cost and when it can be removed.
 
-Ask what would break or go undetected if you removed the item. Reuse the
-cheapest sufficient check. Extend it for a new failure mode. Keep separate
-checks when they protect different boundaries or require independent judgment.
-For example, one table can cover overlapping and adjacent time intervals.
-Keep the test that a real operation still fails without a grant.
+Compare the diff, context size, check time, rework, escaped faults, actual
+questions and waiting time. Separate estimates from observations. Avoid quotas.
 
-Before consolidating, replay the old failure cases against the replacement
-and compare the reasons for each decision. Retire an obsolete control only
-after confirming its requirement has ended or identifying where it is now
-enforced. Use the existing review to record the evidence and obtain any
-required approval. A quiet check may protect against a rare failure.
+## Ask once about the same pending decision
 
-Let tools handle deterministic checks and agents investigate within their
-delegation. A host can group repeated notifications about the same unresolved
-policy conflict, scope and policy version into one question. Show the affected
-operations and the consequences of each choice. Recheck each operation and
-keep independent evidence and required signatures bound to the exact request.
-Track repeated questions and time spent waiting alongside escaped defects.
-
-## Record a deferral that can be reconsidered
-
-A deferral needs an owner, scope, reason, risk assessment, supporting evidence,
-authorized approver, expiry or review deadline, exit condition and applicable
-stage. It is a decision to tolerate a bounded gap, not a passing test. Mandatory
-checks, unauthorized access, secret exposure and missing independent acceptance
-cannot be waived by this mechanism.
-
-XDG checks both individual deferrals and their combined count and risk. A changed
-scope, expired approval or changed source can invalidate a deferral. The host
-retains deferred work and its next review time instead of forgetting it when an
-agent session ends. See [contracts and permissions](policy-contracts.md) and
-[local host deferrals](local-host.md).
-
-## Stop when the agreed outcome is accepted
-
-Evaluate mandatory checks, review remaining risks, and choose among acceptance,
-repair, an isolated experiment, authorized deferral or rejection. Continue while a
-required gap remains. Stop optional polishing when the additional benefit no
-longer justifies its cost. Escalate only decisions outside the team's delegation;
-ordinary investigation does not automatically require a human interruption.
-
-Track time to first feedback, total cycle time, cost, rework, waiting, escaped
-defects and the age of deferred work. Establish project-specific baselines and
-budgets rather than universal percentages. Parallel independent work, reuse
-valid results for the same source, and use existing compiler or CI capabilities
-before adding another service. [Continuation](continuity.md) describes how to
-retain work while the current execution is paused.
+Machines check deterministic facts. Agents investigate within delegation.
+Keep independent acceptance separate. Send only unresolved policy choices
+outside delegation to [L0](l0.md), with consequences and affected operations.
+A host may group pending notices with the same `notification_key` until the
+decision changes or expires. The key binds the full policy, request (ignoring
+path order) and conflict assessment. Without a key, keep them separate. Reevaluate
+each operation with its own evidence and signatures. A key grants no authority.

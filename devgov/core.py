@@ -17,6 +17,10 @@ def canonical(obj):
                       separators=(",", ":"), allow_nan=False).encode("utf-8")
 
 
+def digest(value):
+    return hashlib.sha256(canonical(value)).hexdigest()
+
+
 def read_json(path):
     def unique(items):
         out = {}
@@ -75,8 +79,8 @@ class Registry:
         unique_ids(rows)
         self.records = {r["id"]: r for r in rows}
         self.validate()
-        self.snapshot = hashlib.sha256(canonical([self.framework, self.project, self.records, self.continuity,
-                                                  self.development_target, self.contracts])).hexdigest()
+        self.snapshot = digest([self.framework, self.project, self.records, self.continuity,
+                                self.development_target, self.contracts])
 
     def validate(self):
         f, p, records = self.framework, self.project, self.records
@@ -84,7 +88,7 @@ class Registry:
         require(unique_ids(f["principles"]) == {f"P{i:02}" for i in range(1,15)}, "principle IDs")
         require(unique_ids(f["layers"]) == {f"L{i}" for i in range(6)}, "layer IDs")
         roles = unique_ids(f["roles"])
-        from .continuity import validate_manifest
+        from .continuity import nonblank, validate_manifest
         validate_manifest(self.continuity, records, roles)
         if self.development_target is not None:
             target = self.development_target
@@ -133,24 +137,31 @@ class Registry:
         for key, r in records.items():
             require("bootstrap" not in r or type(r["bootstrap"]) is bool,
                     f"bootstrap export must be an explicit boolean: {key}")
-            require(r["status"] in {"active","superseded"}, f"invalid status: {key}")
+            require(r["status"] in {"active","superseded","retired"}, f"invalid status: {key}")
             require(r["kind"] in {"decision","policy","contract","requirement"}, f"invalid kind: {key}")
             scope = r["scope"]
             require(scope == ["*"] or (scope and set(scope) <= set(p["components"])), f"invalid scope: {key}")
             deps = r["depends_on"]
             require(set(deps) <= set(records), f"unknown dependency: {key}")
             require(not active(r) or all(active(records[d]) for d in deps), f"stale dependency: {key}")
-            if "supersedes" in r:
-                prior = r["supersedes"]
-                require(prior in records and prior not in successors, f"invalid predecessor: {key}")
-                require(records[prior]["status"] == "superseded" and records[prior]["kind"] == r["kind"], f"invalid supersession: {key}")
-                successors[prior] = key
+            prior = r.get("supersedes", [])
+            if isinstance(prior, str):
+                prior = [prior]
+            require(isinstance(prior, list) and ("supersedes" not in r or prior), f"invalid predecessor: {key}")
+            if len(prior) > 1 or r["status"] == "retired":
+                require(nonblank(r.get("rationale")), f"missing rationale: {key}")
+            for predecessor in prior:
+                require(isinstance(predecessor, str) and predecessor in records and predecessor not in successors,
+                        f"invalid predecessor: {key}")
+                old = records[predecessor]
+                require(old["status"] == "superseded" and old["kind"] == r["kind"], f"invalid supersession: {key}")
+                successors[predecessor] = key
             ref = r["data"].get("ref")
             if ref:
                 self.resolve_ref(ref)
             if "contract_file" in r["data"]:
                 self.resolve_contract(r["data"]["contract_file"])
-        require(set(successors) == {k for k,r in records.items() if not active(r)}, "incomplete supersession")
+        require(set(successors) == {k for k,r in records.items() if r["status"] == "superseded"}, "incomplete supersession")
         acyclic({k:r["depends_on"] for k,r in records.items()})
         acyclic({k:[successors[k]] if k in successors else [] for k in records})
         for k, v in p["budgets"].items():
@@ -163,11 +174,12 @@ class Registry:
             require(sum(p["checks"][c]["timeout_s"] for c in s["checks"]) <= s["budget_s"], f"stage budget exceeded: {stage}")
             scheduled.update(s["checks"])
         require(scheduled == set(p["checks"]), "unscheduled checks")
+        live = set(self.graph())
         for k,c in p["checks"].items():
             require(type(c["timeout_s"]) is int and c["timeout_s"]>0, f"invalid timeout: {k}")
             require(c["layer"] in f["test_strategy"]["layers"], f"invalid layer: {k}")
             require(c["argv"] and all(isinstance(v,str) and v for v in c["argv"]), f"invalid argv: {k}")
-            require(c["covers"] and set(c["covers"]) <= {k for k,r in records.items() if active(r)}, f"invalid coverage: {k}")
+            require(c["covers"] and set(c["covers"]) <= live, f"invalid coverage: {k}")
 
     def resolve_ref(self, ref):
         require(ref.startswith("framework#/"), f"unsupported ref: {ref}")
@@ -199,6 +211,14 @@ class Registry:
     def graph(self):
         return {k:r["depends_on"] for k,r in self.records.items() if active(r)}
 
+    def active_record(self, key):
+        require(key in self.records and active(self.records[key]), "unknown active record")
+        return {k:v for k,v in self.records[key].items() if k not in {"rationale", "supersedes"}}
+
+    def affected_checks(self, records):
+        selected = set(records)
+        return {k:c for k,c in sorted(self.project["checks"].items()) if selected.intersection(c["covers"])}
+
     def context(self, paths, ids, limit=None):
         require(paths or ids, "select at least one path or ID")
         components = set()
@@ -210,19 +230,20 @@ class Registry:
                      if any(fnmatch.fnmatchcase(path, p) for p in pats)}
             require(found, f"unmapped path: {path}")
             components.update(found)
+        graph = self.graph()
         for key in ids:
-            require(key in self.graph(), f"unknown or inactive ID: {key}")
+            require(key in graph, f"unknown or inactive ID: {key}")
             components.update(x for x in self.records[key]["scope"] if x!="*")
-        selected = walk(self.graph(), set(ids) | {k for k,r in self.records.items() if active(r)
+        selected = walk(graph, set(ids) | {k for k,r in self.records.items() if active(r)
                          and (r["scope"]==["*"] or set(r["scope"]) & components)})
         resolved, contracts = [], {}
         for key in selected:
-            row = {k:v for k,v in self.records[key].items() if k not in {"rationale","supersedes"}}
+            row = self.active_record(key)
             resolved.append(row)
             if "contract_file" in row["data"]:
                 contract = self.resolve_contract(row["data"]["contract_file"])
                 contracts[contract["id"]] = contract
-        checks = {k:c for k,c in sorted(self.project["checks"].items()) if set(c["covers"]) & set(selected)}
+        checks = self.affected_checks(selected)
         packet = {"snapshot":self.snapshot,"components":sorted(components),
                   "records":resolved,
                   "resolved_refs":{ref:self.resolve_ref(ref) for ref in sorted({
@@ -298,7 +319,7 @@ def main(argv=None):
     c.add_argument("--id",action="append",default=[],help="additional record ID; repeat for multiple records")
     c.add_argument("--max-bytes",type=int,help="maximum UTF-8 bytes; reject overflow instead of truncating rules")
     sub.add_parser("record",help="read one canonical record, including historical records").add_argument("id",help="record ID")
-    sub.add_parser("impact",help="list active records affected by a record change").add_argument("id",help="changed record ID")
+    sub.add_parser("impact",help="list affected records, checks and linked obligations").add_argument("id",help="changed record ID")
     r=sub.add_parser("route",help="route a diagnosed failure to its responsible layer")
     r.add_argument("--detected",required=True,help="layer where the failure was observed")
     r.add_argument("--signal",required=True,help="diagnostic signal declared by the framework")
@@ -353,7 +374,10 @@ def main(argv=None):
         elif a.cmd=="record":
             out=reg.record(a.id)
         elif a.cmd=="impact":
-            out={"snapshot":reg.snapshot,"affected":reg.impact(a.id)}
+            affected = reg.impact(a.id)
+            out = {"snapshot": reg.snapshot, "affected": affected, "checks": list(reg.affected_checks(affected)),
+                   "obligations": sorted(o["id"] for o in reg.continuity["obligations"]
+                                         if set(o["record_ids"]).intersection(affected))}
         elif a.cmd=="route":
             out=reg.route(a.detected,a.signal,a.attempts)
         elif a.cmd=="model-candidates":

@@ -344,11 +344,13 @@ host attempt budgets. Other routes, unknown signals and exhausted budgets leave
 the work blocked with investigation queued. The standard `run_once` executor
 does not diagnose causes from command exit codes or timeouts.
 
-Failures retain a fingerprint, attempt count, detection layer and deterministic
-cause-routing proposal. An unexplained nonzero exit remains an unknown cause;
-it does not automatically select a larger model or blame the verifier.
-Repeated fingerprints produce a nonblocking codification finding requiring
-repair, deferral or rejection with independent evidence. A trusted governance
+Failures retain attempts, detection layer and routing. An unexplained nonzero
+exit leaves the cause unknown. Recurrence matches target, revision, snapshot,
+work kind, subject, phase, signal, status, reason and exit code. Earlier
+fingerprints remain in history with separate counts. A repeat opens a
+nonblocking finding (`codification_proposed`). Consider [reuse or
+simplification](velocity.md) before adding a control. Repair, defer or reject
+with independent evidence. A trusted governance
 owner can sign a `replan` receipt with the blocked work ID and an observation
 containing its reason; this supersedes the exhausted generation and creates a
 new one. Retries never silently reset their own attempt history.

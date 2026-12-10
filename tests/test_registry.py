@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 from devgov.core import Registry, canonical
+from devgov.context import retrieve_chunk
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -77,24 +78,41 @@ class RegistryTests(unittest.TestCase):
         self.assertFalse(p["overall_approval"])
         self.assertLessEqual(sum(c["timeout_s"] for c in p["checks"]),p["budget_s"])
 
-    def test_stale_dependency_rejected(self):
-        with tempfile.TemporaryDirectory() as d:
-            root=Path(d)
-            shutil.copytree(ROOT/"governance",root/"governance")
-            path=root/"governance/records/POL-001.json"
-            row=json.loads(path.read_text())
-            row["depends_on"]=["ADR-001"]
-            path.write_text(json.dumps(row))
-            with self.assertRaisesRegex(ValueError,"stale dependency"):
-                Registry(root)
+    def test_invalid_dependencies(self):
+        for key, dep, error in [("POL-001", "ADR-001", "stale dependency"), ("ADR-002", "POL-001", "cycle")]:
+            with self.subTest(key=key), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                shutil.copytree(ROOT/"governance", root/"governance")
+                path = root/"governance/records"/(key + ".json")
+                path.write_bytes(canonical(dict(self.r.records[key], depends_on=[dep])))
+                with self.assertRaisesRegex(ValueError, error):
+                    Registry(root)
 
-    def test_cycle_rejected(self):
-        with tempfile.TemporaryDirectory() as d:
-            root=Path(d)
-            shutil.copytree(ROOT/"governance",root/"governance")
-            path=root/"governance/records/ADR-002.json"
-            row=json.loads(path.read_text())
-            row["depends_on"]=["POL-001"]
-            path.write_text(json.dumps(row))
-            with self.assertRaisesRegex(ValueError,"cycle"):
-                Registry(root)
+    def test_merge_then_retire_keeps_history_out_of_live_context(self):
+        records = self.r.records
+        records["prior"] = dict(records["ADR-001"], id="prior")
+        merged = records["ADR-002"]
+        merged.update(supersedes=["ADR-001", "prior"], rationale="Both describe the same choice")
+        self.r.validate()
+        self.assertNotIn("supersedes", retrieve_chunk(self.r, "record:ADR-002")["value"])
+        for bad in ([], [None], ["missing"], ["prior", "prior"], ["ADR-001"], ["ADR-002"]):
+            merged["supersedes"] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.r.validate()
+        merged["supersedes"] = ["ADR-001", "prior"]
+        records["obsolete"] = dict(records["prior"], id="obsolete", status="retired", rationale=" ")
+        with self.assertRaisesRegex(ValueError, "rationale"):
+            self.r.validate()
+        records["obsolete"]["rationale"] = "Export format removed"
+        self.r.validate()
+        self.assertEqual(self.r.record("obsolete")["record"]["status"], "retired")
+        self.assertNotIn("obsolete", [r["id"] for r in self.r.context(["devgov/core.py"], [])["records"]])
+        with self.assertRaises(ValueError):
+            retrieve_chunk(self.r, "record:obsolete")
+        for key, reason in [("ADR-002", "stale dependency"), ("CON-006", "invalid coverage"),
+                            ("CON-008", "unresolved record")]:
+            row = records[key]
+            row.update(status="retired", rationale="Cannot silently drop a live reference")
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, reason):
+                self.r.validate()
+            row["status"] = "active"

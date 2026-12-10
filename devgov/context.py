@@ -7,11 +7,7 @@ from pathlib import Path, PurePosixPath
 import subprocess
 import time
 
-from .core import canonical, read_json, require
-
-
-def digest(value):
-    return hashlib.sha256(canonical(value)).hexdigest()
+from .core import canonical, digest, read_json, require
 
 
 def token_counter(identifier):
@@ -129,8 +125,7 @@ def build_packet(registry, task, max_tokens, tokenizer="tiktoken:cl100k_base", p
 def retrieve_chunk(registry, ref, expected_sha256=None):
     if ref.startswith("record:"):
         key = ref.split(":", 1)[1]
-        require(key in registry.records and registry.records[key]["status"] == "active", "unknown active record")
-        value = {k: v for k, v in registry.records[key].items() if k not in {"rationale", "supersedes"}}
+        value = registry.active_record(key)
     elif ref.startswith("ref:"):
         value = registry.resolve_ref(ref.split(":", 1)[1])
     elif ref.startswith("contract:"):

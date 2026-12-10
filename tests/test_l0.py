@@ -68,6 +68,25 @@ class L0Tests(unittest.TestCase):
         self.request["paths"].append("src/private/b")
         self.assertFalse(self.decide(LATER)["allowed"])
 
+    def test_notice_identity_does_not_authorize_or_mix_conflicts(self):
+        self.policy["l0"] = config(rule(), rule("stop", "deny", "src"))
+        self.request["paths"] = ["src/a", "src/b"]
+
+        def key(**changes):
+            request = {**self.request, **changes}
+            result = PolicyEngine(self.policy, self.authority).evaluate(request, NOW)
+            self.assertFalse(result["allowed"])
+            return result["l0_assessment"]["notification_key"]
+
+        original = key()
+        self.assertEqual(original, key(paths=["src/b", "src/a"]))
+        for change in ({"paths": ["src/a"]}, {"revision": "next"}, {"source_sha256": "a" * 64}):
+            self.assertNotEqual(original, key(**change))
+        self.policy["l0"]["rules"][1]["id"] = "another-stop"
+        self.assertNotEqual(original, key())
+        self.policy["l0"]["rules"][1]["restricts"] = ["edit"]
+        self.assertNotIn("notification_key", self.decide()["l0_assessment"])
+
     def test_explicit_restriction_and_narrow_exception_do_not_mask_another_deny(self):
         rows = [rule(), rule("deny", "deny", "src/private", restricts=["edit"], except_permits=["one"]),
                 rule("one", path="src/private/a", until=LATER)]

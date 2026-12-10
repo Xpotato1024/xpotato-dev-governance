@@ -1,12 +1,11 @@
 """Finite host-adopted L0 rules. Only the grant evaluator can authorize actions."""
 from dataclasses import dataclass
 from datetime import datetime
-from hashlib import sha256
 from pathlib import PurePosixPath
 import re
 import unicodedata
 
-from .core import canonical, require
+from .core import digest, require
 from .continuity import instant
 
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
@@ -200,7 +199,11 @@ def assess_l0(policy, principals, request, paths, now):
         effects.append((bool(permits), bool(denials)))
         rows.append({"path": path, "permits": [r.id for r in permits], "denials": denials,
                      "excepted_denials": exceptions, "conflicts": conflicts})
-    return {"status": "pass" if resolve_paths(effects) else "blocked",
-            "authority": policy["l0"]["authority"], "rules_sha256": sha256(canonical(policy["l0"])).hexdigest(),
-            "paths": rows, "escalation": "L0" if conflict else None,
-            "valid_until": min(deadlines).isoformat() if deadlines else None}
+    result = {"status": "pass" if resolve_paths(effects) else "blocked",
+              "authority": policy["l0"]["authority"], "rules_sha256": digest(policy["l0"]),
+              "paths": rows, "escalation": "L0" if conflict else None,
+              "valid_until": min(deadlines).isoformat() if deadlines else None}
+    # Hosts may group identical outstanding notices, never cache decisions.
+    if conflict and all(request.get(k) for k in ("project_id", "snapshot", "revision")):
+        result["notification_key"] = digest([policy, {**request, "paths": sorted(paths)}, result])
+    return result

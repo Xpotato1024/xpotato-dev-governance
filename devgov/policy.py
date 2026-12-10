@@ -11,13 +11,13 @@ import hashlib
 import hmac
 import os
 from pathlib import Path, PurePosixPath
-import re
 import secrets
 
-from .core import canonical, read_json, require
+from .core import canonical, digest, read_json, require
 from .continuity import instant, nonblank
 from .l0 import assess_l0, rules
-from .norms import (assess_norms, norm_inventory, pending_norm_assessment,
+from .norm_coverage import IDENTIFIER
+from .norms import (HEX256, unique_names as _names, assess_norms, norm_inventory, pending_norm_assessment,
                     validate_norm_acceptance_payload)
 
 
@@ -38,23 +38,10 @@ REVIEW_KINDS = {"obligation", "audit", "finding", "model_evaluation", "waiver", 
                 "norm_acceptance"}
 ENVELOPE_FIELDS = {"schema_version", "algorithm", "key_id", "actor", "issued_at",
                    "expires_at", "payload_sha256", "payload", "signature"}
-HEX256 = re.compile(r"[0-9a-f]{64}\Z")
-IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
-
-
-def digest(value):
-    return hashlib.sha256(canonical(value)).hexdigest()
 
 
 def _time(now=None):
     return instant(now) if now is not None else datetime.now(timezone.utc)
-
-
-def _names(value, label, allow_empty=False):
-    require(isinstance(value, list) and (allow_empty or value) and
-            all(nonblank(x) for x in value) and len(value) == len(set(value)),
-            f"invalid {label}")
-    return value
 
 
 def _private_write(path, content):
@@ -325,7 +312,7 @@ class PolicyEngine:
     def evaluate(self, request, now=None, waivers=(), active_debt=(), approvals=()):
         """Return a decision with reasons; never relax missing mandatory gates."""
         reasons, accepted_waivers, deadlines, valid_until = [], [], [], None
-        norm_assessment = pending_norm_assessment(self.policy)
+        norm_assessment = None
         l0 = {"status": "not_evaluated" if "l0" in self.policy else "not_configured"}
         try:
             now = _time(now).isoformat()
@@ -419,5 +406,6 @@ class PolicyEngine:
         return {"allowed": not reasons, "reasons": reasons, "snapshot": self.policy["snapshot"],
                 "accepted_waiver_ids": accepted_waivers if not reasons else [],
                 "valid_until": valid_until if not reasons else None,
-                "norm_assessment": norm_assessment, "l0_assessment": l0,
+                "norm_assessment": norm_assessment or pending_norm_assessment(self.policy),
+                "l0_assessment": l0,
                 "waiver_is_test_pass": False, "program_completion_authorized": False}

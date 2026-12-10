@@ -232,29 +232,13 @@ class ProductionAdapterReviewTests(unittest.TestCase):
                 self.assertEqual(len(store.attempts("fixture")), 1)
                 self.assertEqual(store.attempts("fixture")[0]["status"], "finished")
 
-    def test_actual_model_dispatch_rejects_different_task_family_qualification(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            executor, database = model_fixture(Path(temporary), family="security-audit")
-            result = executor.run_operation("fixture", "A")
-            self.assertFalse(result["executed"], "qualification for a different operation family executed")
-            with ProductionStore(database) as store:
-                self.assertFalse(store.attempts("fixture"))
-
-    def test_actual_model_scope_cannot_exceed_authorized_profile_scope(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            executor, database = model_fixture(Path(temporary), broader_scope=True)
-            result = executor.run_operation("fixture", "A")
-            self.assertFalse(result["executed"], "model received source outside the policy-authorized profile scope")
-            with ProductionStore(database) as store:
-                self.assertFalse(store.attempts("fixture"))
-
-    def test_actual_profile_concurrency_bounds_reserved_actor_capacity(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            executor, database = model_fixture(Path(temporary), actor_capacity=2)
-            result = executor.run_operation("fixture", "A")
-            self.assertFalse(result["executed"], "reserved actor capacity exceeds selected profile max_concurrency")
-            with ProductionStore(database) as store:
-                self.assertFalse(store.attempts("fixture"))
+    def test_model_dispatch_rejects_incompatible_family_scope_or_capacity(self):
+        for change in ({"family": "security-audit"}, {"broader_scope": True}, {"actor_capacity": 2}):
+            with self.subTest(**change), tempfile.TemporaryDirectory() as temporary:
+                executor, database = model_fixture(Path(temporary), **change)
+                self.assertFalse(executor.run_operation("fixture", "A")["executed"])
+                with ProductionStore(database) as store:
+                    self.assertFalse(store.attempts("fixture"))
 
     def test_cli_cannot_accept_old_signed_source_after_checkout_changes(self):
         with tempfile.TemporaryDirectory() as temporary:

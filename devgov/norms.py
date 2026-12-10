@@ -6,10 +6,9 @@ was truthful, that evidence artifacts remain available, or that all norms were
 declared. It never changes scoped grants or authorizes product completion.
 """
 from copy import deepcopy
-import hashlib
 import re
 
-from .core import canonical, require
+from .core import canonical, digest, require
 from .continuity import nonblank
 from .norm_coverage import IDENTIFIER, catalog_coverage, validate_norm_catalog
 
@@ -24,11 +23,7 @@ BINDING_FIELDS = {"project_id", "target_id", "revision", "snapshot", "kind", "id
                   "norm_sha256", "scope_sha256", "implementers_sha256", "languages"}
 
 
-def _digest(value):
-    return hashlib.sha256(canonical(value)).hexdigest()
-
-
-def _names(value, label, allow_empty=False):
+def unique_names(value, label, allow_empty=False):
     require(isinstance(value, list) and (allow_empty or value) and
             all(nonblank(x) for x in value) and len(value) == len(set(value)),
             f"invalid {label}")
@@ -40,7 +35,7 @@ def _identifier(value, label):
 
 
 def _languages(value):
-    _names(value, "norm criterion languages")
+    unique_names(value, "norm criterion languages")
     require(all(LANGUAGE.fullmatch(x) for x in value), "invalid norm criterion language tag")
     return sorted(value)
 
@@ -58,7 +53,7 @@ def validate_norms(policy):
     require(isinstance(stages, dict) and stages and all(nonblank(x) for x in stages),
             "norms require declared policy stages")
     for checks in stages.values():
-        _names(checks, "declared stage gates", allow_empty=True)
+        unique_names(checks, "declared stage gates", allow_empty=True)
     known_checks = {check for checks in stages.values() for check in checks}
     require(set(required) == set(stages), "required_norms must declare every policy stage exactly")
     for norm_id, norm in norms.items():
@@ -67,7 +62,7 @@ def validate_norms(policy):
         require(nonblank(norm["statement"]) and nonblank(norm["source_ref"]),
                 f"norm statement and source_ref required: {norm_id}")
         require(isinstance(norm["mode"], str) and norm["mode"] in MODES, f"unknown norm mode: {norm_id}")
-        checks = _names(norm["check_ids"], "norm check IDs", allow_empty=True)
+        checks = unique_names(norm["check_ids"], "norm check IDs", allow_empty=True)
         require(set(checks) <= known_checks, f"unknown norm check ID: {norm_id}")
         require(isinstance(norm["criteria"], list), f"invalid norm criteria: {norm_id}")
         criterion_ids = set()
@@ -84,14 +79,14 @@ def validate_norms(policy):
         require(bool(criterion_ids) == (norm["mode"] in {"independent", "hybrid"}),
                 f"norm mode and independent criteria disagree: {norm_id}")
     for stage, identifiers in required.items():
-        _names(identifiers, "required norm IDs", allow_empty=True)
+        unique_names(identifiers, "required norm IDs", allow_empty=True)
         require(set(identifiers) <= set(norms), f"unknown required norm ID: {stage}")
     canonical(policy["norms"])
     return True
 
 
 def _definition_digest(norm_id, definition):
-    return _digest({"id": norm_id, "definition": definition})
+    return digest({"id": norm_id, "definition": definition})
 
 
 def norm_definition_sha256(policy, norm_id):
@@ -100,9 +95,9 @@ def norm_definition_sha256(policy, norm_id):
 
 
 def norm_scope_sha256(request):
-    paths = _names(request.get("paths", []), "norm request paths", allow_empty=True)
-    records = _names(request.get("record_ids", []), "norm request record IDs", allow_empty=True)
-    return _digest({"paths": sorted(paths), "record_ids": sorted(records)})
+    paths = unique_names(request.get("paths", []), "norm request paths", allow_empty=True)
+    records = unique_names(request.get("record_ids", []), "norm request record IDs", allow_empty=True)
+    return digest({"paths": sorted(paths), "record_ids": sorted(records)})
 
 
 def norm_inventory(policy):
@@ -130,7 +125,7 @@ def norm_acceptance_binding(policy, request, norm_id, criterion_id):
             "stale or foreign norm policy binding")
     require(isinstance(request.get("source_sha256"), str) and HEX256.fullmatch(request["source_sha256"]),
             "mandatory norms require an actual candidate source digest")
-    implementers = _names(request.get("implementers"), "norm implementers")
+    implementers = unique_names(request.get("implementers"), "norm implementers")
     norm = policy["norms"][norm_id]
     criterion = next((row for row in norm["criteria"] if row["id"] == criterion_id), None)
     require(criterion is not None, "unknown norm criterion ID")
@@ -138,7 +133,7 @@ def norm_acceptance_binding(policy, request, norm_id, criterion_id):
                                            "source_sha256", "stage", "action")},
             "kind": "norm_acceptance", "id": f"{norm_id}/{criterion_id}", "norm_id": norm_id,
             "criterion_id": criterion_id, "norm_sha256": _definition_digest(norm_id, norm),
-            "scope_sha256": norm_scope_sha256(request), "implementers_sha256": _digest(sorted(implementers)),
+            "scope_sha256": norm_scope_sha256(request), "implementers_sha256": digest(sorted(implementers)),
             "languages": _languages(criterion["languages"])}
 
 
@@ -197,7 +192,7 @@ def assess_norms(policy, request, authority, gate_results, now, grant_resolver):
         if required:
             require(isinstance(request.get("source_sha256"), str) and HEX256.fullmatch(request["source_sha256"]),
                     "mandatory norms require an actual candidate source digest")
-            _names(request.get("implementers"), "norm implementers")
+            unique_names(request.get("implementers"), "norm implementers")
         seen = set()
         for envelope in receipts:
             criterion_row = None
