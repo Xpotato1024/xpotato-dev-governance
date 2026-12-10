@@ -49,6 +49,7 @@ with LocalHost(registry, database_path,
                verify_receipt=authority.verify_receipt,
                authorize_action=engine.evaluate_host_action,
                authorize_deferral=engine.evaluate,
+               completion_contexts=engine.policy["completion_contexts"],
                project_id="my-project") as host:
     host.initialize("product", candidate_revision, ["implementation-actor"])
     report = host.sync("product")
@@ -80,6 +81,82 @@ and in-flight claims after a revision or policy change. It preserves events,
 old jobs and discovered findings; findings reopen under the new binding.
 This preserves the project's history while requiring reviewers to assess the
 current candidate rather than silently reusing an older result.
+
+## Configure completion when upgrading a policy-backed host
+
+A host using an action policy now requires a trusted completion context and a
+newly bound completion receipt. Add a target map to the external policy:
+
+```json
+{
+  "completion_contexts": {
+    "product": {
+      "stage": "release",
+      "profile": "standard",
+      "paths": ["docs/guide.md", "src/app.py"],
+      "record_ids": ["REQ-PROJECT"]
+    }
+  }
+}
+```
+
+Choose a stage declared in `required_gates`, with the applicable required norms
+and release grants. The context has exactly `stage`, `profile`, `paths` and
+`record_ids`; both scope lists must be complete, nonempty and duplicate-free.
+Paths are concrete normalized relative paths, not grant patterns. The operator
+selects this context. A completion signer or execution profile cannot replace it
+with a permissive stage or an empty scope. CLI and MCP hosts read the map from
+the selected external policy; Python applications pass `completion_contexts`
+as shown above.
+
+The release authority adds the context hash and required evidence to its
+completion payload before signing. Here `payload` is the existing completion
+payload, including its source binding and `observation_digest`; the receipt
+arrays contain the independently issued evidence for this release request.
+
+```python
+from devgov.host import completion_context_sha256
+
+payload["completion_context_sha256"] = completion_context_sha256(
+    trusted_policy["completion_contexts"]["product"]
+)
+payload["gate_receipts"] = gate_receipts
+payload["acceptance_receipts"] = acceptance_receipts
+```
+
+A completion worker receives the same context hash in
+`task["authorization"]["completion_context_sha256"]`. Reissue existing
+policy-backed completion receipts without this binding; editing a signed payload
+does not migrate its signature. Dispatch, direct `ingest`, receipts returned via
+`finish`, and later scans all apply the selected release policy. Expired or
+revoked norm evidence and reviewer grants, changed norm definitions, changed
+completion scope and changed source prevent the old completion from remaining
+valid. The earliest authorization deadline also schedules a new scan.
+
+Protected-change approvals remain exact-request approvals. Dispatch includes
+work metadata and command arguments; final completion ingestion uses a separate
+release request. A dispatch approval does not automatically authorize ingestion.
+For a protected completion scope, obtain a separate bound approval for the final
+request: project, target, revision, snapshot, current source, release actor,
+`action: release`, complete implementers, trusted stage/profile, sorted paths and
+record IDs, context hash, and any signed-payload gate/acceptance receipts and
+unresolved conditions. Its `request_sha256` hashes that exact request without the
+`approvals` field, as described in [policy contracts](policy-contracts.md).
+
+The host records the policy requirement in its control database when a target
+is attached to an action authorizer or completion context, before the first
+completion. `completion_policy_mode: policy_required` exposes this mode. Removing
+the authorizer or context on restart cannot switch back to authentication-only
+acceptance. If stored completion evidence cannot be checked because that
+configuration is missing, scanning fails and preserves the evidence.
+
+An explicitly authentication-only host, with neither an action authorizer nor a
+completion context and no previous policy requirement in its database, reports
+`completion_policy_mode: authenticated_legacy`. It trusts the configured external
+release authority's source-bound completion decision after structural checks.
+This mode does not claim norm enforcement and rejects completion receipts that
+carry policy authorization material. It is not a fallback for a policy-backed
+host whose configuration is missing.
 
 ## Queue, independent review and termination
 
@@ -120,6 +197,7 @@ The signed payload is authoritative over cached database observation fields.
 Completion needs all required capabilities, complete audits and explicit finding
 dispositions, followed by a signed `completion` receipt from a release authority.
 Its `observation_digest` must equal the current complete observation state.
+In `policy_required` mode, the context-bound release policy must also pass.
 Changing observations, discovering new work, expiring/revoking evidence or
 rebasing the target prevents the old completion from remaining valid.
 `completed`, `active`, `waiting`, `blocked` and `paused_budget` are distinct.

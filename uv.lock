@@ -1880,7 +1880,7 @@ wheels = [
 
 [[package]]
 name = "xpotato-dev-governance"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "." }
 dependencies = [
     { name = "jsonschema" },
@@ -1892,6 +1892,7 @@ dev = [
     { name = "ortools" },
     { name = "pip" },
     { name = "setuptools" },
+    { name = "tokenizers" },
     { name = "wheel" },
 ]
 local-tokenizers = [
@@ -1909,6 +1910,7 @@ requires-dist = [
     { name = "pip", marker = "extra == 'dev'" },
     { name = "setuptools", marker = "extra == 'dev'", specifier = ">=77.0.3" },
     { name = "tiktoken", specifier = ">=0.9,<1" },
+    { name = "tokenizers", marker = "extra == 'dev'", specifier = ">=0.21,<1" },
     { name = "tokenizers", marker = "extra == 'local-tokenizers'", specifier = ">=0.21,<1" },
     { name = "wheel", marker = "extra == 'dev'" },
 ]

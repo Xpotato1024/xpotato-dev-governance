@@ -326,6 +326,79 @@ class ProductionStoreTests(unittest.TestCase):
         self.assertEqual(self.store.outbox(p["id"])[0]["status"], "intent")
         self.assertIsNone(self.store.attempts(p["id"])[0]["sent_at"])
 
+    def test_submission_clock_boundary_replans_dependent_work_and_advances_source(self):
+        p = problem([operation(duration=1),
+                     operation("a", duration=1, phase="verify", depends=[("work", "artifact_ready")]),
+                     operation("b", duration=1, phase="verify", depends=[("work", "artifact_ready")]),
+                     operation("review", duration=1, phase="review", resource="reviewer", actor="reviewer",
+                               depends=[("a", "check_pass"), ("b", "check_pass")]),
+                     operation("unrelated", duration=1, resource="reviewer")])
+        p["resources"][0]["capacity"] = 2
+        p["resources"].append({"id": "workspace", "kind": "renewable", "capacity": 1})
+        p["operations"][0]["modes"][0].update(writes=True, workspace_resource="workspace")
+        p["operations"][0]["modes"][0]["demands"]["workspace"] = 1
+        plan = self.install(p)
+        claim = self.claim()
+        before = {row["operation_id"]: dict(row) for row in self.store._reservations(p["id"])}
+        submitted = self.store.mark_dispatched(claim["attempt_id"], fence=claim["fence"], now=NOW + 1)
+        self.assertEqual((submitted["attempt_id"], submitted["fence"], submitted["sent_at"]),
+                         (claim["attempt_id"], claim["fence"], NOW + 1))
+        self.assertEqual(len(self.store.attempts(p["id"])), 1)
+        self.assertIsNone(self.store.status(p["id"])["active_plan_id"])
+        retained = {row["operation_id"]: dict(row) for row in self.store._reservations(p["id"])}
+        self.assertEqual(set(retained), {"work", "unrelated"})
+        self.assertEqual(retained["unrelated"], before["unrelated"])
+        disruption = next(event for event in self.store.events(p["id"])
+                          if event["kind"] == "dependent_reservations_released_before_submission")
+        self.assertEqual(disruption["payload"]["operation_ids"], ["a", "b", "review"])
+        self.assertEqual(disruption["payload"]["reservation_ids"],
+                         [before[identifier]["id"] for identifier in ["a", "b", "review"]])
+        self.assertEqual(disruption["payload"]["invalidated_plan_id"], plan["id"])
+        self.assertEqual(self.claim("unrelated", now=NOW + 1, request="unrelated")["reason"],
+                         "stale_plan_requires_replan")
+        result = self.store.finish(claim["attempt_id"], fence=claim["fence"], now=NOW + 2,
+            outcome={"status": "succeeded", "execution_stopped": True, "source_after": "b" * 64},
+            events={"artifact_ready": evidence(source="b" * 64, at=NOW + 2)}, verify_evidence=verify)
+        self.assertEqual(result["operation_state"], "done")
+        self.assertEqual(self.store.snapshot(p["id"])["orders"][0]["source_sha256"], "b" * 64)
+        self.assertEqual(self.claim("a", now=NOW + 2, request="before-replan")["reason"],
+                         "no_committed_reservation")
+        self.plan()
+        followup = self.claim("a", now=NOW + 2, request="after-replan")
+        self.assertTrue(followup["claimed"])
+        self.assertEqual(followup["source_sha256"], "b" * 64)
+        self.assertIsNone(self.store.snapshot(p["id"])["orders"][0]["accepted_at"])
+        self.assertEqual(len(self.store.attempts(p["id"], operation_id="work")), 1)
+
+    def test_dependent_retirement_rolls_back_when_foreign_capacity_still_conflicts(self):
+        p = problem([operation(duration=2),
+                     operation("dependent", duration=1, depends=[("work", "artifact_ready")])])
+        p["resources"].append({"id": "shared", "kind": "renewable", "capacity": 1})
+        p["operations"][0]["modes"][0]["demands"]["shared"] = 1
+        self.install(p)
+        foreign = problem([operation("foreign", duration=2, resource="shared")])
+        foreign["id"] = "another-program"
+        foreign["orders"][0]["target_id"] = "another-target"
+        foreign["operations"][0]["not_before"] = NOW + 2
+        foreign["resources"].append({"id": "shared", "kind": "renewable", "capacity": 1})
+        self.store.import_problem(foreign)
+        snapshot = self.store.snapshot(foreign["id"])
+        self.store.commit_plan(foreign["id"], build_schedule(snapshot),
+                               expected_version=self.store.version(foreign["id"]))
+        claim = self.claim()
+        before = [dict(row) for row in self.store._reservations()]
+        status = self.store.status(p["id"])
+        events = self.store.events(p["id"])
+        foreign_status = self.store.status(foreign["id"])
+        with self.assertRaisesRegex(ValueError, "protected reservation conflict: shared"):
+            self.store.mark_dispatched(claim["attempt_id"], fence=claim["fence"], now=NOW + 1)
+        self.assertEqual([dict(row) for row in self.store._reservations()], before)
+        self.assertEqual(self.store.status(p["id"]), status)
+        self.assertEqual(self.store.status(foreign["id"]), foreign_status)
+        self.assertEqual(self.store.events(p["id"]), events)
+        self.assertEqual(self.store.outbox(p["id"])[0]["status"], "intent")
+        self.assertIsNone(self.store.attempts(p["id"])[0]["sent_at"])
+
     def test_imported_scope_needs_new_verified_plan_even_when_frozen_hold_survives(self):
         p = problem()
         p["policy"]["freeze_until"] = NOW + 10

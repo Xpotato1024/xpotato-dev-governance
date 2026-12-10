@@ -135,7 +135,7 @@ class Server:
             self.initialized = True
             return result(identifier, {"protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "xdg", "version": "0.3.0"}})
+                "serverInfo": {"name": "xdg", "version": "0.3.1"}})
         if not self.ready:
             return error(identifier, -32002, "Initialize the MCP session first")
         if method == "tools/list":
@@ -208,7 +208,7 @@ def main(argv=None):
             from .host import LocalHost
             from .policy import EvidenceAuthority, PolicyEngine
             authority = EvidenceAuthority(args.trust_dir, candidate_root=registry.root) if args.trust_dir else None
-            engine = None
+            engine, policy = None, None
             if args.policy:
                 from .cli import outside_candidate
                 policy = read_json(outside_candidate(args.policy, registry.root, "trusted policy"))
@@ -218,6 +218,7 @@ def main(argv=None):
             host = LocalHost(registry, args.database, verify_receipt=authority.verify_receipt if authority else None,
                              authorize_action=engine.evaluate_host_action if engine else None,
                              authorize_deferral=engine.evaluate if engine else None,
+                             completion_contexts=policy.get("completion_contexts") if policy else None,
                              project_id=authority.config["project_id"] if authority else registry.project.get("id", "xdg"))
         if args.production_database:
             from .production import ProductionStore

@@ -16,20 +16,63 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 FENCES = re.compile(r"```[^\n]*\n(.*?)```", re.S)
 LINKS = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+INTERNAL_HISTORY_IDS = re.compile(
+    r"(?<![A-Za-z0-9_])(?:(?:OBL|CAP)-[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*|AC[0-9]+)"
+    r"(?![A-Za-z0-9_])")
 
 
 def document_pairs(root):
     pairs = [(root / name, root / name.replace(".md", ".ja.md")) for name in
              ("README.md", "AGENTS.md", "CONTRIBUTING.md", "packages/xdg-core/README.md")]
-    for path in sorted((root / "docs").rglob("*.md")):
+    names = set()
+    for path in (root / "docs").rglob("*.md"):
         relative = path.relative_to(root / "docs")
-        if relative.parts[0] != "ja":
-            pairs.append((path, root / "docs/ja" / relative))
+        if relative.parts[0] == "ja":
+            relative = Path(*relative.parts[1:])
+        names.add(relative)
+    for relative in sorted(names):
+        pairs.append((root / "docs" / relative, root / "docs/ja" / relative))
     return pairs
 
 
+def document_audience(relative):
+    """Use the reading path, not a candidate's self-declared exemption."""
+    if relative.as_posix() in {"AGENTS.md", "AGENTS.ja.md", "CONTRIBUTING.md", "CONTRIBUTING.ja.md"}:
+        return "maintainer"
+    parts = relative.parts
+    if parts[:1] == ("docs",):
+        parts = parts[1:]
+        if parts[:1] == ("ja",):
+            parts = parts[1:]
+        if parts[:1] == ("maintainers",):
+            return "maintainer"
+    return "public"
+
+
+def check_audience(relative, body):
+    """Catch project-history references; do not claim to assess comprehension.
+
+    Explicit fenced API examples may contain real protocol identifiers. Inline
+    code is still public prose: formatting an unexplained history ID is not an
+    exemption. Other canonical IDs (such as POL, CON and ADR) are not banned.
+    """
+    if document_audience(relative) != "public":
+        return []
+    # Preserve line numbers in diagnostics after removing fenced examples.
+    prose = FENCES.sub(lambda match: "\n" * match.group(0).count("\n"), body)
+    errors = []
+    for number, line in enumerate(prose.splitlines(), 1):
+        identifiers = sorted(set(INTERNAL_HISTORY_IDS.findall(line)))
+        if identifiers:
+            errors.append(
+                f"Internal development reference in public guide: {relative}:{number}: "
+                f"{', '.join(identifiers)}; explain the current behavior or move "
+                "development history to docs/maintainers/")
+    return errors
+
+
 def check_structure(root):
-    errors, checked, links = [], [], 0
+    errors, checked, links, audiences = [], [], 0, {}
     pairs = document_pairs(root)
     for english, japanese in pairs:
         for path in (english, japanese):
@@ -38,6 +81,9 @@ def check_structure(root):
                 continue
             checked.append(path)
             body = path.read_text(encoding="utf-8")
+            relative = path.relative_to(root)
+            audiences[str(relative)] = document_audience(relative)
+            errors.extend(check_audience(relative, body))
             if body.count("```") % 2:
                 errors.append(f"Unbalanced code fence: {path.relative_to(root)}")
             for target in LINKS.findall(FENCES.sub("", body)):
@@ -52,7 +98,7 @@ def check_structure(root):
             if FENCES.findall(english.read_text()) != FENCES.findall(japanese.read_text()):
                 errors.append(f"Different executable examples: {english.relative_to(root)}")
     return {"language_pairs": len(pairs), "files": len(checked), "relative_links": links,
-            "errors": errors,
+            "errors": errors, "audiences": audiences,
             "source_sha256": {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                               for p in checked}}
 

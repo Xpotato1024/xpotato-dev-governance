@@ -126,7 +126,7 @@
       "acceptance": "XDG dogfoods its own targets, typed contracts, verification, evidence, review and merged delivery",
       "verification": [
         "scripts/acceptance.py",
-        "docs/development-acceptance.md"
+        "docs/maintainers/development-acceptance.md"
       ],
       "state": "runtime_evidence_required"
     },

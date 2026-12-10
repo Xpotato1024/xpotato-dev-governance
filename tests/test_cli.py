@@ -1,10 +1,13 @@
 """The shell-facing gate must distinguish an open target from a failed command."""
 import json
+import io
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from devgov.core import Registry
 
@@ -87,3 +90,49 @@ class ContinuityCliTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertEqual(result.stdout, "")
                 self.assertNotIn("Traceback", result.stderr)
+
+
+class PresentationCliTests(unittest.TestCase):
+    def invoke(self, *options):
+        return subprocess.run([sys.executable, "-m", "devgov", "--root", str(ROOT), *options],
+                              cwd=ROOT, capture_output=True, text=True, input="", timeout=10, check=False)
+
+    def test_pretty_preserves_payload_and_exit_status_before_or_after_command(self):
+        for command in [("validate",), ("reconcile", "--target", "product", "--revision", REV,
+                                       "--as-of", NOW, "--check")]:
+            compact = self.invoke(*command)
+            self.assertEqual(len(compact.stdout.splitlines()), 1)
+            for options in [("--pretty", *command), (*command, "--pretty")]:
+                formatted = self.invoke(*options)
+                self.assertEqual(formatted.returncode, compact.returncode, formatted.stderr)
+                self.assertEqual(json.loads(formatted.stdout), json.loads(compact.stdout))
+                self.assertGreater(len(formatted.stdout.splitlines()), 1)
+
+    def test_pretty_initialization_preserves_unicode_goal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = subprocess.run([sys.executable, "-m", "devgov", "--root", folder, "init",
+                                     "--project-id", "pretty-fixture", "--goal", "加算を検証する",
+                                     "--criterion", "正しい和を返す", "--check-argv", '["python", "-V"]',
+                                     "--pretty"], cwd=ROOT, capture_output=True, text=True, timeout=10, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIsInstance(json.loads(result.stdout), dict)
+            self.assertGreater(len(result.stdout.splitlines()), 1)
+            record = json.loads((Path(folder) / "governance" / "records" / "REQ-PROJECT.json").read_text(encoding="utf-8"))
+            self.assertEqual(record["data"]["goal"], "加算を検証する")
+
+    def test_mcp_does_not_emit_pretty_json_in_its_protocol_stream(self):
+        result = self.invoke("mcp", "--pretty")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("MCP stdio", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_both_presentations_reject_nonfinite_numbers_before_writing(self):
+        from devgov.core import _write_result
+        for number in [float("nan"), float("inf"), float("-inf")]:
+            for pretty in [False, True]:
+                stream = io.BytesIO()
+                with self.subTest(number=number, pretty=pretty), patch("devgov.core.sys.stdout", SimpleNamespace(buffer=stream)):
+                    with self.assertRaises(ValueError):
+                        _write_result({"metric": number}, pretty)
+                self.assertEqual(stream.getvalue(), b"")

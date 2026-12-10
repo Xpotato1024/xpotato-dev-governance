@@ -1,0 +1,17 @@
+{
+  "id": "ADR-005",
+  "kind": "decision",
+  "status": "active",
+  "scope": ["runtime", "verification", "governance", "documentation", "packaging"],
+  "depends_on": ["ADR-003", "ADR-004", "CON-001", "CON-007"],
+  "data": {
+    "decision": "Address the 2026-12-10 external review with exact offline default tokenization, audience-scoped documentation lint, explicit norm coverage and mandatory independent evidence at configured action boundaries. Preserve the distinction between verification, independent acceptance and product-completion authority.",
+    "tokenizer": "Bundle the upstream hash-pinned cl100k_base vocabulary and exact encoding definition with the upstream MIT license. Counting must not download data or silently approximate tokens. Other standard encodings require verified local caches; explicit connected provisioning is a separate operator action.",
+    "norms": "A trusted host explicitly classifies norms as mechanical, independent, hybrid or unmapped and selects stage requirements. A mandatory unmapped norm, failed check or missing/currently invalid independent acceptance blocks that action. The inventory is not an automatic interpretation of all framework prose. Receipts bind the complete source, policy, norm definition, action, scope and language; a signature authenticates the claim rather than proving comprehension.",
+    "publication": "Use the trusted action evaluator immediately before publication with the complete host-owned scope, implementer ledger and external trust. Passing ordinary CI remains mechanical evidence. Direct GitHub writes outside that controller are not prevented by the library. Required checks or repository rules are a separate deployment responsibility; never expose HMAC verification keys to candidate-controlled CI.",
+    "l0": "General typed L0 permit/deny conflict analysis is not implemented by this correction. First specify a finite grammar and authority-preserving composition alongside existing scoped grants and gates. Model-assisted interpretation may propose conflicts; it cannot adopt authority or silently settle priorities.",
+    "formal_verification": "Do not add Lean or Mathlib to consumer installation. Consider a small reference model only after finite L0 semantics stabilize. Reference-model proofs plus differential tests do not prove Python equivalence; compiled Lean also extends trust to compiler, runtime, parser and FFI. Protect definitions, theorem statements, toolchain and proof checks together.",
+    "review": "docs/maintainers/external-review-resolution.md"
+  },
+  "bootstrap": false
+}

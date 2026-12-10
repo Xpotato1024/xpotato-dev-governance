@@ -1,4 +1,5 @@
 recursive-include governance *.json
+recursive-include devgov/tokenizer_data *.tiktoken *.json LICENSE.tiktoken
 recursive-include docs *.md
 recursive-include docs *.svg
 recursive-include scripts *.py

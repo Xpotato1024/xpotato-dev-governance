@@ -11,7 +11,7 @@ import unittest
 
 from devgov.continuity import observation_digest
 from devgov.core import Registry, canonical
-from devgov.host import LocalHost
+from devgov.host import LocalHost, completion_context_sha256
 from devgov.mcp import PROTOCOL_VERSION, Server
 from devgov.policy import EvidenceAuthority, PolicyEngine
 from devgov.project import initialize_project
@@ -146,8 +146,13 @@ class McpTests(unittest.TestCase):
             policy = {"schema_version": 1, "project_id": "mcp-fixture", "snapshot": registry.snapshot,
                       "required_gates": {"local": []}, "profiles": {"standard": {"allow_deferred": ["technical_debt"]}},
                       "nonwaivable": [], "debt_budget": {"max_open": 1, "max_risk": 1}, "protected_paths": [],
+                      "completion_contexts": {"product": {"stage": "local", "profile": "standard",
+                          "paths": ["governance/continuity.json"], "record_ids": ["REQ-PROJECT"]}},
                       "grants": [{"actor": "owner", "actions": ["waive"], "targets": ["product"],
-                                  "paths": ["*"], "record_ids": ["REQ-PROJECT"]}]}
+                                  "paths": ["*"], "record_ids": ["REQ-PROJECT"]},
+                                 {"actor": "release", "actions": ["release"], "targets": ["product"],
+                                  "paths": ["governance/continuity.json"], "record_ids": ["REQ-PROJECT"],
+                                  "stages": ["local"], "profiles": ["standard"]}]}
             policy_path = control / "policy.json"
             policy_path.write_bytes(canonical(policy))
             engine, database = PolicyEngine(policy, authority), control / "state.sqlite3"
@@ -162,7 +167,8 @@ class McpTests(unittest.TestCase):
                             expires_at=(now + timedelta(minutes=30)).isoformat(), exit_condition="next cleanup",
                             evidence_ref="fixture-waiver-evidence")
             with LocalHost(registry, database, authority.verify_receipt, project_id="mcp-fixture",
-                           authorize_action=engine.evaluate_host_action, authorize_deferral=engine.evaluate) as host:
+                           authorize_action=engine.evaluate_host_action, authorize_deferral=engine.evaluate,
+                           completion_contexts=policy["completion_contexts"]) as host:
                 host.initialize("product", source["revision"], ["worker"])
                 host.ingest("product", signed("reviewer", "obligation", "OBL-PROJECT", observation={
                     "state": "accepted", "receipts": [{"id": "AC-PROJECT", "status": "pass", "evidence_ref": "fixture-proof"}]}))
@@ -172,6 +178,7 @@ class McpTests(unittest.TestCase):
                 host.ingest("product", signed("reviewer", "audit", "AUD-PROJECT", observation={
                     "status": "pass", "evidence_ref": "fixture-proof", "coverage_ref": "all-fixture-scope", "unassessed_scope": []}))
                 completed = host.ingest("product", signed("release", "completion", "product",
+                    completion_context_sha256=completion_context_sha256(policy["completion_contexts"]["product"]),
                     observation_digest=observation_digest(host.observations("product"))))
                 self.assertTrue(completed["program_completion_authorized"])
             common = [sys.executable, "-m", "devgov.mcp", "--root", str(root), "--database", str(database),
@@ -184,7 +191,7 @@ class McpTests(unittest.TestCase):
                                      capture_output=True, text=True, timeout=10)
             response = json.loads(missing.stdout.splitlines()[-1])["result"]
             self.assertTrue(response["isError"])
-            self.assertIn("deferral authorizer", response["content"][0]["text"])
+            self.assertIn("policy-bound completion requires a configured action authorizer", response["content"][0]["text"])
             process = subprocess.Popen(common + ["--policy", str(policy_path)], stdin=subprocess.PIPE,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             def exchange(message, response=True):

@@ -12,71 +12,86 @@ def register(sub):
     from .production_cli import register as register_production
     register_production(sub)
     init = sub.add_parser("init", help="initialize explicit project scope without overwriting governance")
+    init_help = {"project-id": "stable project identifier", "goal": "human-readable goal for this project",
+                 "criterion": "observable acceptance criterion for the goal",
+                 "check-argv": "JSON array of executable arguments for the project check"}
     for name in ("project-id", "goal", "criterion", "check-argv"):
-        init.add_argument("--" + name, required=True)
+        init.add_argument("--" + name, required=True, help=init_help[name])
     ctx = sub.add_parser("packet", help="build a revision-bound task context with exact token budget")
-    ctx.add_argument("--task", required=True)
-    ctx.add_argument("--max-tokens", required=True, type=int)
-    ctx.add_argument("--tokenizer", default="tiktoken:cl100k_base")
-    ctx.add_argument("--previous")
-    chunk = sub.add_parser("chunk")
-    chunk.add_argument("ref")
-    chunk.add_argument("--sha256")
-    bench = sub.add_parser("benchmark-context")
-    bench.add_argument("--cases", required=True)
-    bench.add_argument("--tokenizer", default="tiktoken:cl100k_base")
-    contracts = sub.add_parser("contracts")
-    contracts.add_argument("action", choices=["validate", "generate"])
-    contracts.add_argument("--contract", required=True)
-    contracts.add_argument("--instance")
-    contracts.add_argument("--output")
-    contracts.add_argument("--check", action="store_true")
-    authority = sub.add_parser("authority")
-    authority.add_argument("action", choices=["init", "sign", "verify"])
-    authority.add_argument("--trust-dir", required=True)
-    authority.add_argument("--principals")
-    authority.add_argument("--project-id")
-    authority.add_argument("--actor")
-    authority.add_argument("--payload")
-    authority.add_argument("--envelope")
-    authority.add_argument("--binding")
-    authority.add_argument("--ttl", type=int, default=3600)
-    pol = sub.add_parser("policy-check")
+    ctx.add_argument("--task", required=True, help="task JSON with current revision, scope and authority")
+    ctx.add_argument("--max-tokens", required=True, type=int, help="exact payload token ceiling; overflow blocks instead of truncating")
+    ctx.add_argument("--tokenizer", default="tiktoken:cl100k_base", help="tokenizer ID; bundled offline default: tiktoken:cl100k_base")
+    ctx.add_argument("--previous", help="previous packet's manifest object saved as JSON, for context comparison")
+    chunk = sub.add_parser("chunk", help="retrieve an explicit context reference and verify its digest")
+    chunk.add_argument("ref", help="canonical reference to retrieve")
+    chunk.add_argument("--sha256", help="expected content SHA-256; reject a mismatch")
+    bench = sub.add_parser("benchmark-context", help="measure exact token counts for declared context cases")
+    bench.add_argument("--cases", required=True, help="JSON context benchmark cases")
+    bench.add_argument("--tokenizer", default="tiktoken:cl100k_base", help="tokenizer ID (default: bundled tiktoken:cl100k_base)")
+    contracts = sub.add_parser("contracts", help="validate typed contracts or generate their bindings")
+    contracts.add_argument("action", choices=["validate", "generate"], help="validate a schema/instance or generate bindings")
+    contracts.add_argument("--contract", required=True, help="typed contract JSON file")
+    contracts.add_argument("--instance", help="instance JSON to validate against the contract")
+    contracts.add_argument("--output", help="generated bindings directory")
+    contracts.add_argument("--check", action="store_true", help="check generated files for drift without rewriting them")
+    authority = sub.add_parser("authority", help="manage explicit host evidence identities and signed receipts")
+    authority.add_argument("action", choices=["init", "sign", "verify"], help="create a trust store, sign a payload or verify an envelope")
+    authority.add_argument("--trust-dir", required=True, help="host-controlled trust directory outside the candidate checkout")
+    authority.add_argument("--principals", help="principal definitions JSON for init")
+    authority.add_argument("--project-id", help="project identity for init")
+    authority.add_argument("--actor", help="configured signing principal for sign")
+    authority.add_argument("--payload", help="payload JSON to sign")
+    authority.add_argument("--envelope", help="signed envelope JSON to verify")
+    authority.add_argument("--binding", help="expected project, source and policy binding JSON")
+    authority.add_argument("--ttl", type=int, default=3600, help="receipt validity in seconds (default: 3600)")
+    pol = sub.add_parser("policy-check", help="evaluate scoped action authority and mandatory evidence")
+    policy_help = {"policy": "host-controlled policy JSON outside the candidate checkout",
+                   "request": "action request JSON with complete scope and source binding",
+                   "trust-dir": "host-controlled receipt trust directory",
+                   "waivers": "JSON array of authenticated waiver envelopes for this action",
+                   "debt": "complete durable ledger of active authenticated debt envelopes",
+                   "approvals": "JSON array of independent protected-change approval envelopes"}
     for name in ("policy", "request", "trust-dir"):
-        pol.add_argument("--" + name, required=True)
+        pol.add_argument("--" + name, required=True, help=policy_help[name])
     for name in ("waivers", "debt", "approvals"):
-        pol.add_argument("--" + name)
-    models = sub.add_parser("models")
-    models.add_argument("action", choices=["select", "probe", "run", "evaluate"])
+        pol.add_argument("--" + name, help=policy_help[name])
+    norms = sub.add_parser("norms", help="list declared norm coverage without accepting evidence or granting authority")
+    norms.add_argument("--policy", required=True, help="host-controlled policy JSON outside the candidate checkout")
+    models = sub.add_parser("models", help="qualify, probe and execute explicitly configured model profiles")
+    models.add_argument("action", choices=["select", "probe", "run", "evaluate"], help="profile selection, availability probe, execution or evaluation")
+    model_help = {"input": "selection input JSON with task, profiles, evaluations and availability",
+                  "profile": "selected execution profile JSON", "request": "model request JSON",
+                  "suite": "evaluation suite JSON with independently defined expected outputs",
+                  "trust-dir": "external trust directory for qualification receipts"}
     for name in ("input", "profile", "request", "suite", "trust-dir"):
-        models.add_argument("--" + name)
-    host = sub.add_parser("host")
+        models.add_argument("--" + name, help=model_help[name])
+    host = sub.add_parser("host", help="operate durable targets, fenced claims and authenticated acceptance")
     host.add_argument("action", choices=["init", "sync", "status", "observations", "health", "events",
-                                           "rebase", "claim", "heartbeat", "finish", "ingest", "finding", "run", "watch"])
-    host.add_argument("--target", default="product")
-    host.add_argument("--database")
-    host.add_argument("--trust-dir")
-    host.add_argument("--revision")
-    host.add_argument("--implementer", action="append", default=[])
-    host.add_argument("--actor", default="runner")
-    host.add_argument("--input")
-    host.add_argument("--claim")
-    host.add_argument("--profiles")
+                                           "rebase", "claim", "heartbeat", "finish", "ingest", "finding", "run", "watch"], help="host operation; run and watch obey explicit step/time bounds")
+    host.add_argument("--target", default="product", help="durable target ID (default: product)")
+    host.add_argument("--database", help="external SQLite state database (default: XDG state directory)")
+    host.add_argument("--trust-dir", help="external receipt trust directory")
+    host.add_argument("--revision", help="candidate revision for initialization or rebase")
+    host.add_argument("--implementer", action="append", default=[], help="known implementation principal; repeat to register all implementers")
+    host.add_argument("--actor", default="runner", help="configured action principal (default: runner)")
+    host.add_argument("--input", help="operation-specific JSON input; privileged observations must be host-controlled")
+    host.add_argument("--claim", help="fenced claim JSON returned by the host")
+    host.add_argument("--profiles", help="host-controlled phase execution profiles JSON")
     host.add_argument("--routing", help="host-controlled qualified model routing configuration")
-    host.add_argument("--as-of")
-    host.add_argument("--lease-seconds", type=int, default=60)
-    host.add_argument("--max-steps", type=int, default=20)
-    host.add_argument("--max-seconds", type=float, default=300)
-    host.add_argument("--poll-seconds", type=float, default=1)
-    host.add_argument("--after", type=int, default=0)
-    host.add_argument("--policy")
+    host.add_argument("--as-of", help="evaluation time as an ISO 8601 timestamp")
+    host.add_argument("--lease-seconds", type=int, default=60, help="claim lease duration (default: 60)")
+    host.add_argument("--max-steps", type=int, default=20, help="maximum host operations per invocation (default: 20)")
+    host.add_argument("--max-seconds", type=float, default=300, help="execution time budget in seconds (default: 300)")
+    host.add_argument("--poll-seconds", type=float, default=1, help="watch polling interval in seconds (default: 1)")
+    host.add_argument("--after", type=int, default=0, help="return events after this event sequence (default: 0)")
+    host.add_argument("--policy", help="host-controlled action and evidence policy JSON")
     mcp = sub.add_parser("mcp", help="serve MCP stdio at the fixed project root")
-    mcp.add_argument("--allow-execution", action="store_true")
-    mcp.add_argument("--database")
-    mcp.add_argument("--production-database")
-    mcp.add_argument("--trust-dir")
+    mcp.add_argument("--allow-execution", action="store_true", help="explicitly enable execution-capable MCP tools")
+    mcp.add_argument("--database", help="external host SQLite state database")
+    mcp.add_argument("--production-database", help="external production SQLite state database")
+    mcp.add_argument("--trust-dir", help="host-controlled receipt trust directory")
     mcp.add_argument("--policy", help="external policy for host evidence and deferral evaluation")
-    return {"init", "packet", "chunk", "benchmark-context", "contracts", "authority", "policy-check", "models", "host", "mcp", "production"}
+    return {"init", "packet", "chunk", "benchmark-context", "contracts", "authority", "policy-check", "norms", "models", "host", "mcp", "production"}
 
 
 def document(path, label="input"):
@@ -137,6 +152,12 @@ def dispatch(registry, args):
             authority = EvidenceAuthority(args.trust_dir, candidate_root=registry.root)
             value = authority.sign(args.actor, document(args.payload), ttl_s=args.ttl) if args.action == "sign" else authority.verify_receipt(
                 document(args.envelope), document(args.binding) if args.binding else {})
+    elif cmd == "norms":
+        from .norms import norm_inventory
+        policy = document(outside_candidate(args.policy, registry.root, "trusted policy"))
+        value = norm_inventory(policy)
+        value["program_completion_authorized"] = False
+        value["permission_granted"] = False
     elif cmd == "policy-check":
         from .policy import EvidenceAuthority, PolicyEngine
         authority = EvidenceAuthority(args.trust_dir, candidate_root=registry.root)
@@ -179,10 +200,11 @@ def dispatch(registry, args):
         from .policy import EvidenceAuthority, PolicyEngine
         authority = EvidenceAuthority(args.trust_dir, candidate_root=registry.root) if args.trust_dir else None
         db = args.database or default_database(registry.root)
-        engine = None
+        engine, trusted_policy = None, None
         if args.policy:
             require(authority is not None, "trusted policy requires --trust-dir")
-            engine = PolicyEngine(document(outside_candidate(args.policy, registry.root, "trusted policy")), authority)
+            trusted_policy = document(outside_candidate(args.policy, registry.root, "trusted policy"))
+            engine = PolicyEngine(trusted_policy, authority)
         resolver, routing = None, None
         if args.routing:
             from .execution import QualifiedProfileResolver
@@ -194,6 +216,7 @@ def dispatch(registry, args):
         with LocalHost(registry, db, verify_receipt=authority.verify_receipt if authority else None,
                        authorize_action=engine.evaluate_host_action if engine else None,
                        authorize_deferral=engine.evaluate if engine else None,
+                       completion_contexts=trusted_policy.get("completion_contexts") if trusted_policy else None,
                        profile_resolver=resolver,
                        project_id=authority.config["project_id"] if authority else registry.project.get("id", "xdg")) as host:
             action, target, now = args.action, args.target, args.as_of

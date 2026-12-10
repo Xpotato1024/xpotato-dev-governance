@@ -40,6 +40,7 @@ independent acceptance process before enabling automated work.
 | How can an AI client call XDG tools? | [MCP connection](mcp.md) |
 | How do I retrieve the rules relevant to one change? | [Task context](context.md) |
 | How do I express constraints and check permissions? | [Contracts and policy](policy-contracts.md) |
+| Which norms need independent evidence before publication? | [Norm inventory and acceptance](norms.md) |
 | Which JavaScript functions can I call directly? | [Node package API](../packages/xdg-core/README.md) |
 
 ## I want to change or evaluate XDG itself
@@ -53,8 +54,10 @@ implementation and the evidence used to evaluate it:
 | What is implemented, and what has actually been observed? | [Implementation status](implementation-status.md) |
 | How should finite capacity and delivery dates be planned? | [Production scheduling design](design/production-scheduling.md) |
 | Which checks run, and what do their results establish? | [Verification](verification.md) |
-| Which product capabilities require acceptance? | [Development acceptance](development-acceptance.md) |
-| How are time, context and execution limits measured? | [Performance](performance.md) |
+| Which product capabilities require acceptance? | [Development acceptance](maintainers/development-acceptance.md) |
+| How are time, context and execution limits measured? | [Performance](maintainers/performance.md) |
+| What did earlier development audits observe? | [Archived development audit](maintainers/development-audit-2026-12-10.md) |
+| How were offline execution, publication evidence and formal-verification scope decided? | [External review decisions](maintainers/external-review-resolution.md) |
 | How do workload classes and model qualification differ? | [Model selection](model-routing.md) |
 | What is delivered, and what remains optional or deployment-specific? | [Product scope](roadmap.md) |
 
@@ -68,6 +71,13 @@ Update English and Japanese explanations together when behavior or commands chan
 Use the same runnable examples and configuration identifiers. Explain a new term
 where the reader first needs it, and keep product history and imported-code
 attribution out of routine task instructions.
+
+Public guide prose must explain current behavior without XDG's internal
+capability, obligation or acceptance-history IDs. Keep that traceability in
+`docs/maintainers/` and its Japanese counterpart. Explicit fenced API examples
+may contain the identifiers needed to use the interface. The documentation
+checker enforces this boundary, language pairs, links and executable examples;
+independent reader acceptance still establishes whether the guide is understood.
 
 The license and attribution are in [LICENSE](../LICENSE), [NOTICE](../NOTICE) and
 [PROVENANCE.json](../packages/xdg-core/PROVENANCE.json).

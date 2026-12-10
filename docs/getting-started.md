@@ -106,6 +106,11 @@ uses only Python's standard library; a project's checks that need extra packages
 should use that project's Python environment or its own runner. Neither command
 has tested the exporter yet.
 
+Commands normally print compact JSON for automation. Add `--pretty` when reading
+it in a terminal, for example `xdg plan --stage local --pretty`. Formatting does
+not change the result, exit code or saved evidence. Use `xdg COMMAND --help` to
+read each command's options.
+
 ## 4. Run the check and see why it fails
 
 `verify` runs the registered command and saves its output. The following block

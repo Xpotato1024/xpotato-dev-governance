@@ -14,3 +14,11 @@ The original license and notice are retained in
 packages/xdg-core/licenses/hub/. Source mappings and modifications are recorded
 in packages/xdg-core/PROVENANCE.json. The Node reference package is distributed
 separately from the Python package.
+
+The Python package includes the unmodified cl100k_base tokenizer vocabulary and
+encoding definitions derived from OpenAI tiktoken 0.14.0:
+Copyright (c) 2022 OpenAI, Shantanu Jain
+Licensed under the MIT License. The upstream license, data hashes, source and
+encoding-license clarification are retained in devgov/tokenizer_data/.
+XDG loads the bundled default vocabulary and verified local caches without
+downloading tokenizer data during counting.

@@ -16,6 +16,8 @@ import secrets
 
 from .core import canonical, read_json, require
 from .continuity import instant, nonblank
+from .norms import (assess_norms, norm_inventory, pending_norm_assessment,
+                    validate_norm_acceptance_payload)
 
 
 ROLES = {"human", "resident_agent", "orchestrator", "worker", "runner",
@@ -29,8 +31,10 @@ KIND_ROLES = {
     "verification": {"runner", "independent_reviewer"},
     "authorization": {"human", "governance_owner", "specification_owner"},
     "replan": {"human", "governance_owner"},
+    "norm_acceptance": {"independent_reviewer"},
 }
-REVIEW_KINDS = {"obligation", "audit", "finding", "model_evaluation", "waiver", "authorization", "replan"}
+REVIEW_KINDS = {"obligation", "audit", "finding", "model_evaluation", "waiver", "authorization", "replan",
+                "norm_acceptance"}
 ENVELOPE_FIELDS = {"schema_version", "algorithm", "key_id", "actor", "issued_at",
                    "expires_at", "payload_sha256", "payload", "signature"}
 HEX256 = re.compile(r"[0-9a-f]{64}\Z")
@@ -138,6 +142,8 @@ class EvidenceAuthority:
                         f"invalid evidence digest: {name}")
         if "evaluator_actor" in payload:
             require(payload["evaluator_actor"] == actor, "evaluator principal mismatch")
+        if payload["kind"] == "norm_acceptance":
+            validate_norm_acceptance_payload(payload)
 
     def sign(self, actor, payload, now=None, ttl_s=3600):
         require(type(ttl_s) is int and 0 < ttl_s <= 31 * 86400, "invalid evidence TTL")
@@ -225,6 +231,7 @@ class PolicyEngine:
         budget = policy.get("debt_budget", {})
         require(type(budget.get("max_open")) is int and budget["max_open"] >= 0 and
                 type(budget.get("max_risk")) is int and budget["max_risk"] >= 0, "invalid debt budget")
+        norm_inventory(self.policy)  # optional extension; malformed coverage never silently falls back
 
     def _binding(self, request):
         return {k: request[k] for k in ("project_id", "target_id", "revision", "snapshot")}
@@ -290,6 +297,7 @@ class PolicyEngine:
     def evaluate(self, request, now=None, waivers=(), active_debt=(), approvals=()):
         """Return a decision with reasons; never relax missing mandatory gates."""
         reasons, accepted_waivers, deadlines, valid_until = [], [], [], None
+        norm_assessment = pending_norm_assessment(self.policy)
         try:
             require(isinstance(request, dict), "action request must be an object")
             for key in ("actor", "action", "target_id", "revision", "snapshot", "project_id", "profile", "stage"):
@@ -350,6 +358,11 @@ class PolicyEngine:
                 require(payload["id"] not in gate_results, "duplicate gate receipt")
                 gate_results[payload["id"]] = payload.get("observation", {}).get("status")
                 deadlines.append(proof["expires_at"])
+            norm_assessment, norm_deadlines = assess_norms(
+                self.policy, request, self.authority, gate_results, now, self._scoped_grants)
+            deadlines.extend(norm_deadlines)
+            require(norm_assessment["status"] in {"pass", "not_configured"},
+                    "; ".join(norm_assessment["reasons"]))
             require(all(gate_results.get(gate) == "pass" for gate in required_gates), "missing or failed mandatory gate")
             require(not (set(request.get("unresolved_conditions", [])) & set(self.policy["nonwaivable"])),
                     "unresolved nonwaivable condition")
@@ -372,4 +385,5 @@ class PolicyEngine:
         return {"allowed": not reasons, "reasons": reasons, "snapshot": self.policy["snapshot"],
                 "accepted_waiver_ids": accepted_waivers if not reasons else [],
                 "valid_until": valid_until if not reasons else None,
+                "norm_assessment": norm_assessment,
                 "waiver_is_test_pass": False, "program_completion_authorized": False}

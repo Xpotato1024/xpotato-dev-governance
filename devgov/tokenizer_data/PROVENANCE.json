@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "upstream": "https://github.com/openai/tiktoken",
+  "upstream_version": "0.14.0",
+  "constructor_source": "tiktoken_ext/openai_public.py",
+  "constructor_source_sha256": "954392738e60d0fb6dca1dad80872efc47c8e2733babecbbf0a23970ed66c2cb",
+  "loader_source": "tiktoken/load.py",
+  "license": "MIT",
+  "license_file": "LICENSE.tiktoken",
+  "encoding_license_clarification": "https://github.com/openai/tiktoken/issues/92",
+  "modifications": "Encoding definitions are retained. XDG loads the default vocabulary from package resources and optional encoding data only from verified local caches; it never downloads during counting.",
+  "assets": [
+    {
+      "file": "cl100k_base.tiktoken",
+      "source_url": "https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken",
+      "sha256": "223921b76ee99bde995b7ff738513eef100fb51d18c93597a113bcffe865b2a7",
+      "bytes": 1681126,
+      "mergeable_tokens": 100256,
+      "modifications": "none"
+    }
+  ]
+}

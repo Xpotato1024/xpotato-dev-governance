@@ -9,22 +9,34 @@ def register(sub):
     parser = sub.add_parser("production", help="finite-capacity schedules, durable reservations and conditional forecasts")
     parser.add_argument("action", choices=["plan", "verify-plan", "forecast", "assess", "import", "snapshot", "status",
         "health", "scan", "commit-plan", "events", "attempts", "plans", "basis", "forecasts", "commitments", "metrics", "outbox",
-        "run", "recover", "record-forecast", "commitment", "accept-order"])
+        "run", "recover", "record-forecast", "commitment", "accept-order"],
+        help="planning, forecast or trusted production-host operation")
+    file_help = {
+        "input": "operation input JSON; privileged host input must be outside the candidate",
+        "plan": "baseline schedule JSON to verify, replay or commit",
+        "data": "duration and scenario evidence JSON for forecasts",
+        "forecast": "forecast JSON for assessment or recording",
+        "output": "write the result as canonical JSON to this file",
+        "database": "external durable production SQLite database",
+        "program": "production program ID", "order": "order ID within the program",
+        "config": "host-controlled execution configuration JSON",
+        "policy": "host-controlled action policy JSON", "trust-dir": "external receipt trust directory",
+        "attempt": "attempt ID for fenced execution recovery"}
     for name in ("input", "plan", "data", "forecast", "output", "database", "program", "order", "config", "policy", "trust-dir", "attempt"):
-        parser.add_argument("--" + name)
-    parser.add_argument("--expected-version", type=int)
-    parser.add_argument("--fence", type=int)
-    parser.add_argument("--now", type=int)
-    parser.add_argument("--due-at", type=int)
-    parser.add_argument("--min-probability", type=float)
-    parser.add_argument("--method", choices=["sgs", "cp-sat"], default="sgs")
-    parser.add_argument("--solver-seconds", type=float, default=1.0)
-    parser.add_argument("--simulations", type=int, default=200)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--max-seconds", type=float, default=60)
-    parser.add_argument("--max-operations", type=int, default=20)
-    parser.add_argument("--max-parallel", type=int, default=4)
-    parser.add_argument("--after", type=int, default=0)
+        parser.add_argument("--" + name, help=file_help[name])
+    parser.add_argument("--expected-version", type=int, help="observed program version for atomic compare-and-swap")
+    parser.add_argument("--fence", type=int, help="observed attempt fence; required for recovery")
+    parser.add_argument("--now", type=int, help="current time on the program's integer clock")
+    parser.add_argument("--due-at", type=int, help="proposed deadline on the same program clock")
+    parser.add_argument("--min-probability", type=float, help="explicit required on-time probability, between 0 and 1")
+    parser.add_argument("--method", choices=["sgs", "cp-sat"], default="sgs", help="schedule builder (default: sgs; cp-sat requires the optimization extra)")
+    parser.add_argument("--solver-seconds", type=float, default=1.0, help="CP-SAT solver time budget (default: 1)")
+    parser.add_argument("--simulations", type=int, default=200, help="conditional forecast sample count (default: 200)")
+    parser.add_argument("--seed", type=int, default=0, help="forecast random seed for reproducible replay (default: 0)")
+    parser.add_argument("--max-seconds", type=float, default=60, help="host invocation time budget in seconds (default: 60)")
+    parser.add_argument("--max-operations", type=int, default=20, help="maximum operations started per invocation (default: 20)")
+    parser.add_argument("--max-parallel", type=int, default=4, help="host parallelism ceiling within planned capacity (default: 4)")
+    parser.add_argument("--after", type=int, default=0, help="return events after this event sequence (default: 0)")
 
 
 def dispatch(registry, args):
