@@ -55,6 +55,23 @@ downgrade it to authentication-only operation. Context changes, expired acceptan
 and revoked review authority invalidate completion. Existing authentication-only
 operation remains an explicitly limited mode; it does not enforce a norm policy.
 
+Final CI also exposed a submission-time scheduling conflict: an authorized writer
+could cross the next integer scheduling second during preflight, overlap its own
+unstarted dependent checks, and become blocked without executing. For a
+never-submitted intent, the store can retire only this program's movable future
+reservations connected through currently unsatisfied dependency events, then
+recheck all resource constraints in the same transaction. The same attempt and
+fence are retained; subsequent unstarted work needs a new verified plan. Frozen,
+overdue, live, unrelated and other-program reservations remain protected. A
+remaining capacity conflict rolls back the retirement. This does not add blind
+retries or promise automatic recovery from every scheduling delay.
+
+The executor also selects work from the ledger's current ready set after committing
+a plan. Capacity-deferred work waits until its recorded dispatch reevaluation time
+within the existing run budget; dependency-blocked work does not repeatedly consume
+the submission limit. Terminal blocked and uncertain attempts are not retried by
+this wait path.
+
 A trusted deployment must choose the policy and complete changed scope, maintain
 the implementer ledger, retain review artifacts, and re-evaluate immediately before
 the action. Ordinary fork CI must not receive HMAC keys: possession of a verification

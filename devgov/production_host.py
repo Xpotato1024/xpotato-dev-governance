@@ -409,8 +409,8 @@ class ProductionExecutor:
                                 plan = {"reservations": []}
                         else:
                             plan = {"reservations": problem["reservations"]}
-                        states = {o["id"]: o["state"] for o in problem["operations"]}
-                        ready = [r for r in plan["reservations"] if r["start"] <= now and states[r["operation_id"]] == "pending"
+                        ready_ids = set(store.status(program_id, now=now)["ready"])
+                        ready = [r for r in plan["reservations"] if r["operation_id"] in ready_ids
                                  and r["operation_id"] not in active_ids]
                         for row in ready[:min(max_parallel-len(futures), max_operations-submitted)]:
                             op_id = row["operation_id"]
@@ -419,7 +419,11 @@ class ProductionExecutor:
                             submitted += 1
                     status = store.status(program_id, now=now)
                 if not futures and (not admitting or not ready):
-                    future_times = [r["start"] for r in plan.get("reservations", []) if r["start"] > now] if admitting else []
+                    pending = [op for op in problem["operations"] if op["state"] == "pending"] if admitting else []
+                    pending_ids = {op["id"] for op in pending}
+                    future_times = [r["start"] for r in plan.get("reservations", [])
+                                    if r["operation_id"] in pending_ids and r["start"] > now] if admitting else []
+                    future_times.extend(op["dispatch_retry_at"] for op in pending if op.get("dispatch_retry_at", now) > now)
                     if future_times and time.monotonic() < deadline:
                         time.sleep(min(poll_s, max(0.01, deadline-time.monotonic()), max(0.01, min(future_times)-time.time())))
                         continue

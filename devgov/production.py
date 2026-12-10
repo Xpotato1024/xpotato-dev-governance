@@ -675,6 +675,27 @@ class ProductionStore:
         result["source_sha256"] = result["bindings"]["source_sha256"]
         return result
 
+    def _movable_dependent_reservations(self, problem, operation_id, now):
+        """Find future work that cannot run before this intent supplies evidence."""
+        operations = {op["id"]: op for op in problem["operations"]}
+        dependent = {operation_id}
+        def unsatisfied(edge):
+            producer = operations[edge["operation_id"]]
+            return (not self._event_current(problem, producer, edge["event"], now)
+                    or edge.get("source_sha256", producer["events"][edge["event"]]["source_sha256"])
+                    != producer["events"][edge["event"]]["source_sha256"])
+        while True:
+            following = {op["id"] for op in operations.values() if op["id"] not in dependent
+                         and any(edge["operation_id"] in dependent and unsatisfied(edge)
+                                 for edge in op["depends_on"])}
+            if not following:
+                break
+            dependent.update(following)
+        return [row for row in self._reservations(problem["id"])
+                if row["operation_id"] in dependent and row["state"] == "reserved"
+                and row["attempt_id"] is None and not row["frozen"]
+                and row["start"] >= max(now, problem["policy"]["freeze_until"])]
+
     def mark_dispatched(self, attempt_id, *, fence, now):
         """Durably enter ambiguous-send state before the first external effect."""
         now = _now(now)
@@ -683,7 +704,7 @@ class ProductionStore:
             _need(attempt["status"] == "intent" and now < attempt["lease_until"],
                   "attempt cannot be submitted; reconcile existing execution")
             _need(now >= attempt["created_at"], "submission predates its intent")
-            _, problem = self._program(attempt["program_id"])
+            program, problem = self._program(attempt["program_id"])
             op = next(op for op in problem["operations"] if op["id"] == attempt["operation_id"])
             mode = json.loads(attempt["mode"])
             bound = json.loads(attempt["bindings"])
@@ -696,8 +717,26 @@ class ProductionStore:
             reservation = self.db.execute("SELECT * FROM reservations WHERE attempt_id=? AND active=1", (attempt_id,)).fetchone()
             _need(reservation is not None, "execution reservation is missing")
             previously_submitted = attempt["sent_at"] is not None or bound.get("previous_submission_sent_at") is not None
-            end = self._claim_capacity(problem, mode, reservation, now,
-                exclude_current_usage=None if previously_submitted else attempt_id)
+            try:
+                end = self._claim_capacity(problem, mode, reservation, now,
+                    exclude_current_usage=None if previously_submitted else attempt_id)
+            except ValueError as exc:
+                if previously_submitted or now <= attempt["created_at"]:
+                    raise
+                movable = self._movable_dependent_reservations(problem, op["id"], now)
+                if not movable:
+                    raise
+                # A later submission may overlap its own unstarted dependents.
+                # Their evidence is still unavailable, so retire only movable
+                # future rows. Any remaining conflict rolls back this transaction.
+                for row in movable:
+                    self.db.execute("UPDATE reservations SET active=0 WHERE id=?", (row["id"],))
+                end = self._claim_capacity(problem, mode, reservation, now, exclude_current_usage=attempt_id)
+                self.db.execute("UPDATE programs SET active_plan=NULL WHERE id=?", (problem["id"],))
+                self._event(problem["id"], "dependent_reservations_released_before_submission", {
+                    "attempt_id": attempt_id, "operation_ids": [row["operation_id"] for row in movable],
+                    "reservation_ids": [row["id"] for row in movable],
+                    "invalidated_plan_id": program["active_plan"], "reason": str(exc)}, now)
             if previously_submitted:
                 self.db.execute("""INSERT INTO submission_usage_history(attempt_id,resource_id,kind,at,amount)
                     SELECT attempt_id,resource_id,kind,at,amount FROM usage WHERE attempt_id=?""", (attempt_id,))

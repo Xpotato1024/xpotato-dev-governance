@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 from devgov.core import canonical
 from devgov.production import ProductionStore
@@ -16,6 +17,21 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("production_journey", ROOT / "scripts/production_journey.py")
 journey = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(journey)
+
+
+class SchedulingClock:
+    """Advance only the host scheduler's clock; subprocess clocks stay real."""
+    def __init__(self, start):
+        self.start, self.elapsed = start, 0
+
+    def time(self):
+        return self.start + self.elapsed
+
+    def monotonic(self):
+        return self.elapsed
+
+    def sleep(self, seconds):
+        self.elapsed += seconds
 
 
 class ProductionHostTests(unittest.TestCase):
@@ -102,6 +118,58 @@ class ProductionHostTests(unittest.TestCase):
             executor = ProductionExecutor(registry, database, control / "config.json", control / "policy.json", authority.root)
             self.assertFalse(executor.run_operation("fixture", "A")["executed"])
 
+    def test_deferred_claim_waits_and_replans_without_submitting_nonready_work(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            registry, control, database, problem, authority = journey.prepare(Path(temporary))
+            problem["resources"][0]["capacity"] = 1
+            problem["operations"][1]["depends_on"] = [{"operation_id": "A", "event": "check_pass"}]
+            with ProductionStore(database) as store:
+                store.import_problem(problem)
+            executor = ProductionExecutor(registry, database, control / "config.json", control / "policy.json", authority.root)
+            clock, calls = SchedulingClock(problem["now"]), []
+            def claim_only(program_id, operation_id, **kwargs):
+                if not calls:
+                    clock.sleep(1)
+                calls.append((operation_id, clock.time()))
+                with ProductionStore(database) as store:
+                    claimed = store.claim(program_id, operation_id, "worker", now=int(clock.time()),
+                        lease_s=30, request_id="fixture-" + str(len(calls)), authorize=lambda *args: True)
+                # This fixture stops at the durable claim; the writer test
+                # below exercises real subprocesses and authenticated review.
+                return {"operation_id": operation_id, "executed": False, "claim": claimed}
+            with patch("devgov.production_host.time", clock), patch.object(executor, "run_operation", claim_only):
+                report = executor.run("fixture", max_seconds=10, max_operations=2, max_parallel=1, poll_s=0.25)
+            retry_at = problem["now"] + 1 + problem["policy"]["dispatch_grace_s"]
+            self.assertEqual(calls, [("A", problem["now"] + 1), ("A", retry_at)])
+            self.assertEqual(report["submitted"], 2)
+            self.assertEqual(report["diagnostics"], [])
+            self.assertFalse(report["operations"][0]["claim"]["claimed"])
+            self.assertTrue(report["operations"][1]["claim"]["claimed"])
+            with ProductionStore(database) as store:
+                self.assertEqual(len(store.attempts("fixture")), 1)
+                self.assertEqual(len(store.plans("fixture")), 2)
+                replanned = store.planning_basis("fixture")["problem"]
+                operation = next(op for op in replanned["operations"] if op["id"] == "A")
+                self.assertEqual(operation["dispatch_retry_at"], retry_at)
+
+    def test_pending_dispatch_wait_stops_at_the_run_deadline(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            registry, control, database, problem, authority = journey.prepare(Path(temporary))
+            problem["operations"][0].update(dispatch_blocker="fixture deferral", dispatch_retry_at=problem["now"] + 10)
+            problem["operations"][1]["depends_on"] = [{"operation_id": "A", "event": "check_pass"}]
+            with ProductionStore(database) as store:
+                store.import_problem(problem)
+            executor = ProductionExecutor(registry, database, control / "config.json", control / "policy.json", authority.root)
+            clock = SchedulingClock(problem["now"])
+            with patch("devgov.production_host.time", clock), patch.object(executor, "run_operation") as dispatch:
+                report = executor.run("fixture", max_seconds=3, max_operations=1, max_parallel=1, poll_s=0.25)
+            dispatch.assert_not_called()
+            self.assertEqual(report["submitted"], 0)
+            self.assertEqual(report["status"], "paused_budget")
+            self.assertEqual(clock.elapsed, 3)
+            with ProductionStore(database) as store:
+                self.assertEqual(store.attempts("fixture"), [])
+
     def test_authorized_writer_advances_source_and_review_resumes(self):
         with tempfile.TemporaryDirectory() as temporary:
             registry, control, database, problem, authority = journey.prepare(Path(temporary))
@@ -134,7 +202,7 @@ class ProductionHostTests(unittest.TestCase):
                 if all(op["state"] == "done" for op in snapshot["operations"]):
                     break
                 time.sleep(0.1)
-            self.assertNotEqual(snapshot["orders"][0]["source_sha256"], initial_source)
+            self.assertNotEqual(snapshot["orders"][0]["source_sha256"], initial_source, reports)
             self.assertTrue(all(op["state"] == "done" for op in snapshot["operations"]), [
                 (op["id"], op["state"], op.get("blocked_reason")) for op in snapshot["operations"]])
             self.assertIsNone(snapshot["orders"][0]["accepted_at"])
