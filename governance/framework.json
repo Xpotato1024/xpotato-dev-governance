@@ -70,7 +70,7 @@
     {
       "id": "P14",
       "name": "Continuous Codification",
-      "statement": "Convert recurring errors and decisions to contracts, checks, tooling or explicit decisions where justified. Persist unresolved improvement obligations and reconsider them through bounded reconciliation."
+      "statement": "Codify recurring problems when justified. Before adding a rule, test or implementation, reuse or simplify what exists. Consolidate duplicates and retire obsolete controls with evidence that required behavior, fault detection and independent checks remain intact. Escalate only unresolved decisions outside delegated authority. Persist unresolved improvement obligations and reconsider them through bounded reconciliation."
     }
   ],
   "layers": [

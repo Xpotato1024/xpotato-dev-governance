@@ -147,11 +147,7 @@ class Registry:
                 successors[prior] = key
             ref = r["data"].get("ref")
             if ref:
-                require(ref.startswith("framework#/"), f"unsupported ref: {ref}")
-                target = f
-                for part in ref.removeprefix("framework#/").split("/"):
-                    require(isinstance(target,dict) and part in target, f"unresolved ref: {ref}")
-                    target = target[part]
+                self.resolve_ref(ref)
             if "contract_file" in r["data"]:
                 self.resolve_contract(r["data"]["contract_file"])
         require(set(successors) == {k for k,r in records.items() if not active(r)}, "incomplete supersession")
@@ -219,13 +215,13 @@ class Registry:
             components.update(x for x in self.records[key]["scope"] if x!="*")
         selected = walk(self.graph(), set(ids) | {k for k,r in self.records.items() if active(r)
                          and (r["scope"]==["*"] or set(r["scope"]) & components)})
-        resolved = []
+        resolved, contracts = [], {}
         for key in selected:
             row = {k:v for k,v in self.records[key].items() if k not in {"rationale","supersedes"}}
             resolved.append(row)
-        contracts = {self.resolve_contract(self.records[key]["data"]["contract_file"])["id"]:
-                     self.resolve_contract(self.records[key]["data"]["contract_file"])
-                     for key in selected if "contract_file" in self.records[key]["data"]}
+            if "contract_file" in row["data"]:
+                contract = self.resolve_contract(row["data"]["contract_file"])
+                contracts[contract["id"]] = contract
         checks = {k:c for k,c in sorted(self.project["checks"].items()) if set(c["covers"]) & set(selected)}
         packet = {"snapshot":self.snapshot,"components":sorted(components),
                   "records":resolved,

@@ -35,10 +35,26 @@ readiness. A standard change can allow limited debt. Critical work needs the
 stronger evidence declared by its policy. An agent may not downgrade the profile
 to avoid a failing check.
 
-Keep the requirement, its acceptance check and the person or role authorized to
-change it explicit. Use the least expensive check that can detect the relevant
-failure. Add another control only when it covers an actual risk or an accepted
-requirement; a higher test count is not an independent goal.
+## Review existing rules, tests and code when changing them
+
+Ask what would break or go undetected if you removed the item. Reuse the
+cheapest sufficient check. Extend it for a new failure mode. Keep separate
+checks when they protect different boundaries or require independent judgment.
+For example, one table can cover overlapping and adjacent time intervals.
+Keep the test that a real operation still fails without a grant.
+
+Before consolidating, replay the old failure cases against the replacement
+and compare the reasons for each decision. Retire an obsolete control only
+after confirming its requirement has ended or identifying where it is now
+enforced. Use the existing review to record the evidence and obtain any
+required approval. A quiet check may protect against a rare failure.
+
+Let tools handle deterministic checks and agents investigate within their
+delegation. A host can group repeated notifications about the same unresolved
+policy conflict, scope and policy version into one question. Show the affected
+operations and the consequences of each choice. Recheck each operation and
+keep independent evidence and required signatures bound to the exact request.
+Track repeated questions and time spent waiting alongside escaped defects.
 
 ## Record a deferral that can be reconsidered
 

@@ -131,12 +131,13 @@ def norm_acceptance_binding(policy, request, norm_id, criterion_id):
     require(isinstance(request.get("source_sha256"), str) and HEX256.fullmatch(request["source_sha256"]),
             "mandatory norms require an actual candidate source digest")
     implementers = _names(request.get("implementers"), "norm implementers")
-    criterion = next((row for row in policy["norms"][norm_id]["criteria"] if row["id"] == criterion_id), None)
+    norm = policy["norms"][norm_id]
+    criterion = next((row for row in norm["criteria"] if row["id"] == criterion_id), None)
     require(criterion is not None, "unknown norm criterion ID")
     return {**{key: request[key] for key in ("project_id", "target_id", "revision", "snapshot",
                                            "source_sha256", "stage", "action")},
             "kind": "norm_acceptance", "id": f"{norm_id}/{criterion_id}", "norm_id": norm_id,
-            "criterion_id": criterion_id, "norm_sha256": norm_definition_sha256(policy, norm_id),
+            "criterion_id": criterion_id, "norm_sha256": _definition_digest(norm_id, norm),
             "scope_sha256": norm_scope_sha256(request), "implementers_sha256": _digest(sorted(implementers)),
             "languages": _languages(criterion["languages"])}
 
