@@ -7,7 +7,8 @@
     ],
     "verification": [
       "tests/*",
-      ".github/*"
+      ".github/*",
+      "formal/*"
     ],
     "governance": [
       "governance/*"
@@ -47,7 +48,8 @@
     "uv.lock",
     "setup.py",
     "MANIFEST.in",
-    "scripts/*"
+    "scripts/*",
+    "formal/*"
   ],
   "budgets": {
     "max_same_fingerprint_attempts": 2,
@@ -168,6 +170,19 @@
         "CON-006",
         "POL-007"
       ]
+    },
+    "CHK-008": {
+      "layer": "static",
+      "argv": [
+        "{python}",
+        "-I",
+        "-S",
+        "scripts/check_formal.py"
+      ],
+      "timeout_s": 60,
+      "covers": [
+        "ADR-006"
+      ]
     }
   },
   "stages": {
@@ -202,6 +217,12 @@
         "CHK-004",
         "CHK-006",
         "CHK-007"
+      ]
+    },
+    "formal": {
+      "budget_s": 70,
+      "checks": [
+        "CHK-008"
       ]
     }
   },

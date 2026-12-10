@@ -1,0 +1,44 @@
+name: L0 reference proofs
+on:
+  push:
+    paths:
+      - 'formal/**'
+      - 'devgov/l0.py'
+      - 'scripts/check_formal.py'
+      - '.github/workflows/formal.yml'
+  pull_request:
+    paths:
+      - 'formal/**'
+      - 'devgov/l0.py'
+      - 'scripts/check_formal.py'
+      - '.github/workflows/formal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the pinned Lean compiler for this job
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --max-time 120 --retry 1 -o lean.tar.zst \
+            https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst
+          echo '6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  lean.tar.zst' | sha256sum -c -
+          tar --zstd -xf lean.tar.zst
+      - name: Check theorem statements, dependencies and Python agreement
+        run: |
+          python3 -I -S scripts/check_formal.py \
+            --lean "$RUNNER_TEMP/lean-4.19.0-linux/bin/lean" \
+            --output "$RUNNER_TEMP/xdg-formal.json"
+      - name: Retain theorem types and transitive axiom evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: xdg-formal-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/xdg-formal.json
+          if-no-files-found: error
+          retention-days: 14

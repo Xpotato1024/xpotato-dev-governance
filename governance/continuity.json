@@ -3,7 +3,7 @@
   "status": "active",
   "targets": {
     "product": {
-      "title": "XDG 0.3 independently usable product boundary; implementation and merge authorized by user",
+      "title": "XDG 0.4 independently usable product boundary; implementation and merge authorized by user",
       "required_ids": [
         "OBL-001",
         "OBL-002",
@@ -96,13 +96,19 @@
       "record_ids": [
         "POL-002",
         "CON-003",
-        "CON-005"
+        "CON-005",
+        "ADR-006"
       ],
       "title": "Trusted policy and verification",
       "criteria": [
         {
           "id": "OBL-003-AC1",
           "statement": "Independent gate evaluates trusted base policy, protected oracle, permissions, waiver scope and expiry; negative bypass tests pass.",
+          "verification": "independent_hybrid"
+        },
+        {
+          "id": "OBL-003-AC2",
+          "statement": "Independently inspect L0 witnesses and delegation limits, norm-catalog completeness, tested-merge enforcement and formal proof boundaries against the current implementation.",
           "verification": "independent_hybrid"
         }
       ]

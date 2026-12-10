@@ -28,6 +28,10 @@ XDGの保守担当者向けに、要件と証拠の対応を示す資料です�
 | CAP-14 / OBL-011 | 有限能力の計画と独立検証 | `test_scheduling.py`、`test_scheduling_cp.py`、`test_production_schema.py` |
 | CAP-15 / OBL-011 | 永続予約、安全な復旧、実際の並列・適格実行 | `test_production.py`、`test_production_host.py`、`test_production_adapter_review.py`、インストール後の`production_journey.py` |
 | CAP-16 / OBL-011 | 条件付き予測、校正、認可済みの不変な納期確約 | `test_forecast.py`、`test_production.py`の確約に関する回帰試験 |
+| CAP-17 / OBL-003 | L0の適用範囲・衝突例・署名者の権限 | `test_l0.py` |
+| CAP-18 / OBL-003 | 目録の欠落・規範の文言変更・適用段階の照合 | `test_norm_coverage.py` |
+| CAP-19 / OBL-003 | 検証済みのマージ候補と条件付きの公開操作 | `test_publication.py` |
+| CAP-20 / OBL-003 | Lean参照モデルの定理・公理とPythonの有限比較 | [形式検証](../l0.md)、`scripts/check_formal.py` |
 
 一覧の検証器は、宣言された各機能について、実在するパス、必須履行項目との対応、実行可能な証拠を確認します。
 機能の記載漏れや存在しないテストを検出しますが、テストが存在するだけでは合格と扱いません。

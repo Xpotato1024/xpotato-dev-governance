@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "project_id": "example",
+  "snapshot": "policy-1",
+  "profiles": {
+    "standard": {
+      "allow_deferred": []
+    }
+  },
+  "required_gates": {
+    "local": []
+  },
+  "debt_budget": {
+    "max_open": 0,
+    "max_risk": 0
+  },
+  "nonwaivable": [],
+  "grants": [
+    {
+      "actor": "editor",
+      "targets": [
+        "product"
+      ],
+      "actions": [
+        "implement"
+      ],
+      "paths": [
+        "src/*"
+      ],
+      "record_ids": [],
+      "stages": [
+        "local"
+      ],
+      "profiles": [
+        "standard"
+      ]
+    }
+  ],
+  "l0": {
+    "schema_version": 1,
+    "authority": "owner",
+    "rules": [
+      {
+        "id": "edit",
+        "effect": "permit",
+        "actor": "editor",
+        "target": "product",
+        "action": "implement",
+        "stage": "local",
+        "profile": "standard",
+        "prefix": "src",
+        "from": "2026-01-01T00:00:00Z",
+        "until": "2027-01-01T00:00:00Z"
+      },
+      {
+        "id": "private",
+        "effect": "deny",
+        "actor": "editor",
+        "target": "product",
+        "action": "implement",
+        "stage": "local",
+        "profile": "standard",
+        "prefix": "src/private",
+        "from": "2026-01-01T00:00:00Z",
+        "until": "2027-01-01T00:00:00Z"
+      }
+    ]
+  }
+}

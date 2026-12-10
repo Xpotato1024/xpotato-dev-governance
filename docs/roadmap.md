@@ -2,7 +2,7 @@
 
 [English](roadmap.md) | [日本語](ja/roadmap.md)
 
-XDG 0.3 provides a command-line tool and libraries for recorded requirements,
+XDG 0.4 provides a command-line tool and libraries for recorded requirements,
 repeatable checks and evidence-based development decisions. It also supplies an
 optional local controller that can keep work and resume it after a process stops.
 It is not a preconfigured, autonomous development service.

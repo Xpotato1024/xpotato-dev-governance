@@ -185,3 +185,18 @@ xdg --root /work/project policy-check --policy /srv/xdg/policy.json --request /s
 しません。これらはホストの責任です。ホストは記録を利用するときに、保存された
 成果物とダイジェストを照合します。この設定だけで GitHub のブランチ保護が
 構成されたり、ホストを通らない操作が制御されたりすることはありません。
+
+## 必須規範の登録漏れを見つける
+
+次の二つのコマンドは、プロジェクトのルートから実行します。二つ目のパスは外部ポリシーに合わせます。
+
+```sh
+xdg norm-catalog --stage pr --stage release --pretty
+xdg norms --policy /srv/xdg/policy.json --check-framework --pretty
+```
+
+最初のコマンドは、原則と文書規範の原文から `norm_catalog` の候補を作ります。XDG 自身では14原則と文書規範8件です。各項目に `source_ref`、`statement`、`required_stages` があります。管理者が適用段階を確認し、承認した目録を外部ポリシーに保存してください。候補の出力だけで規範や権限は変わりません。
+
+二つ目は、原典の追加・削除・参照や文言の変更を `framework_comparison` に示します。さらに `coverage.stages` で、外部目録と `required_norms` を両方向に照合し、検査の登録も確認します。目録がなければ網羅性は未設定です。`--check-framework` を付けた場合、未設定や原典との不一致でも終了コード1を返します。
+
+目録があると `coverage_claim` は `host_catalog_only` です。目録からの登録漏れや未分類は、その段階での操作を拒否します。原典との比較は独立した検査です。原典の一致を公開条件にする場合は、この検査を署名対象の必須ゲートに含めてください。目録の一致は個別の受け入れ証拠を代替しません。[マージの手順](l0.md)も参照してください。

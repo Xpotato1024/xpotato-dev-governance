@@ -189,3 +189,18 @@ inspect the referenced artifact. The host owns those responsibilities and must
 validate retained artifacts against their digests when relying on them. This
 configuration does not install GitHub branch protection or intercept actions
 that bypass the host.
+
+## Find gaps in the list of mandatory norms
+
+Run these commands at the project root. Replace the policy path with the host's external file.
+
+```sh
+xdg norm-catalog --stage pr --stage release --pretty
+xdg norms --policy /srv/xdg/policy.json --check-framework --pretty
+```
+
+The first command proposes a `norm_catalog` from the current principles and documentation rules. XDG itself has 14 principles and eight documentation rules. Each entry includes `source_ref`, `statement` and `required_stages`. An operator reviews stage assignments and adopts the approved baseline in external policy. Generating entries changes no requirements or permissions.
+
+The second command reports additions, deletions, reference drift and wording changes in `framework_comparison`. It also compares the external catalog with `required_norms` in both directions and checks gate registration in `coverage.stages`. Coverage without a catalog is unconfigured. With `--check-framework`, missing configuration or drift also returns exit code 1.
+
+With a catalog, `coverage_claim` is `host_catalog_only`. Missing or unmapped mandatory entries block actions at the affected stage. Framework comparison is a separate audit. Include it as a required signed gate if source parity is a publication condition. Consistent mappings still require the actual evidence. See [controlled merges](l0.md).

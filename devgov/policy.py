@@ -16,6 +16,7 @@ import secrets
 
 from .core import canonical, read_json, require
 from .continuity import instant, nonblank
+from .l0 import assess_l0, rules
 from .norms import (assess_norms, norm_inventory, pending_norm_assessment,
                     validate_norm_acceptance_payload)
 
@@ -223,34 +224,61 @@ class PolicyEngine:
                 nonblank(policy.get("snapshot")), "invalid trusted policy")
         require(isinstance(policy.get("grants"), list), "missing trusted grants")
         require(isinstance(policy.get("profiles"), dict) and policy["profiles"], "missing risk profiles")
+        for profile in policy["profiles"].values():
+            require(isinstance(profile, dict), "invalid risk profile")
+            _names(profile.get("allow_deferred", []), "deferred categories", allow_empty=True)
         require(isinstance(policy.get("required_gates"), dict), "required gate stages must be explicit")
         for stage, gates in policy["required_gates"].items():
             require(nonblank(stage), "invalid policy stage")
             _names(gates, "required stage gates", allow_empty=True)
+        _names(policy.get("protected_paths", []), "protected paths", allow_empty=True)
         _names(policy.get("nonwaivable", []), "nonwaivable categories", allow_empty=True)
         budget = policy.get("debt_budget", {})
         require(type(budget.get("max_open")) is int and budget["max_open"] >= 0 and
                 type(budget.get("max_risk")) is int and budget["max_risk"] >= 0, "invalid debt budget")
         norm_inventory(self.policy)  # optional extension; malformed coverage never silently falls back
 
+        if "l0" in self.policy:
+            require(self.authority.config["project_id"] == self.policy["project_id"], "foreign L0 trust store")
+            rules(self.policy, self.authority.config["principals"])
+
     def _binding(self, request):
         return {k: request[k] for k in ("project_id", "target_id", "revision", "snapshot")}
 
-    def _scoped_grants(self, request, paths, records, now):
+    def _scoped_grants(self, request, paths, records, now, assessment=None):
+        # This also runs for delegated signers. Carry the next L0 boundary
+        # through the existing grant-expiration path for every caller.
+        if "l0" in self.policy:
+            require(self.authority.config["project_id"] == self.policy["project_id"], "foreign L0 trust store")
+            check = assess_l0(self.policy, self.authority.config["principals"], request, paths, _time(now))
+        else:
+            check = {"status": "not_configured"}
+        if assessment is not None:
+            assessment.update(check)
+        require(check["status"] != "blocked",
+                f"L0 denied {request['action']} for {request['actor']}" +
+                (" (unresolved conflict)" if check.get("escalation") else ""))
         grants = []
         for grant in self.policy["grants"]:
+            require(isinstance(grant, dict) and nonblank(grant.get("actor")), "invalid scoped grant")
+            for key in ("actions", "targets", "stages", "profiles", "paths", "record_ids"):
+                if key in grant:
+                    _names(grant[key], f"grant {key}", allow_empty=True)
             if grant.get("actor") != request["actor"] or request["action"] not in grant.get("actions", []):
                 continue
             if request["target_id"] not in grant.get("targets", []) and "*" not in grant.get("targets", []):
                 continue
             if request["stage"] not in grant.get("stages", ["local"]) or request["profile"] not in grant.get("profiles", ["standard"]):
                 continue
-            if grant.get("expires_at") and instant(grant["expires_at"]) <= _time(now):
+            if grant.get("expires_at") is not None and instant(grant["expires_at"]) <= _time(now):
                 continue
             if not all(any(fnmatch.fnmatchcase(p, pattern) for pattern in grant.get("paths", [])) for p in paths):
                 continue
             if not set(records) <= set(grant.get("record_ids", [])) and "*" not in grant.get("record_ids", []):
                 continue
+            boundary = check.get("valid_until")
+            if boundary and (not grant.get("expires_at") or instant(boundary) < instant(grant["expires_at"])):
+                grant = {**grant, "expires_at": boundary}
             grants.append(grant)
         return grants
 
@@ -298,7 +326,9 @@ class PolicyEngine:
         """Return a decision with reasons; never relax missing mandatory gates."""
         reasons, accepted_waivers, deadlines, valid_until = [], [], [], None
         norm_assessment = pending_norm_assessment(self.policy)
+        l0 = {"status": "not_evaluated" if "l0" in self.policy else "not_configured"}
         try:
+            now = _time(now).isoformat()
             require(isinstance(request, dict), "action request must be an object")
             for key in ("actor", "action", "target_id", "revision", "snapshot", "project_id", "profile", "stage"):
                 require(nonblank(request.get(key)), f"missing request binding: {key}")
@@ -317,13 +347,16 @@ class PolicyEngine:
             action_roles = {"accept": {"independent_reviewer"}, "review": {"independent_reviewer"},
                 "waive": {"governance_owner", "human"}, "change_policy": {"governance_owner", "human"},
                 "change_oracle": {"independent_reviewer", "governance_owner"},
-                "release": {"release_authority"}}
+                "approve_protected_change": {"governance_owner", "human"},
+                "release": {"release_authority"}, "merge": {"release_authority"},
+                "deploy": {"release_authority"}, "rollback": {"release_authority"}}
             require(request["action"] not in action_roles or
                     set(principal["roles"]) & action_roles[request["action"]], "action role mismatch")
-            grants = self._scoped_grants(request, paths, records, now)
+            grants = self._scoped_grants(request, paths, records, now, l0)
             require(grants, "no scoped action grant")
             deadlines.extend(g["expires_at"] for g in grants if g.get("expires_at"))
-            if request["action"] in {"accept", "review", "waive", "change_policy", "change_oracle"}:
+            if request["action"] in {"accept", "review", "waive", "change_policy", "change_oracle",
+                                      "approve_protected_change"}:
                 implementers = _names(request.get("implementers"), "independent action implementers")
                 require(request["actor"] not in implementers, "separation of duties conflict")
             protected = any(fnmatch.fnmatchcase(path, pattern) for path in paths
@@ -364,7 +397,8 @@ class PolicyEngine:
             require(norm_assessment["status"] in {"pass", "not_configured"},
                     "; ".join(norm_assessment["reasons"]))
             require(all(gate_results.get(gate) == "pass" for gate in required_gates), "missing or failed mandatory gate")
-            require(not (set(request.get("unresolved_conditions", [])) & set(self.policy["nonwaivable"])),
+            unresolved = _names(request.get("unresolved_conditions", []), "unresolved conditions", allow_empty=True)
+            require(not (set(unresolved) & set(self.policy["nonwaivable"])),
                     "unresolved nonwaivable condition")
             # Supplied active debt is itself authenticated and target-bound. The
             # host must supply its complete durable ledger; omitted debt cannot
@@ -385,5 +419,5 @@ class PolicyEngine:
         return {"allowed": not reasons, "reasons": reasons, "snapshot": self.policy["snapshot"],
                 "accepted_waiver_ids": accepted_waivers if not reasons else [],
                 "valid_until": valid_until if not reasons else None,
-                "norm_assessment": norm_assessment,
+                "norm_assessment": norm_assessment, "l0_assessment": l0,
                 "waiver_is_test_pass": False, "program_completion_authorized": False}
