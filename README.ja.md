@@ -15,21 +15,17 @@ XDGは、AI開発ツールを使う開発者向けのPythonツールキットで
 
 ## インストール
 
-LinuxまたはWindows上のWSLで、Bash、Python 3.10以上、Git、Pythonの仮想環境を作成できる環境を使用します。
+LinuxまたはWindows上のWSLで、Bash、Python 3.10以上、Git、[uv](https://docs.astral.sh/uv/getting-started/installation/)を使用します。
 導入時にはソースとPythonの依存パッケージを取得するため、インターネット接続が必要です。
 以下の例では、モデルのアカウントやNode.jsは不要です。
 
 このリポジトリのソースからインストールします。
 
 ```sh
-git clone https://github.com/Xpotato1024/xpotato-dev-governance.git
-cd xpotato-dev-governance
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
+uv tool install --from git+https://github.com/Xpotato1024/xpotato-dev-governance.git xpotato-dev-governance
 ```
 
-以降のコマンドも、この仮想環境を有効にした状態で実行してください。
+uvがCLI専用の環境を管理します。`xdg`がPATHにない場合は`uv tool update-shell`を実行し、ターミナルを開き直してください。
 導入時のトラブルは、[はじめてのプロジェクト](docs/ja/getting-started.md)で説明しています。
 
 ## 最小の利用例
