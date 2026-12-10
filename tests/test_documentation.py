@@ -23,12 +23,12 @@ class DocumentationAudienceTests(unittest.TestCase):
     def test_case_and_unicode_dash_variants(self):
         for name in ("README.md", "docs/ja/guide.md"):
             for text in ("obl-008", "Cap\u201014", "cap\u201116", "OBL\u2212008",
-                         "ＯＢＬ－００８", "ａｃ２", "old cap\u201314"):
+                         "ＯＢＬ－００８", "ａｃ２", "old cap\u201314", "ＡOBL-008", "CAP-ALPHA", "ObL-001-ac1"):
                 with self.subTest(name=name, text=text):
                     errors = check_audience(Path(name), "# Guide\n\n" + text + "\n")
                     self.assertEqual(len(errors), 1)
                     self.assertIn(name + ":3:", errors[0])
-            self.assertEqual(check_audience(Path(name), "capacity / AC voltage / CON-001"), [])
+            self.assertEqual(check_audience(Path(name), "capacity / AC voltage / CON-001 / cap-based / cap-and-trade"), [])
         self.assertEqual(check_audience(Path("docs/guide.md"),
                          ' ```json\n{"id":"ｏｂｌ－００１"}\n```\n'), [])
 
