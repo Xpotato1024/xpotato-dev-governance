@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xpotato-dev-governance"
-version = "0.2.0"
+version = "0.3.0"
 description = "Model-independent AI development governance with evidence-based verification and durable workflows"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -32,7 +32,8 @@ Repository = "https://github.com/Xpotato1024/xpotato-dev-governance"
 Issues = "https://github.com/Xpotato1024/xpotato-dev-governance/issues"
 
 [project.optional-dependencies]
-dev = ["pip", "setuptools>=77.0.3", "wheel"]
+dev = ["pip", "setuptools>=77.0.3", "wheel", "ortools>=9.10,<10"]
+optimization = ["ortools>=9.10,<10"]
 local-tokenizers = ["tokenizers>=0.21,<1"]
 
 [project.scripts]

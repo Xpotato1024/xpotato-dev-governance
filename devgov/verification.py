@@ -94,7 +94,7 @@ def _kill_group(process):
         return False
 
 
-def _execute(argv, root, stdout_path, stderr_path, timeout_s):
+def _execute(argv, root, stdout_path, stderr_path, timeout_s, *, on_start=None):
     started = time.monotonic()
     reason = None
     observed = {"stdout": 0, "stderr": 0}
@@ -113,6 +113,8 @@ def _execute(argv, root, stdout_path, stderr_path, timeout_s):
         deadline = started + timeout_s
         cleanup_deadline = None
         try:
+            if on_start is not None:
+                on_start(process.pid)
             with selectors.DefaultSelector() as selector:
                 for name, pipe in (("stdout", process.stdout), ("stderr", process.stderr)):
                     os.set_blocking(pipe.fileno(), False)

@@ -9,6 +9,8 @@ from .core import canonical, read_json, require
 
 
 def register(sub):
+    from .production_cli import register as register_production
+    register_production(sub)
     init = sub.add_parser("init", help="initialize explicit project scope without overwriting governance")
     for name in ("project-id", "goal", "criterion", "check-argv"):
         init.add_argument("--" + name, required=True)
@@ -71,9 +73,10 @@ def register(sub):
     mcp = sub.add_parser("mcp", help="serve MCP stdio at the fixed project root")
     mcp.add_argument("--allow-execution", action="store_true")
     mcp.add_argument("--database")
+    mcp.add_argument("--production-database")
     mcp.add_argument("--trust-dir")
     mcp.add_argument("--policy", help="external policy for host evidence and deferral evaluation")
-    return {"init", "packet", "chunk", "benchmark-context", "contracts", "authority", "policy-check", "models", "host", "mcp"}
+    return {"init", "packet", "chunk", "benchmark-context", "contracts", "authority", "policy-check", "models", "host", "mcp", "production"}
 
 
 def document(path, label="input"):
@@ -102,7 +105,10 @@ def current_revision(root):
 
 def dispatch(registry, args):
     cmd = args.cmd
-    if cmd == "packet":
+    if cmd == "production":
+        from .production_cli import dispatch as production_dispatch
+        return production_dispatch(registry, args)
+    elif cmd == "packet":
         from .context import build_packet
         value = build_packet(registry, document(args.task), args.max_tokens, args.tokenizer,
                              document(args.previous) if args.previous else None)

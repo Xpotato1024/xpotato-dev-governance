@@ -18,6 +18,7 @@
 
 | 知りたいこと | ガイド |
 | --- | --- |
+| 並列作業、共有資源、納期を計画するには？ | [生産スケジューリング](production-scheduling.md) |
 | 未完了の作業を保存し、許可したタスクを実行するには？ | [ローカルでの作業管理](local-host.md) |
 | 継続的に起動し、中断後に復旧するには？ | [運用](operations.md) |
 | コーディング用コマンドやモデルAPIを接続するには？ | [モデルの実行](model-execution.md) |
@@ -47,7 +48,7 @@
 | --- | --- |
 | 責任と、不具合の原因をどのように分けている？ | [アーキテクチャ](architecture.md) |
 | 実装済みの範囲と、実際に確認できた運用は？ | [実装状況](implementation-status.md) |
-| 有限の能力と納期をどう計画する？ | [生産スケジューリングの設計案](design/production-scheduling.md) |
+| 有限の能力と納期をどう計画する？ | [生産スケジューリングの設計](design/production-scheduling.md) |
 | どの検証が実行され、結果から何が分かる？ | [検証](verification.md) |
 | どの製品機能に受け入れが必要？ | [開発受入](development-acceptance.md) |
 | 時間・コンテキスト・実行の上限をどう測る？ | [性能](performance.md) |

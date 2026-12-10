@@ -797,5 +797,25 @@
     "independent_acceptance": "A reviewer without the development conversation must find the first-use path, complete it from the published instructions, and explain what the product does, what it does not automate, and what a passing check does not authorize. Record observed outcomes and misunderstandings against the reviewed revision.",
     "mechanical_boundary": "Link checks, translation parity, executable examples and diagram freshness are mechanical evidence. They do not establish human comprehension or replace independent reader acceptance.",
     "languages": "Keep claims, examples and limitations equivalent across supported language versions. Identifiers and legal texts remain canonical."
+  },
+  "production": {
+    "planning_authority": false,
+    "completion_by_schedule": false,
+    "coverage": "Each required criterion maps to an operation or explicit unresolved planning package; every operation maps back to scoped requirements.",
+    "constraints": [
+      "typed dependency events",
+      "source and policy binding",
+      "finite renewable capacity and calendars",
+      "consumable budget",
+      "rolling-window quota",
+      "exclusive writer workspaces",
+      "target-wide current and future implementer separation",
+      "order WIP including review and rework",
+      "preserved frozen and running reservations"
+    ],
+    "dispatch": "A verified plan is reserved atomically with a version check. Actual execution separately requires current policy, source, qualified profile and resource authority.",
+    "recovery": "A lease expiry or provisional not_found never proves an external process stopped. Preserve uncertain demand until authoritative termination or executor idempotence is established.",
+    "commitment": "Requested date, conditional forecast, modeled feasibility and authorized commitment are distinct. Unknown scope and uncalibrated forecasts cannot establish a confident promise. Preserve the original baseline.",
+    "evidence": "Append attempts and forecasts; record independent source-bound acceptance. A successful process exit never completes a product."
   }
 }

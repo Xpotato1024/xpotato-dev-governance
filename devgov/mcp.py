@@ -20,7 +20,7 @@ def schema(properties, required=()):
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
-def tools(allow_execution=False, has_host=False):
+def tools(allow_execution=False, has_host=False, has_production=False):
     text = {"type": "string", "minLength": 1}
     array = {"type": "array", "items": text}
     specs = [
@@ -28,10 +28,22 @@ def tools(allow_execution=False, has_host=False):
         ("xdg_record", "Read a canonical record and its resolved reference", schema({"id": text}, ["id"])),
         ("xdg_plan", "Read the declared mechanical verification plan", schema({"stage": text}, ["stage"])),
         ("xdg_reconcile", "Assess remaining target work without granting authority", schema({"target": text, "revision": text, "state": {"type": "object"}, "as_of": text}, ["target", "revision"])),
+        ("xdg_production_plan", "Calculate a finite-capacity schedule without dispatch authority", schema({
+            "problem": {"type": "object"}, "method": {"enum": ["sgs", "cp-sat"]},
+            "max_seconds": {"type": "number", "exclusiveMinimum": 0, "maximum": 10}}, ["problem"])),
+        ("xdg_production_verify", "Independently verify a production schedule", schema({
+            "problem": {"type": "object"}, "plan": {"type": "object"}}, ["problem", "plan"])),
+        ("xdg_production_forecast", "Simulate a conditional delivery forecast; no commitment authority", schema({
+            "problem": {"type": "object"}, "data": {"type": "object"},
+            "simulations": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "seed": {"type": "integer"}}, ["problem", "data"])),
     ]
     if has_host:
         specs += [("xdg_host_status", "Read persisted target and queue status", schema({"target": text}, ["target"])),
                   ("xdg_host_health", "Read scheduler and lease health", schema({"target": text}, ["target"]))]
+    if has_production:
+        specs += [("xdg_production_status", "Read the durable full production ledger status", schema({"program": text}, ["program"])),
+                  ("xdg_production_health", "Observe scanner age, uncertain executions and overdue work", schema({"program": text}, ["program"]))]
     if allow_execution:
         specs.append(("xdg_verify", "Execute this configured project's declared stage", schema({"stage": text}, ["stage"])))
         if has_host:
@@ -43,16 +55,17 @@ def tools(allow_execution=False, has_host=False):
 
 
 class Server:
-    def __init__(self, root, allow_execution=False, host=None, *, policy_path=None, policy_sha256=None):
+    def __init__(self, root, allow_execution=False, host=None, *, policy_path=None, policy_sha256=None, production=None):
         self.root = Path(root).resolve()
         self.allow_execution = allow_execution
         self.host = host
+        self.production = production
         require((policy_path is None) == (policy_sha256 is None), "policy path and loaded digest must be supplied together")
         self.policy_path = Path(policy_path).expanduser().absolute() if policy_path is not None else None
         self.policy_sha256 = policy_sha256
         self.initialized = False
         self.ready = False
-        self.specs = {row["name"]: row for row in tools(allow_execution, host is not None)}
+        self.specs = {row["name"]: row for row in tools(allow_execution, host is not None, production is not None)}
 
     def call(self, name, arguments):
         spec = self.specs.get(name)
@@ -78,6 +91,19 @@ class Server:
         if name == "xdg_reconcile":
             return reconcile(reg, arguments["target"], arguments["revision"],
                              arguments.get("as_of", datetime.now(timezone.utc).isoformat()), arguments.get("state"))
+        if name == "xdg_production_plan":
+            from .scheduling import build_schedule
+            return build_schedule(arguments["problem"], method=arguments.get("method", "sgs"), max_seconds=arguments.get("max_seconds", 1.0))
+        if name == "xdg_production_verify":
+            from .schedule_verify import verify_schedule
+            return verify_schedule(arguments["problem"], arguments["plan"])
+        if name == "xdg_production_forecast":
+            from .forecast import forecast_completion
+            return forecast_completion(arguments["problem"], arguments["data"], simulations=arguments.get("simulations", 200), seed=arguments.get("seed", 0))
+        if name == "xdg_production_status":
+            return self.production.status(arguments["program"])
+        if name == "xdg_production_health":
+            return self.production.health(arguments["program"])
         if name == "xdg_verify":
             from .verification import run_verification
             return run_verification(reg, arguments["stage"], self.root / ".evidence" / "verification")
@@ -108,7 +134,7 @@ class Server:
             self.initialized = True
             return result(identifier, {"protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "xdg", "version": "0.2.0"}})
+                "serverInfo": {"name": "xdg", "version": "0.3.0"}})
         if not self.ready:
             return error(identifier, -32002, "Initialize the MCP session first")
         if method == "tools/list":
@@ -166,6 +192,7 @@ def main(argv=None):
     parser.add_argument("--root", default=".")
     parser.add_argument("--allow-execution", action="store_true")
     parser.add_argument("--database")
+    parser.add_argument("--production-database", help="external production ledger; exposes read-only status and health")
     parser.add_argument("--trust-dir")
     parser.add_argument("--policy", help="host-controlled policy JSON outside the candidate checkout")
     args = parser.parse_args(argv)
@@ -174,6 +201,7 @@ def main(argv=None):
         require(not args.policy or args.trust_dir, "--policy requires --trust-dir")
         require(not args.policy or args.database, "--policy requires --database")
         host = None
+        production = None
         policy_sha256 = None
         if args.database:
             from .host import LocalHost
@@ -190,12 +218,18 @@ def main(argv=None):
                              authorize_action=engine.evaluate_host_action if engine else None,
                              authorize_deferral=engine.evaluate if engine else None,
                              project_id=authority.config["project_id"] if authority else registry.project.get("id", "xdg"))
+        if args.production_database:
+            from .production import ProductionStore
+            from .cli import outside_candidate
+            production = ProductionStore(outside_candidate(args.production_database, registry.root, "production database"))
         try:
             return serve(Server(args.root, args.allow_execution, host,
-                                policy_path=args.policy, policy_sha256=policy_sha256))
+                                policy_path=args.policy, policy_sha256=policy_sha256, production=production))
         finally:
             if host is not None:
                 host.close()
+            if production is not None:
+                production.close()
     except (ValueError, KeyError, TypeError, OSError) as exc:
         print(f"xdg-mcp: {exc}", file=sys.stderr)
         return 2

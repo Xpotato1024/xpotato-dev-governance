@@ -25,6 +25,9 @@ XDGの保守担当者向けに、要件と証拠の対応を示す資料です�
 | CAP-11 / OBL-003 | 未完了作業への明示的な処置、上限と期限のある負債 | ポリシー・ホストの例外承認と永続負債のテスト、継続操作のテスト |
 | CAP-12 / OBL-009 | XDGが自身の契約、目標、検証計画、証拠、独立監査を使用 | この一覧、実際のソースに結び付いた検証、永続的な製品観測、レビュー済みの引き渡し |
 | CAP-13 / OBL-008 | 初見の読者が、開発時の会話なしで製品を理解し、公開された最初の操作を実行して成功の意味を判断できる | インストール後の受け入れから実行する`check_documentation.py`と、CON-007 / OBL-008-AC2に基づく独立した読者の確認 |
+| CAP-14 / OBL-011 | 有限能力の計画と独立検証 | `test_scheduling.py`、`test_scheduling_cp.py`、`test_production_schema.py` |
+| CAP-15 / OBL-011 | 永続予約、安全な復旧、実際の並列・適格実行 | `test_production.py`、`test_production_host.py`、`test_production_adapter_review.py`、インストール後の`production_journey.py` |
+| CAP-16 / OBL-011 | 条件付き予測、校正、認可済みの不変な納期確約 | `test_forecast.py`、`test_production.py`の確約に関する回帰試験 |
 
 一覧の検証器は、宣言された各機能について、実在するパス、必須履行項目との対応、実行可能な証拠を確認します。
 機能の記載漏れや存在しないテストを検出しますが、テストが存在するだけでは合格と扱いません。

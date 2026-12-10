@@ -34,6 +34,9 @@ that installs XDG.
 | CAP-11 / OBL-003 | Explicit incomplete-work dispositions, bounded expiring debt | Policy/host waiver and durable debt tests, continuation action tests |
 | CAP-12 / OBL-009 | XDG uses its own contracts, target, check plan, evidence and independent audit | This inventory, actual source-bound verification, durable product observations and reviewed delivery |
 | CAP-13 / OBL-008 | A new reader can understand the product, execute the published first-use path and interpret success without the development conversation | `check_documentation.py` through installed acceptance, plus independent reader assessment under CON-007 / OBL-008-AC2 |
+| CAP-14 / OBL-011 | Finite-capacity planning and independent verification | `test_scheduling.py`, `test_scheduling_cp.py`, `test_production_schema.py` |
+| CAP-15 / OBL-011 | Durable reservations, safe recovery and real parallel qualified execution | `test_production.py`, `test_production_host.py`, `test_production_adapter_review.py`, installed `production_journey.py` |
+| CAP-16 / OBL-011 | Conditional delivery forecasts, calibration and authorized immutable commitments | `test_forecast.py`, commitment regressions in `test_production.py` |
 
 The inventory validator verifies actual paths, required obligation mappings and
 runnable evidence for every declared capability. It catches a missing capability

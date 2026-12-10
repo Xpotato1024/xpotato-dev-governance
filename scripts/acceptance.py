@@ -49,6 +49,9 @@ def main():
         assert Path(module).resolve().is_relative_to(environment), module
         journey = json.loads(run([str(python), str(ROOT / "scripts/installed_journey.py"),
                                   str(base / "project"), str(base / "control")], base, timeout=60))
+        production = json.loads(run([str(python), str(ROOT / "scripts/production_journey.py"),
+                                     str(base / "production")], base, timeout=25))
+        assert production["status"] == "pass" and production["actual_parallel_process_overlap"]
         messages = [{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}},
                     {"jsonrpc":"2.0","method":"notifications/initialized"},
                     {"jsonrpc":"2.0","id":2,"method":"tools/list"}]
@@ -63,7 +66,7 @@ def main():
         assert documentation["first_use_example"]["status"] == "pass"
         report = {"schema_version":1,"status":"pass","wheel":wheel.name,
                   "dependency_install":"existing dependencies reused; XDG wheel installed separately",
-                  "journey":journey,"installed_mcp_stdio":"pass",
+                  "journey":journey,"production_journey":production,"installed_mcp_stdio":"pass",
                   "published_documentation":documentation,"duration_s":time.monotonic()-started}
     path = Path(args.output)
     path.parent.mkdir(parents=True,exist_ok=True)

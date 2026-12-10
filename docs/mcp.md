@@ -41,6 +41,9 @@ of those checks.
 | `xdg_record` | One registry record, such as a requirement. |
 | `xdg_plan` | The checks declared for a stage. |
 | `xdg_reconcile` | A comparison between required work and supplied observations. |
+| `xdg_production_plan` | Finite-capacity schedule from supplied structured input; no dispatch. |
+| `xdg_production_verify` | Independent validation of a supplied plan. |
+| `xdg_production_forecast` | Conditional completion simulation with explicit calibration status. |
 
 These tools are read-only. A reconciliation result from caller-supplied data does
 not authenticate that data or authorize completion. A client's message that a
@@ -112,3 +115,10 @@ Protocol specifications:
 [stdio transport](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports),
 [lifecycle](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle),
 [tools](https://modelcontextprotocol.io/specification/2025-06-18/server/tools).
+
+## Production ledger
+
+Use `--production-database /path/to/control/production.sqlite3` to expose read-only
+`xdg_production_status` and `xdg_production_health`. Production planning tools accept
+structured data, never arbitrary file paths. They do not import, reserve, dispatch,
+sign or accept work. See [production scheduling](production-scheduling.md).

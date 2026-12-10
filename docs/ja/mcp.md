@@ -29,6 +29,9 @@ MCP（Model Context Protocol）は、対応するAIクライアントから別�
 | `xdg_record` | 要件など、レジストリ内の一つの記録。 |
 | `xdg_plan` | 指定した段階で実行する検証の一覧。 |
 | `xdg_reconcile` | 必須の作業と、渡された観測結果との比較。 |
+| `xdg_production_plan` | 渡された構造化入力から有限能力の計画を計算。実行はしません。 |
+| `xdg_production_verify` | 渡された計画を独立検証。 |
+| `xdg_production_forecast` | 校正状態を明示した条件付きの完了予測。 |
 
 これらは読み取り専用です。呼び出し元が渡したデータを照合しても、その出所の認証や完了の認可にはなりません。クライアントが「完了した」と発言しても、XDGに記録された受け入れの状態は変わりません。
 
@@ -69,3 +72,10 @@ xdg-mcp --root /path/to/project \
 [stdioトランスポート](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)、
 [ライフサイクル](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle)、
 [ツール](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)。
+
+## 生産台帳
+
+`--production-database /path/to/control/production.sqlite3`を指定すると、読み取り専用の
+`xdg_production_status`と`xdg_production_health`を追加します。計画ツールは構造化データを受け取り、
+任意のファイルパスは受け付けません。台帳への登録、予約、実行、署名、受け入れは行いません。
+[生産スケジューリング](production-scheduling.md)を参照してください。
