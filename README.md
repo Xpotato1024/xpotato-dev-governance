@@ -16,22 +16,23 @@ and independent review across runs.
 
 ## Installation
 
-Use Linux or Windows through WSL, with Bash, Python 3.10+, Git and working Python
-virtual-environment support. Installation needs internet access for the source
-and Python dependencies. The example below needs no model account or Node.js.
+Use Linux or Windows through WSL, with Bash, Git and
+[uv](https://docs.astral.sh/uv/getting-started/installation/). uv manages XDG's
+Python environment and downloads Python 3.12 if needed. Installation needs
+internet access; the example below needs no model account or Node.js.
 
 Install from this repository:
 
 ```sh
-git clone https://github.com/Xpotato1024/xpotato-dev-governance.git
-cd xpotato-dev-governance
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git
+export PATH="$(uv tool dir --bin):$PATH"
+xdg --help
 ```
 
-Keep this virtual environment active for the following commands. For installation
-troubleshooting, see [Your first project](docs/getting-started.md).
+`xdg` and `xdg-mcp` are now available in this terminal, including after changing
+directories. Run `uv tool update-shell` to make the tool directory available in
+new terminals. For installation troubleshooting, see
+[Your first project](docs/getting-started.md).
 
 ## Quick start
 
@@ -57,7 +58,7 @@ xdg --root . init \
   --project-id addition-example \
   --goal 'Add two numbers' \
   --criterion 'add(2, 3) returns 5' \
-  --check-argv '["python3", "check_add.py"]'
+  --check-argv '["{python}", "check_add.py"]'
 
 git add calculator.py check_add.py .gitignore governance
 git -c user.name="XDG Example" -c user.email="xdg-example@example.invalid" \
@@ -72,7 +73,8 @@ xdg --root . verify --stage local
 `init`'s message about an external host refers to the optional controller described
 below. You can run this check without configuring a host.
 `validate` checks the configuration, and `plan` lists the command without running
-it. `verify` runs `python3 check_add.py` and returns a JSON report containing
+it. `verify` substitutes XDG's Python interpreter for `{python}`, runs
+`check_add.py`, and returns a JSON report containing
 `"status":"pass"` and `"program_completion_authorized":false`. Reports and command
 logs are saved under `.evidence/verification/` in the example project.
 
@@ -102,6 +104,7 @@ the controller itself does not provide isolation.
 | --- | --- |
 | Run checks in an initialized project | [Standalone workflow](docs/standalone-workflow.md) |
 | Understand goals, evidence and acceptance | [Concepts](docs/concepts.md) · [Visual guide](docs/visual-guide.md) |
+| Check implementation and operating evidence | [Implementation status](docs/implementation-status.md) |
 | Connect a coding command or model API | [Model execution](docs/model-execution.md) |
 | Connect an AI client or integrate an existing tool | [MCP](docs/mcp.md) · [Embedding XDG](docs/integration-boundary.md) |
 | Use the separate Node evaluators | [Node package](packages/xdg-core/README.md) |

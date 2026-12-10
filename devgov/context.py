@@ -72,6 +72,11 @@ def build_packet(registry, task, max_tokens, tokenizer="tiktoken:cl100k_base", p
     require(type(max_tokens) is int and max_tokens > 0, "positive token budget required")
     selected = registry.context(task["paths"], task["requirement_ids"], limit=64 * 1024 * 1024)
     require(set(selected["checks"]) <= set(task["check_ids"]), "task omitted mandatory affected checks")
+    # A task may request additional registered checks beyond the affected scope.
+    # Their execution definitions are normative input too, not bare ID labels.
+    selected["checks"] = sorted(set(task["check_ids"]))
+    selected["check_definitions"] = {key: deepcopy(registry.project["checks"][key])
+                                   for key in selected["checks"]}
     payload = {"schema_version": 1, "task": deepcopy(task), "context": selected}
     payload_id = digest(payload)
     counter, tokenizer_info = token_counter(tokenizer)
@@ -80,6 +85,8 @@ def build_packet(registry, task, max_tokens, tokenizer="tiktoken:cl100k_base", p
     require(count <= max_tokens, f"context token overflow: {count} > {max_tokens}; partition the task without dropping required facts")
     chunks = {"record:" + row["id"]: digest(row) for row in selected["records"]}
     chunks.update({"ref:" + ref: digest(value) for ref, value in selected["resolved_refs"].items()})
+    chunks.update({"contract:" + key: digest(value) for key, value in selected["resolved_contracts"].items()})
+    chunks.update({"check:" + key: digest(value) for key, value in selected["check_definitions"].items()})
     manifest = {"schema_version": 1, "snapshot": registry.snapshot, "revision": task["revision"],
                 "task_id": task["id"], "payload_sha256": payload_id, "chunks": chunks}
     delta = None
@@ -105,8 +112,16 @@ def retrieve_chunk(registry, ref, expected_sha256=None):
         value = {k: v for k, v in registry.records[key].items() if k not in {"rationale", "supersedes"}}
     elif ref.startswith("ref:"):
         value = registry.resolve_ref(ref.split(":", 1)[1])
+    elif ref.startswith("contract:"):
+        key = ref.split(":", 1)[1]
+        require(key in registry.contracts, "unknown registered contract")
+        value = registry.contracts[key]
+    elif ref.startswith("check:"):
+        key = ref.split(":", 1)[1]
+        require(key in registry.project["checks"], "unknown registered check")
+        value = registry.project["checks"][key]
     else:
-        raise ValueError("chunk requires record:ID or ref:framework#/pointer")
+        raise ValueError("chunk requires record:ID, ref:framework#/pointer, contract:ID or check:ID")
     actual = digest(value)
     require(expected_sha256 is None or expected_sha256 == actual, "stale context chunk")
     return {"ref": ref, "sha256": actual, "snapshot": registry.snapshot, "value": value}
@@ -117,7 +132,8 @@ def benchmark_context(registry, cases, tokenizer="tiktoken:cl100k_base"):
     require(isinstance(cases, list) and cases, "context benchmark requires cases")
     counter, info = token_counter(tokenizer)
     baseline = {"framework": registry.framework, "project": registry.project,
-                "records": registry.records, "continuity": registry.continuity}
+                "records": registry.records, "continuity": registry.continuity,
+                "contracts": registry.contracts}
     full_count = counter(canonical(baseline).decode("utf-8"))
     rows = []
     for case in cases:

@@ -2,15 +2,15 @@
 
 [English](../standalone-workflow.md) | [日本語](standalone-workflow.md)
 
-初期化済みプロジェクトの検証を実行し、結果を保存して、必須の残作業を確認する手順です。XDGやプロジェクトをまだ準備していない場合は、先に[はじめて使う](getting-started.md)を実行してください。以下のコマンドは、XDGを入れた環境を有効にして、プロジェクトのGitルートから実行します。
+初期化済みプロジェクトの検証を実行し、結果を保存して、必須の残作業を確認する手順です。XDGやプロジェクトをまだ準備していない場合は、先に[はじめて使う](getting-started.md)を実行してください。以下のコマンドは、導入済みの`xdg`を`PATH`から呼び出せる状態で、プロジェクトのGitルートから実行します。
 
-レジストリと状態照合のコマンドには、Python 3.10以上とパッケージの依存ライブラリが必要です。検証には、そのプロジェクトの計画で指定した実行プログラムも用意します。例えば、XDG自身の開発計画はPythonに加えてNode 24とnpmを使いますが、Pythonだけの利用プロジェクトにそれらは必要ありません。ローカル実行にはPOSIXのプロセス機能を使います。LinuxとWSLは受け入れ検証済みで、macOSでのインストール後の利用シナリオは検証していません。
+uvでのツール導入により、PythonとXDGの依存パッケージを管理します。検証には、そのプロジェクトの計画で指定した実行プログラムも用意します。例えば、XDG自身の開発計画はPythonに加えてNode 24とnpmを使いますが、Pythonだけの利用プロジェクトにそれらは必要ありません。ローカル実行にはPOSIXのプロセス機能を使います。LinuxとWSLは受け入れ検証済みで、macOSでのインストール後の利用シナリオは検証していません。
 
 ## 検証を実行し、観測結果を保持する
 
 ```sh
-python3 -m devgov plan --stage pr
-python3 -m devgov verify --stage pr
+xdg plan --stage pr
+xdg verify --stage pr
 ```
 
 最初のコマンドは計画を表示し、次のコマンドは実際に実行します。
@@ -33,7 +33,7 @@ JSON結果の`report_path`は、`.evidence/verification/run-*/result.json`にあ
 ## 残作業を確認する
 
 ```sh
-python3 -m devgov reconcile --target product
+xdg reconcile --target product
 ```
 
 状態ファイルがなければ、すべての観測は不明です。
@@ -51,7 +51,7 @@ python3 -m devgov reconcile --target product
 [`tests/test_continuity.py`](../../tests/test_continuity.py)にあります。
 
 ```sh
-python3 -m devgov reconcile --target product --state observations.json --check
+xdg reconcile --target product --state observations.json --check
 ```
 
 | レポートの状態 | `--check`の終了コード | ホストの次の処理 |

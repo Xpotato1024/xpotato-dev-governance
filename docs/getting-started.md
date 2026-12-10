@@ -14,28 +14,29 @@ without changing the check.
 ## 1. Install XDG and create the example
 
 Use the same Bash terminal for all steps on Linux or Windows through WSL. You need
-Python 3.10+, Git, working Python virtual-environment support, and internet access
-for the source and Python dependencies. The example does not require Node.js or
-a model account.
+Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), and internet
+access. uv manages XDG's isolated environment and downloads Python 3.12 if needed.
+The example does not require Node.js or a model account.
 
-Run this block. `xdg_demo_dir` keeps the new directory's path. Activating the
-virtual environment makes its `xdg` and `python3` commands available in this terminal.
+Run this block. The installation exposes `xdg` and `xdg-mcp`; the `PATH` line
+makes them available in this terminal. `xdg_demo_dir` keeps the new example
+directory's path.
 
 ```sh
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git
+export PATH="$(uv tool dir --bin):$PATH"
+xdg --help
+
 xdg_demo_dir="$(mktemp -d)"
-git clone https://github.com/Xpotato1024/xpotato-dev-governance.git "$xdg_demo_dir/xdg"
-python3 -m venv "$xdg_demo_dir/xdg/.venv"
-"$xdg_demo_dir/xdg/.venv/bin/python" -m pip install "$xdg_demo_dir/xdg"
-source "$xdg_demo_dir/xdg/.venv/bin/activate"
 mkdir "$xdg_demo_dir/csv-project"
 cd "$xdg_demo_dir/csv-project"
 printf 'Example directory: %s\n' "$xdg_demo_dir"
 ```
 
-The last line prints the directory containing both XDG and `csv-project`.
+The last line prints the directory containing `csv-project`; uv stores XDG separately.
 Your terminal is now inside `csv-project`. Keep it there for the remaining steps.
-If creating the virtual environment fails, see the troubleshooting table below
-before continuing.
+For new terminals, run `uv tool update-shell` once and restart your shell.
+If installation fails, see the troubleshooting table below before continuing.
 
 <!-- xdg-example-begin -->
 
@@ -85,7 +86,7 @@ xdg --root . init \
   --project-id csv-example \
   --goal 'Export records without changing their fields' \
   --criterion 'Japanese text, commas and line breaks survive a CSV round trip' \
-  --check-argv '["python3", "check_csv.py"]'
+  --check-argv '["{python}", "check_csv.py"]'
 
 git add exporter.py check_csv.py .gitignore governance
 git -c user.name="XDG Example" -c user.email="xdg-example@example.invalid" \
@@ -99,7 +100,10 @@ The commit records this starting version. The name and email apply only to that
 example commit, without changing your Git configuration.
 
 `validate` should return `"status":"pass"`: the configuration is valid.
-`plan` should show `python3 check_csv.py` as the check to run. Neither command
+`plan` should show `["{python}", "check_csv.py"]` as the check to run. At execution,
+XDG replaces `{python}` with the interpreter in its own environment. This example
+uses only Python's standard library; a project's checks that need extra packages
+should use that project's Python environment or its own runner. Neither command
 has tested the exporter yet.
 
 ## 4. Run the check and see why it fails
@@ -115,7 +119,7 @@ xdg --root . verify --stage local > .evidence/first-run.json || xdg_first_exit=$
 printf 'Exit code: %s\n' "$xdg_first_exit"
 [ "$xdg_first_exit" -eq 1 ]
 
-python3 - <<'PY'
+uv run --no-project --python 3.12 python - <<'PY'
 import json
 from pathlib import Path
 report = json.loads(Path(".evidence/first-run.json").read_text())
@@ -165,7 +169,7 @@ git -c user.name="XDG Example" -c user.email="xdg-example@example.invalid" \
   commit -qm "Preserve CSV fields"
 
 xdg --root . verify --stage local > .evidence/fixed-run.json
-python3 - <<'PY'
+uv run --no-project --python 3.12 python - <<'PY'
 import json
 from pathlib import Path
 report = json.loads(Path(".evidence/fixed-run.json").read_text())
@@ -217,7 +221,9 @@ and trusted review evidence. To keep using manual checks, see the
 
 | What you see | What to check |
 | --- | --- |
-| Python reports that `venv` or `ensurepip` is unavailable | On Debian/Ubuntu, install the matching `python3-venv` package, then rerun the virtual-environment step. An already installed `uv` can instead create it with `uv venv --seed "$xdg_demo_dir/xdg/.venv"`. |
+| `uv: command not found` | Follow the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/) and open a new terminal, then rerun step 1. |
+| `xdg: command not found` | Run `export PATH="$(uv tool dir --bin):$PATH"` in this terminal. For later terminals, run `uv tool update-shell` and restart the shell. |
+| uv cannot download the source, Python or dependencies | Check access to GitHub and the Python package index. If an organizational proxy is required, use your organization's configuration and the [uv authentication guide](https://docs.astral.sh/uv/concepts/authentication/). |
 | `init` reports that project governance already exists | You have already initialized that directory. Continue with its existing files, or restart step 1 to create a new temporary example. |
 | A Node/npm check appears | You are probably verifying XDG's own source checkout. Run `cd "$xdg_demo_dir/csv-project"` and use the example's `--root .`. |
 | Verification exits with code 2 or reports invalid configuration | This is a setup error rather than the intended CSV failure. Read the JSON error and check that all earlier commands completed in the same terminal and directory. |

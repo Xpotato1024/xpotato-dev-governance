@@ -65,6 +65,10 @@ the template does not create the account or configure file permissions. Do not r
 candidate code with the authority's key access. A production host may replace the
 local receipt callback with a separate verifier service.
 
+For `ExecStart`, use the absolute executable path reported by `command -v xdg`
+after installing XDG for that service account. A uv tool installation keeps this
+executable outside the project checkout.
+
 `xdg-controller.service`:
 
 ```ini
@@ -77,7 +81,7 @@ Wants=network-online.target
 Type=oneshot
 User=xdg
 WorkingDirectory=/srv/project
-ExecStart=/srv/xdg/venv/bin/xdg --root /srv/project host watch --database /srv/xdg-control/state.sqlite3 --trust-dir /srv/xdg-control/trust --policy /srv/xdg-control/policy.json --profiles /srv/xdg-control/profiles.json --max-steps 20 --max-seconds 45
+ExecStart=/absolute/path/to/xdg --root /srv/project host watch --database /srv/xdg-control/state.sqlite3 --trust-dir /srv/xdg-control/trust --policy /srv/xdg-control/policy.json --profiles /srv/xdg-control/profiles.json --max-steps 20 --max-seconds 45
 TimeoutStartSec=60
 KillMode=control-group
 ```
@@ -115,6 +119,13 @@ uncertain non-idempotent executions go to investigation rather than duplicate
 execution. Missing review receipts create a future deadline and then investigation.
 A new finding immediately reopens a completed target. Check `host events --after N`
 for a paginated durable event trail and the recorded run directories for task/logs.
+
+Keep scheduling after a target reports `completed`: its `next_wakeup_at` includes
+the expiry of authenticated obligation, audit, finding and completion receipts,
+as well as earlier lease, review and authorized-deferral deadlines. At that time,
+invoke the controller again so expired acceptance reopens the affected work.
+Retain periodic scans as well; source changes and authority revocation can happen
+before a known deadline. Invalidated evidence supplies no scheduling deadline.
 
 After an authorized change to source or governance, obtain the new registry snapshot,
 update the host-selected policy and call `host rebase --revision NEW_GIT_SHA`.

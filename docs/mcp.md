@@ -9,9 +9,11 @@ account.
 
 This guide is for someone configuring an MCP client. First install XDG and
 initialize your project with [getting started](getting-started.md). Confirm that
-`xdg --root /path/to/project validate` succeeds in the Python environment you will
-use for the server. The configuration below uses placeholders: replace both
-absolute paths and adapt the surrounding configuration to your client's format.
+`xdg --root /path/to/project validate` succeeds. Find the installed server with
+`command -v xdg-mcp`; with a uv tool installation, it is in the directory printed
+by `uv tool dir --bin`. The configuration below uses placeholders: replace the
+command with that absolute path, replace the project path, and adapt the
+surrounding configuration to your client's format.
 
 ## Connect the client and request a plan
 
@@ -21,7 +23,7 @@ The following is a common `mcpServers` configuration shape:
 {
   "mcpServers": {
     "xdg": {
-      "command": "/path/to/xdg/.venv/bin/xdg-mcp",
+      "command": "/absolute/path/to/xdg-mcp",
       "args": ["--root", "/path/to/project"]
     }
   }

@@ -46,6 +46,8 @@
 | 知りたいこと | ガイド |
 | --- | --- |
 | 責任と、不具合の原因をどのように分けている？ | [アーキテクチャ](architecture.md) |
+| 実装済みの範囲と、実際に確認できた運用は？ | [実装状況](implementation-status.md) |
+| 有限の能力と納期をどう計画する？ | [生産スケジューリングの設計案](design/production-scheduling.md) |
 | どの検証が実行され、結果から何が分かる？ | [検証](verification.md) |
 | どの製品機能に受け入れが必要？ | [開発受入](development-acceptance.md) |
 | 時間・コンテキスト・実行の上限をどう測る？ | [性能](performance.md) |

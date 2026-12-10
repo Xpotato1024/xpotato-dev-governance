@@ -12,26 +12,29 @@ and a minimal example. Remove credentials and private project data from reports.
 Read [AGENTS.md](AGENTS.md) and the applicable
 [documentation](docs/README.md). XDG develops against its own governance registry.
 Linux and Windows through WSL are the acceptance-verified environments. Developing
-this repository requires Python 3.10+, Git, Node.js 24+ and npm.
+this repository requires [uv](https://docs.astral.sh/uv/getting-started/installation/),
+Git, Node.js 24+ and npm. uv manages Python 3.12 and the development environment.
 
 ```sh
 git clone https://github.com/Xpotato1024/xpotato-dev-governance.git
 cd xpotato-dev-governance
-python3 -m venv .venv
-.venv/bin/python -m pip install ".[dev]"
-.venv/bin/xdg --root . validate
-.venv/bin/xdg --root . context --path README.md
-.venv/bin/xdg --root . plan --stage local
-.venv/bin/xdg --root . verify --stage local
+uv sync --locked --extra dev --python 3.12
+uv run --locked --extra dev xdg --root . validate
+uv run --locked --extra dev xdg --root . context --path README.md
+uv run --locked --extra dev xdg --root . plan --stage local
+uv run --locked --extra dev xdg --root . verify --stage local
 ```
 
-Use the file you intend to change in `context --path`. On a Debian/Ubuntu system
-without `ensurepip`, install its `python3-venv` package or use an installed `uv`
-with `uv venv --seed .venv`. Before opening a pull request, run the declared PR
-plan and include the result with the explanation of your change:
+Use the file you intend to change in `context --path`. `uv sync` installs this
+checkout in editable mode; `uv run` selects its environment without activation.
+The committed `uv.lock` fixes development dependency versions. When changing
+dependencies, update it with `uv lock` and review the lockfile with `pyproject.toml`.
+The `dev` extra includes the packaging tools used by the installed-consumer check.
+Before opening a pull request, run the declared PR plan and include the result
+with the explanation of your change:
 
 ```sh
-.venv/bin/xdg --root . verify --stage pr
+uv run --locked --extra dev xdg --root . verify --stage pr
 ```
 
 The plan includes a separate installed Python consumer and a packed Node consumer.

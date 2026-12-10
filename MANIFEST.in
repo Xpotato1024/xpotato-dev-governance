@@ -6,3 +6,4 @@ recursive-include generated *.json *.d.ts
 recursive-include packages/xdg-core *.mjs *.json *.md LICENSE NOTICE
 include README.md README.ja.md LICENSE NOTICE
 include AGENTS.md AGENTS.ja.md CONTRIBUTING.md CONTRIBUTING.ja.md
+include uv.lock

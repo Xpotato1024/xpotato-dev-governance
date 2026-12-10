@@ -53,7 +53,7 @@ budgets. An incomplete stage must report skipped or unrun work explicitly.
 
 ## Understand what the local executor records
 
-`python3 -m devgov verify --stage pr` runs each declared check in order, without
+`xdg verify --stage pr` runs each declared check in order, without
 a shell. It substitutes the current Python interpreter for `{python}` in argv.
 Each check and the whole stage have time limits. When the stage budget is
 exhausted, remaining checks become `not_run`.

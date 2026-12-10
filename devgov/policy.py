@@ -248,8 +248,9 @@ class PolicyEngine:
         return grants
 
     def _verify_waiver(self, envelope, request, now, match_scope=True, deadlines=None):
+        implementers = _names(request.get("implementers"), "waiver implementers")
         verified = self.authority.verify_receipt(envelope, {**self._binding(request), "kind": "waiver",
-            "implementers": request.get("implementers", []),
+            "implementers": implementers,
             **({"source_sha256": request["source_sha256"]} if "source_sha256" in request else {})}, now)
         waiver = verified["payload"]
         for key in ("scope", "risk", "reason", "owner", "expires_at", "exit_condition", "evidence_ref",
@@ -315,19 +316,26 @@ class PolicyEngine:
             require(grants, "no scoped action grant")
             deadlines.extend(g["expires_at"] for g in grants if g.get("expires_at"))
             if request["action"] in {"accept", "review", "waive", "change_policy", "change_oracle"}:
-                require(request["actor"] not in request.get("implementers", []), "separation of duties conflict")
+                implementers = _names(request.get("implementers"), "independent action implementers")
+                require(request["actor"] not in implementers, "separation of duties conflict")
             protected = any(fnmatch.fnmatchcase(path, pattern) for path in paths
                             for pattern in self.policy.get("protected_paths", []))
             if protected:
+                implementers = _names(request.get("implementers"), "protected change implementers")
                 approval_request = digest({k: request[k] for k in sorted(request) if k != "approvals"})
                 approved = False
                 for envelope in approvals:
                     proof = self.authority.verify_receipt(envelope, {**self._binding(request),
                         "kind": "authorization",
-                        "implementers": request.get("implementers", [])}, now)
+                        "implementers": implementers}, now)
                     if set(proof["roles"]) & {"governance_owner", "human"} and proof["payload"].get("request_sha256") == approval_request:
+                        require(proof["actor"] != request["actor"], "request actor cannot approve its own protected change")
+                        signer_request = {**request, "actor": proof["actor"], "action": "approve_protected_change"}
+                        approval_grants = self._scoped_grants(signer_request, paths, records, now)
+                        require(approval_grants, "protected approval signer has no scoped approve_protected_change grant")
                         approved = True
                         deadlines.append(proof["expires_at"])
+                        deadlines.extend(g["expires_at"] for g in approval_grants if g.get("expires_at"))
                 require(approved, "protected change requires an independent bound approval")
             required_gates = self.policy["required_gates"][request["stage"]]
             if required_gates:

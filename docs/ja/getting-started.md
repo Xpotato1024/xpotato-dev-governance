@@ -11,27 +11,28 @@
 ## 1. XDGを導入し、例題の場所を作る
 
 LinuxまたはWindows上のWSLで、最後まで同じBashターミナルを使ってください。
-Python 3.10以上、Git、Pythonの仮想環境を作成できる環境が必要です。
-ソースとPythonの依存パッケージを取得するため、インターネット接続も使用します。
+Git、[uv](https://docs.astral.sh/uv/getting-started/installation/)、インターネット接続が必要です。
+uvがXDG専用の環境を管理し、必要に応じてPython 3.12も取得します。
 この例ではNode.jsやモデルのアカウントは不要です。
 
-以下を実行します。`xdg_demo_dir`には新しいディレクトリのパスを保存します。
-仮想環境を有効にすると、このターミナルで導入済みの`xdg`と`python3`を使えるようになります。
+以下を実行します。導入によって`xdg`と`xdg-mcp`が追加され、`PATH`の設定でこのターミナルから使えるようになります。
+`xdg_demo_dir`には、新しい例題用ディレクトリのパスを保存します。
 
 ```sh
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git
+export PATH="$(uv tool dir --bin):$PATH"
+xdg --help
+
 xdg_demo_dir="$(mktemp -d)"
-git clone https://github.com/Xpotato1024/xpotato-dev-governance.git "$xdg_demo_dir/xdg"
-python3 -m venv "$xdg_demo_dir/xdg/.venv"
-"$xdg_demo_dir/xdg/.venv/bin/python" -m pip install "$xdg_demo_dir/xdg"
-source "$xdg_demo_dir/xdg/.venv/bin/activate"
 mkdir "$xdg_demo_dir/csv-project"
 cd "$xdg_demo_dir/csv-project"
 printf 'Example directory: %s\n' "$xdg_demo_dir"
 ```
 
-最後の行に、XDGと`csv-project`を作成した場所が表示されます。
+最後の行に、`csv-project`を作成した場所が表示されます。XDGはuvが別の場所で管理します。
 現在の作業ディレクトリは`csv-project`です。以降もここで実行してください。
-仮想環境の作成に失敗した場合は、先へ進む前に末尾の対処表を確認してください。
+新しいターミナルでも使うには、一度`uv tool update-shell`を実行してシェルを開き直します。
+導入に失敗した場合は、先へ進む前に末尾の対処表を確認してください。
 
 <!-- xdg-example-begin -->
 
@@ -81,7 +82,7 @@ xdg --root . init \
   --project-id csv-example \
   --goal 'Export records without changing their fields' \
   --criterion 'Japanese text, commas and line breaks survive a CSV round trip' \
-  --check-argv '["python3", "check_csv.py"]'
+  --check-argv '["{python}", "check_csv.py"]'
 
 git add exporter.py check_csv.py .gitignore governance
 git -c user.name="XDG Example" -c user.email="xdg-example@example.invalid" \
@@ -95,7 +96,10 @@ xdg --root . plan --stage local
 コミットで開始時点の状態を記録します。氏名とメールアドレスの指定は、この例題のコミットだけに適用され、Gitの設定は変更しません。
 
 `validate`は`"status":"pass"`を返すはずです。これは設定が正しいという意味です。
-`plan`では、実行予定の検証として`python3 check_csv.py`を確認できます。
+`plan`では、実行予定の検証として`["{python}", "check_csv.py"]`を確認できます。
+実行時には、`{python}`がXDG自身のPython環境の実行ファイルに置き換わります。
+この例はPythonの標準ライブラリだけを使います。追加のパッケージが必要な検証では、
+対象プロジェクトのPython環境や、そのプロジェクトの実行用コマンドを指定してください。
 この2つのコマンドは、まだ出力機能自体を検証していません。
 
 ## 4. 検証を実行し、失敗を確認する
@@ -110,7 +114,7 @@ xdg --root . verify --stage local > .evidence/first-run.json || xdg_first_exit=$
 printf 'Exit code: %s\n' "$xdg_first_exit"
 [ "$xdg_first_exit" -eq 1 ]
 
-python3 - <<'PY'
+uv run --no-project --python 3.12 python - <<'PY'
 import json
 from pathlib import Path
 report = json.loads(Path(".evidence/first-run.json").read_text())
@@ -158,7 +162,7 @@ git -c user.name="XDG Example" -c user.email="xdg-example@example.invalid" \
   commit -qm "Preserve CSV fields"
 
 xdg --root . verify --stage local > .evidence/fixed-run.json
-python3 - <<'PY'
+uv run --no-project --python 3.12 python - <<'PY'
 import json
 from pathlib import Path
 report = json.loads(Path(".evidence/fixed-run.json").read_text())
@@ -207,7 +211,9 @@ Completion authorized: False
 
 | 表示・状況 | 確認すること |
 | --- | --- |
-| Pythonが`venv`または`ensurepip`を利用できないと表示する | Debian/Ubuntuでは、対応する`python3-venv`パッケージを導入してから、仮想環境の作成をやり直します。導入済みの`uv`がある場合は、代わりに`uv venv --seed "$xdg_demo_dir/xdg/.venv"`で作成できます。 |
+| `uv: command not found`と表示される | [uvの導入手順](https://docs.astral.sh/uv/getting-started/installation/)に従って導入し、新しいターミナルで手順1から実行してください。 |
+| `xdg: command not found`と表示される | 今のターミナルで`export PATH="$(uv tool dir --bin):$PATH"`を実行します。以後のターミナルでも使うには、`uv tool update-shell`を実行してシェルを開き直します。 |
+| uvがソース、Python、依存パッケージを取得できない | GitHubとPythonパッケージの配布元への接続を確認します。組織のプロキシが必要な場合は、組織の設定と[uvの認証ガイド](https://docs.astral.sh/uv/concepts/authentication/)に従ってください。 |
 | `init`が既存の統治設定があると表示する | そのディレクトリは初期化済みです。既存のファイルで続けるか、手順1から新しい一時ディレクトリを作ってください。 |
 | Nodeやnpmの検証が実行される | XDG自身のソースを検証している可能性があります。`cd "$xdg_demo_dir/csv-project"`で例題へ移動し、`--root .`を使ってください。 |
 | 終了コード2や設定不正のエラーになる | 例題で意図したCSVの失敗ではなく、準備の問題です。JSONのエラーを読み、前のコマンドが同じターミナルとディレクトリで完了したか確認してください。 |

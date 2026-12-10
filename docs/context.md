@@ -30,6 +30,14 @@ remain readable through record lookup but cannot be selected as active task cont
 An unknown required dependency or size overflow fails instead of silently dropping
 information. The graph can only follow dependencies that someone recorded.
 
+Selected records that name a `contract_file` include the complete validated typed
+contract in `resolved_contracts`, including its schema, ownership declarations
+and arithmetic constraints. Applicable check IDs also have full execution
+definitions in `check_definitions`. These contents count toward the same byte
+and token budgets. Missing contracts fail validation; contract references are
+restricted to registered `governance/contracts/ID.json` files within the repository.
+Symlinked contract files are rejected.
+
 ## Separate reusable rules from project history
 
 A new project needs its own goal, checks, execution permissions and model profiles.
@@ -73,6 +81,8 @@ with actual Git commits and `snapshot` with the value from `xdg validate`.
 `authorization_ref` names a separate authorization record; writing that name does
 not grant permission. The host still checks authority before execution. Omitting
 an applicable check makes packet construction fail.
+Additional registered check IDs explicitly requested by the task also include
+their full definitions and chunks, even when they are outside the affected scope.
 
 ## Count the payload without hiding missing information
 
@@ -89,6 +99,11 @@ member and pass it through `--previous manifest.json` to find changed or removed
 chunks and source/policy invalidation. `xdg chunk record:CON-001 --sha256 HASH`
 retrieves a current chunk only if its expected hash matches. The ID and hash must
 come from the selected project's manifest, not a copied example.
+
+The manifest also contains `contract:ID` and `check:ID` chunks. Retrieve them with
+the same `xdg chunk` command and expected hash. A contract or check definition
+change invalidates its chunk and the policy snapshot even when the referring
+record has not changed. Unrelated contracts are not added to the scoped packet.
 
 ## Check whether retrieval covers known tasks
 

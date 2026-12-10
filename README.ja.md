@@ -15,21 +15,21 @@ XDGは、AI開発ツールを使う開発者向けのPythonツールキットで
 
 ## インストール
 
-LinuxまたはWindows上のWSLで、Bash、Python 3.10以上、Git、Pythonの仮想環境を作成できる環境を使用します。
-導入時にはソースとPythonの依存パッケージを取得するため、インターネット接続が必要です。
+LinuxまたはWindows上のWSLで、Bash、Git、
+[uv](https://docs.astral.sh/uv/getting-started/installation/)を使用します。
+uvがXDGのPython環境を管理し、必要に応じてPython 3.12も取得します。導入にはインターネット接続が必要です。
 以下の例では、モデルのアカウントやNode.jsは不要です。
 
 このリポジトリのソースからインストールします。
 
 ```sh
-git clone https://github.com/Xpotato1024/xpotato-dev-governance.git
-cd xpotato-dev-governance
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git
+export PATH="$(uv tool dir --bin):$PATH"
+xdg --help
 ```
 
-以降のコマンドも、この仮想環境を有効にした状態で実行してください。
+これで、このターミナルではディレクトリを移動した後も`xdg`と`xdg-mcp`を使えます。
+新しいターミナルでも使えるようにするには、`uv tool update-shell`を実行してください。
 導入時のトラブルは、[はじめてのプロジェクト](docs/ja/getting-started.md)で説明しています。
 
 ## 最小の利用例
@@ -56,7 +56,7 @@ xdg --root . init \
   --project-id addition-example \
   --goal 'Add two numbers' \
   --criterion 'add(2, 3) returns 5' \
-  --check-argv '["python3", "check_add.py"]'
+  --check-argv '["{python}", "check_add.py"]'
 
 git add calculator.py check_add.py .gitignore governance
 git -c user.name="XDG Example" -c user.email="xdg-example@example.invalid" \
@@ -71,7 +71,7 @@ xdg --root . verify --stage local
 `init`の出力にある外部ホスト（external host）は、後述する追加の作業管理機能の案内です。
 この例の検証にはホストの設定は不要です。
 `validate`は設定を確認し、`plan`は実行予定のコマンドを表示します。
-`verify`が`python3 check_add.py`を実行し、`"status":"pass"`と
+`verify`は`{python}`をXDG自身のPythonに置き換えて`check_add.py`を実行し、`"status":"pass"`と
 `"program_completion_authorized":false`を含むJSON形式の結果を返します。
 結果とコマンドのログは、例のプロジェクト内の`.evidence/verification/`に保存されます。
 
@@ -100,6 +100,7 @@ xdg --root . verify --stage local
 | --- | --- |
 | 初期設定済みのプロジェクトで検証を実行する | [単独利用の手順](docs/ja/standalone-workflow.md) |
 | 目標、検証結果、受け入れの関係を理解する | [基本的な考え方](docs/ja/concepts.md)・[図で理解するXDG](docs/ja/visual-guide.md) |
+| 実装済みの範囲と運用の証拠を確認する | [実装状況](docs/ja/implementation-status.md) |
 | コーディング用コマンドやモデルAPIを接続する | [モデルの実行](docs/ja/model-execution.md) |
 | AIクライアントや既存の開発ツールと接続する | [MCP](docs/ja/mcp.md)・[既存ツールへの組み込み](docs/ja/integration-boundary.md) |
 | 別パッケージのNode評価関数を使う | [Nodeパッケージ](packages/xdg-core/README.ja.md) |

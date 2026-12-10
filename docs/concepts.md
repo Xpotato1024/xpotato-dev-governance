@@ -16,7 +16,7 @@ concrete to run.
 | --- | --- | --- |
 | Goal | The outcome you want to deliver | Records can be exported without changing their fields |
 | Acceptance criterion | A statement that can be assessed | The selected text and delimiters survive a round trip |
-| Check | A command that provides evidence about a criterion | Run `python3 check_csv.py` |
+| Check | A command that provides evidence about a criterion | Run `{python} check_csv.py` |
 | Evidence | What was observed, against which source, and when | The command result and its saved logs |
 | Acceptance | A separate decision that the evidence satisfies the required criterion | A reviewer checks both the cases and the result |
 

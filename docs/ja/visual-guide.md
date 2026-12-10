@@ -96,8 +96,8 @@ CLIとMCPの入口で、必要なオブジェクトを組み立てます。
 リポジトリのルートで実行します。
 
 ```sh
-python3 scripts/render_diagrams.py
-python3 scripts/render_diagrams.py --check
+uv run --locked --extra dev python scripts/render_diagrams.py
+uv run --locked --extra dev python scripts/render_diagrams.py --check
 ```
 
 `--check`は、ファイルを変更せず、現在生成されるSVGとの一致を確認します。

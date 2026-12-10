@@ -13,26 +13,28 @@
 [ドキュメント](docs/ja/README.md)を確認してください。
 XDG自身の開発にも、XDGの開発統治レジストリを使用します。
 受け入れ検証済みの環境はLinuxとWindows上のWSLです。
-このリポジトリの開発にはPython 3.10以降、Git、Node.js 24以降、npmが必要です。
+このリポジトリの開発には[uv](https://docs.astral.sh/uv/getting-started/installation/)、
+Git、Node.js 24以降、npmが必要です。uvがPython 3.12と開発用の環境を管理します。
 
 ```sh
 git clone https://github.com/Xpotato1024/xpotato-dev-governance.git
 cd xpotato-dev-governance
-python3 -m venv .venv
-.venv/bin/python -m pip install ".[dev]"
-.venv/bin/xdg --root . validate
-.venv/bin/xdg --root . context --path README.md
-.venv/bin/xdg --root . plan --stage local
-.venv/bin/xdg --root . verify --stage local
+uv sync --locked --extra dev --python 3.12
+uv run --locked --extra dev xdg --root . validate
+uv run --locked --extra dev xdg --root . context --path README.md
+uv run --locked --extra dev xdg --root . plan --stage local
+uv run --locked --extra dev xdg --root . verify --stage local
 ```
 
 `context --path`には、変更するファイルを指定します。
-Debian/Ubuntuで`ensurepip`が利用できない場合は、`python3-venv`パッケージを導入するか、
-導入済みの`uv`で`uv venv --seed .venv`を実行してください。
+`uv sync`はこのチェックアウトを編集可能な形式で導入し、`uv run`は有効化の操作なしにその環境を選びます。
+コミット済みの`uv.lock`で開発用の依存パッケージの版を固定します。
+依存関係を変える場合は`uv lock`で更新し、`pyproject.toml`と併せてレビューしてください。
+`dev`には、別環境へインストールして検証するためのパッケージ作成ツールを含みます。
 Pull Requestを作成する前に、定義済みのPR検証計画を実行し、変更の説明に結果を添えます。
 
 ```sh
-.venv/bin/xdg --root . verify --stage pr
+uv run --locked --extra dev xdg --root . verify --stage pr
 ```
 
 この計画には、別環境にインストールしたPythonパッケージと、梱包したNodeパッケージの

@@ -4,7 +4,7 @@
 
 MCP（Model Context Protocol）は、対応するAIクライアントから別のプロセスが提供するツールを呼び出すための方式です。XDGのMCPサーバーを接続すると、プロジェクトのルール、検証計画、未完了の作業をクライアントから確認できます。自律エージェントやモデルのアカウントを提供するものではありません。
 
-このページは、MCPクライアントの設定をする人向けです。先に[はじめて使う](getting-started.md)に従ってXDGをインストールし、プロジェクトを初期化してください。サーバーに使うPython環境で、`xdg --root /path/to/project validate`が成功することを確認します。以下の絶対パスは例なので、両方を実際のパスに置き換え、外側の設定形式はクライアントに合わせてください。
+このページは、MCPクライアントの設定をする人向けです。先に[はじめて使う](getting-started.md)に従ってXDGをインストールし、プロジェクトを初期化してください。`xdg --root /path/to/project validate`が成功することを確認します。`command -v xdg-mcp`で導入済みサーバーの場所を確認できます。uvのツールとして導入した場合は、`uv tool dir --bin`が示すディレクトリにあります。以下の`command`をその絶対パスに、プロジェクトのパスも実際の場所に置き換え、外側の設定形式はクライアントに合わせてください。
 
 ## 接続して検証計画を取得する
 
@@ -14,7 +14,7 @@ MCP（Model Context Protocol）は、対応するAIクライアントから別�
 {
   "mcpServers": {
     "xdg": {
-      "command": "/path/to/xdg/.venv/bin/xdg-mcp",
+      "command": "/absolute/path/to/xdg-mcp",
       "args": ["--root", "/path/to/project"]
     }
   }

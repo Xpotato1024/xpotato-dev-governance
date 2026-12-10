@@ -135,6 +135,9 @@ class PolicyTests(AuthorityFixture, unittest.TestCase):
                         "stages": ["local", "merge"], "profiles": ["standard"]},
                        {"actor": "reviewer", "actions": ["review"], "targets": ["product"],
                         "paths": ["src/*"], "record_ids": ["CON-1"]},
+                       {"actor": "owner", "actions": ["approve_protected_change"], "targets": ["product"],
+                        "paths": ["governance/*"], "record_ids": ["CON-1"],
+                        "stages": ["local", "merge"], "profiles": ["standard"]},
                        {"actor": "owner", "actions": ["waive"], "targets": ["product"],
                         "paths": ["src/*"], "record_ids": ["CON-1"],
                         "stages": ["local", "merge"], "profiles": ["standard"]}],
@@ -175,6 +178,73 @@ class PolicyTests(AuthorityFixture, unittest.TestCase):
         self.request["paths"] = ["governance/other.json"]
         self.assertFalse(self.evaluate(approvals=[proof])["allowed"])
 
+    def test_protected_approval_signer_requires_a_scoped_approval_grant(self):
+        self.request["paths"] = ["governance/policy.json"]
+        proof = self.authority.sign("owner", {**BINDING, "kind": "authorization", "id": "APP-scoped",
+                                              "request_sha256": digest(self.request)}, now=NOW)
+        index = next(i for i, grant in enumerate(self.policy["grants"])
+                     if "approve_protected_change" in grant["actions"])
+        valid_grant = self.policy["grants"].pop(index)
+        result = self.evaluate(approvals=[proof])
+        self.assertFalse(result["allowed"])
+        self.assertIn("scoped approve_protected_change grant", result["reasons"][0])
+        self.policy["grants"].insert(index, valid_grant)
+        self.assertTrue(self.evaluate(approvals=[proof])["allowed"])
+        for key, value in [("actions", ["waive"]), ("targets", ["other"]),
+                           ("paths", ["src/*"]), ("record_ids", ["CON-other"]),
+                           ("stages", ["merge"]), ("profiles", ["critical"]),
+                           ("expires_at", NOW)]:
+            with self.subTest(key=key):
+                self.policy["grants"][index] = {**valid_grant, key: value}
+                result = self.evaluate(approvals=[proof])
+                self.assertFalse(result["allowed"])
+                self.assertIn("scoped approve_protected_change grant", result["reasons"][0])
+
+    def test_protected_change_requires_explicit_nonempty_implementers(self):
+        self.request["paths"] = ["governance/policy.json"]
+        for implementers in (None, []):
+            with self.subTest(implementers=implementers):
+                if implementers is None:
+                    self.request.pop("implementers", None)
+                else:
+                    self.request["implementers"] = implementers
+                proof = self.authority.sign("owner", {**BINDING, "kind": "authorization", "id": "APP-unknown",
+                                                      "request_sha256": digest(self.request)}, now=NOW)
+                result = self.evaluate(approvals=[proof])
+                self.assertFalse(result["allowed"])
+                self.assertIn("protected change implementers", result["reasons"][0])
+
+    def test_protected_request_actor_cannot_approve_itself(self):
+        self.request.update(actor="owner", paths=["governance/policy.json"], implementers=["worker"])
+        self.policy["grants"].append({"actor": "owner", "actions": ["implement"], "targets": ["product"],
+                                      "paths": ["governance/*"], "record_ids": ["CON-1"]})
+        for implementers in (["worker"], [], None):
+            with self.subTest(implementers=implementers):
+                if implementers is None:
+                    self.request.pop("implementers", None)
+                else:
+                    self.request["implementers"] = implementers
+                proof = self.authority.sign("owner", {**BINDING, "kind": "authorization", "id": "APP-self",
+                                                      "request_sha256": digest(self.request)}, now=NOW)
+                result = self.evaluate(approvals=[proof])
+                self.assertFalse(result["allowed"])
+                self.assertIn("request actor cannot approve" if implementers else "protected change implementers",
+                              result["reasons"][0])
+
+    def test_protected_approval_grant_expiry_bounds_and_revokes_the_decision(self):
+        self.request["paths"] = ["governance/policy.json"]
+        grant = next(g for g in self.policy["grants"] if "approve_protected_change" in g["actions"])
+        grant["expires_at"] = "2026-12-10T00:05:00Z"
+        proof = self.authority.sign("owner", {**BINDING, "kind": "authorization", "id": "APP-expiry",
+                                              "request_sha256": digest(self.request)}, now=NOW)
+        engine = PolicyEngine(self.policy, self.authority)
+        result = engine.evaluate(self.request, now=NOW, approvals=[proof])
+        self.assertTrue(result["allowed"])
+        self.assertEqual(result["valid_until"], "2026-12-10T00:05:00+00:00")
+        result = engine.evaluate(self.request, now=grant["expires_at"], approvals=[proof])
+        self.assertFalse(result["allowed"])
+        self.assertIn("scoped approve_protected_change grant", result["reasons"][0])
+
     def test_mandatory_gate_needs_signed_runner_result(self):
         self.request["stage"] = "merge"
         self.request["source_sha256"] = "b" * 64
@@ -209,6 +279,43 @@ class PolicyTests(AuthorityFixture, unittest.TestCase):
         self.assertFalse(self.evaluate()["allowed"])
         self.request.update(actor="worker", action="implement", implementers=["worker"], unresolved_conditions=["secret_exposure"])
         self.assertFalse(self.evaluate()["allowed"])
+
+    def test_independent_actions_require_known_implementers_even_for_unprotected_paths(self):
+        for action, actor in [("accept", "reviewer"), ("review", "reviewer"), ("waive", "owner"),
+                              ("change_policy", "owner"), ("change_oracle", "owner")]:
+            self.request.update(action=action, actor=actor)
+            self.policy["grants"].append({"actor": actor, "actions": [action], "targets": ["product"],
+                                          "paths": ["src/*"], "record_ids": ["CON-1"]})
+            for implementers in (None, [], ["worker"]):
+                with self.subTest(action=action, implementers=implementers):
+                    if implementers is None:
+                        self.request.pop("implementers", None)
+                    else:
+                        self.request["implementers"] = implementers
+                    result = self.evaluate()
+                    self.assertEqual(result["allowed"], bool(implementers))
+                    if not implementers:
+                        self.assertIn("independent action implementers", result["reasons"][0])
+
+    def test_waivers_and_active_debt_require_known_implementers(self):
+        proof = self.waiver()
+        for argument in ("waivers", "active_debt"):
+            for implementers in (None, [], ["worker"]):
+                with self.subTest(argument=argument, implementers=implementers):
+                    if implementers is None:
+                        self.request.pop("implementers", None)
+                    else:
+                        self.request["implementers"] = implementers
+                    result = self.evaluate(**{argument: [proof]})
+                    self.assertEqual(result["allowed"], bool(implementers))
+                    if not implementers:
+                        self.assertIn("waiver implementers", result["reasons"][0])
+
+    def test_ordinary_implementation_does_not_claim_independence(self):
+        self.request.pop("implementers")
+        self.assertTrue(self.evaluate()["allowed"])
+        self.request["implementers"] = []
+        self.assertTrue(self.evaluate()["allowed"])
 
     def test_unknown_stage_and_grant_stage_profile_downgrade_cannot_bypass_gates(self):
         self.request["stage"] = "not-declared"
