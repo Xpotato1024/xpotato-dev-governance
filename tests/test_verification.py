@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -48,6 +49,45 @@ class VerificationTests(unittest.TestCase):
 
     def run_checks(self, checks, *, budget_s=10, output=None):
         return run_verification(FixtureRegistry(self.root, checks, budget_s), "local", output or self.output)
+
+    def test_same_size_same_second_edit_cannot_pass_using_stale_bytecode(self):
+        module = self.root / "calculator.py"
+        stamp = 1700000000
+        (self.root / ".gitignore").write_text(".evidence/\n__pycache__/\n")
+        module.write_text("value = 2 + 3\n")
+        os.utime(module, (stamp, stamp))
+        subprocess.run([sys.executable, "-I", "-c",
+                        "import py_compile as p; p.compile('calculator.py', doraise=True, "
+                        "invalidation_mode=p.PycInvalidationMode.TIMESTAMP)"], cwd=self.root, check=True)
+        cache = next((self.root / "__pycache__").glob("calculator.*.pyc"))
+        original = cache.read_bytes()
+        module.write_text("value = 2 - 3\n")
+        os.utime(module, (stamp, stamp))
+        probe = ("import os,sys; sys.path.insert(0, os.getcwd()); import calculator; "
+                 "print(calculator.value); sys.exit(0 if calculator.value == 5 else 7)")
+        cases = []
+        for label, flags in (("ordinary", []), ("isolated", ["-I", "-S"]), ("ignore-env", ["-E", "-B"])):
+            item = check(label, probe)
+            item["argv"][1:1] = flags
+            cases.append(item)
+        cases.append(check("child", f"import subprocess,sys; sys.exit(subprocess.call([sys.executable, '-c', {probe!r}]))"))
+        result = self.run_checks(cases)
+        self.assertTrue(result["source_unchanged"])
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual([item["exit_code"] for item in result["checks"]], [7] * len(cases))
+        self.assertEqual(cache.read_bytes(), original)
+
+    def test_each_check_has_a_private_temporary_python_cache(self):
+        script = "import sys; print(sys.pycache_prefix)"
+        before = os.environ.get("PYTHONPYCACHEPREFIX")
+        result = self.run_checks([check("one", script), check("two", script)])
+        self.assertEqual(result["status"], "pass")
+        paths = [(Path(result["output_dir"]) / f"{i:03}.stdout.log").read_text().strip() for i in (1, 2)]
+        self.assertNotEqual(paths[0], paths[1])
+        for path in paths:
+            self.assertTrue(Path(path).is_absolute())
+            self.assertFalse(Path(path).exists())
+        self.assertEqual(os.environ.get("PYTHONPYCACHEPREFIX"), before)
 
     def test_success_persists_actual_logs_bound_receipt_and_unique_runs(self):
         result = self.run_checks([check("one", "import sys; print('out'); print('err',file=sys.stderr)")])

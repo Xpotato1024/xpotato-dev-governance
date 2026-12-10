@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xpotato-dev-governance"
-version = "0.4.0"
+version = "0.4.1"
 description = "Model-independent AI development governance with evidence-based verification and durable workflows"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "devgov/tokenizer_data/LICENSE.tiktoken"]
