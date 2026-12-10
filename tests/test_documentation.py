@@ -20,6 +20,18 @@ class DocumentationAudienceTests(unittest.TestCase):
                 self.assertIn(name + ":3:", errors[0])
                 self.assertIn("docs/maintainers/", errors[0])
 
+    def test_case_and_unicode_dash_variants(self):
+        for name in ("README.md", "docs/ja/guide.md"):
+            for text in ("obl-008", "Cap\u201014", "cap\u201116", "OBL\u2212008",
+                         "ＯＢＬ－００８", "ａｃ２", "old cap\u201314"):
+                with self.subTest(name=name, text=text):
+                    errors = check_audience(Path(name), "# Guide\n\n" + text + "\n")
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn(name + ":3:", errors[0])
+            self.assertEqual(check_audience(Path(name), "capacity / AC voltage / CON-001"), [])
+        self.assertEqual(check_audience(Path("docs/guide.md"),
+                         ' ```json\n{"id":"ｏｂｌ－００１"}\n```\n'), [])
+
     def test_explicit_protocol_example_remains_supported(self):
         body = '# Receipt format\n\n```json\n{"kind": "obligation", "id": "OBL-001"}\n```\n'
         self.assertEqual(check_audience(Path("docs/policy-contracts.md"), body), [])

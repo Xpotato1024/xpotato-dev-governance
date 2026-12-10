@@ -84,6 +84,29 @@ class L0Tests(unittest.TestCase):
             self.policy["l0"]["rules"].append(rule("emergency", "deny", "src"))
             self.assertFalse(self.decide()["allowed"])
 
+    def test_exception_cannot_amplify_grant_or_bypass_hard_conditions(self):
+        self.policy["l0"] = config(rule(), rule("deny", "deny", "src/private",
+                                    restricts=["edit"], except_permits=["one"]),
+                                    rule("one", path="src/private/a"))
+        self.request["paths"] = ["src/private/a"]
+        self.assertTrue(self.decide()["allowed"])
+        self.request["unresolved_conditions"] = ["secret_exposure"]
+        self.assertFalse(self.decide()["allowed"])
+        self.request["unresolved_conditions"] = []
+        self.policy["required_gates"]["local"] = ["CHK-1"]
+        self.assertFalse(self.decide()["allowed"])
+        self.policy["required_gates"]["local"] = []
+        self.policy["grants"].clear()
+        self.assertFalse(self.decide()["allowed"])
+
+    def test_root_overlap_explicitly_reports_all_paths(self):
+        self.policy["l0"] = config(rule(prefix="."), rule("stop", "deny", "."))
+        witness = analyze_l0(self.policy)["conflicts"][0]["witness"]
+        self.assertEqual(witness["path_prefix"], ".")
+        self.assertEqual(witness["path"], "example")
+        self.request["paths"] = ["src/app.py"]
+        self.assertFalse(self.decide()["allowed"])
+
     def test_open_end_disjoint_scopes_and_component_prefixes(self):
         for other in [rule("stop", "deny", "src2"), rule("stop", "deny", actor="owner"),
                       rule("stop", "deny", stage="merge"), rule("stop", "deny", action="waive"),

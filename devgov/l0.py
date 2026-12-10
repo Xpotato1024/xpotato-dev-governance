@@ -82,8 +82,13 @@ class Rule:
             return None
         for path in (self.path, other.path):
             if self.covers(path) and other.covers(path):
-                return {**dict(zip(_SCOPE, self.scope)), "path": path if path != "." else "example",
-                        "at": start.isoformat(), "until": min(self.end, other.end).isoformat()}
+                witness = {**dict(zip(_SCOPE, self.scope)), "path": path if path != "." else "example",
+                           "at": start.isoformat(), "until": min(self.end, other.end).isoformat()}
+                if path == ".":
+                    # A root-root overlap covers every concrete path. Retain the
+                    # synthetic concrete witness for clients that evaluate it.
+                    witness["path_prefix"] = "."
+                return witness
         return None
 
 
