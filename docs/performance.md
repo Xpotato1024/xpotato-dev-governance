@@ -14,7 +14,7 @@ that a change is faster. This benchmark's limits are project-specific.
 Run the product benchmark from an XDG checkout with its declared dependencies:
 
 ```sh
-python3 scripts/benchmark_product.py --root . --output .evidence/product-benchmark.json
+uv run --locked --extra dev python scripts/benchmark_product.py --root . --output .evidence/product-benchmark.json
 ```
 
 The script uses the actual repository, registry, tokenizer and Git source digest.

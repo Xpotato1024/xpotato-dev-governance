@@ -24,6 +24,7 @@
     ],
     "packaging": [
       "pyproject.toml",
+      "uv.lock",
       "LICENSE",
       "NOTICE",
       "setup.py",
@@ -43,6 +44,7 @@
     "NOTICE",
     "packages/xdg-core/*",
     "pyproject.toml",
+    "uv.lock",
     "setup.py",
     "MANIFEST.in",
     "scripts/*"

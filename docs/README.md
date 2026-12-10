@@ -49,6 +49,8 @@ implementation and the evidence used to evaluate it:
 | Your question | Guide |
 | --- | --- |
 | How are responsibilities and failure causes separated? | [Architecture](architecture.md) |
+| What is implemented, and what has actually been observed? | [Implementation status](implementation-status.md) |
+| How should finite capacity and delivery dates be planned? | [Production scheduling proposal](design/production-scheduling.md) |
 | Which checks run, and what do their results establish? | [Verification](verification.md) |
 | Which product capabilities require acceptance? | [Development acceptance](development-acceptance.md) |
 | How are time, context and execution limits measured? | [Performance](performance.md) |

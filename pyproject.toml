@@ -32,7 +32,7 @@ Repository = "https://github.com/Xpotato1024/xpotato-dev-governance"
 Issues = "https://github.com/Xpotato1024/xpotato-dev-governance/issues"
 
 [project.optional-dependencies]
-dev = ["setuptools>=77.0.3", "wheel"]
+dev = ["pip", "setuptools>=77.0.3", "wheel"]
 local-tokenizers = ["tokenizers>=0.21,<1"]
 
 [project.scripts]

@@ -9,7 +9,7 @@ p95は、記録した測定値のおよそ95%が収まる値です。速くな�
 宣言された依存関係を導入したXDGのチェックアウトから、プロダクトベンチマークを実行します。
 
 ```sh
-python3 scripts/benchmark_product.py --root . --output .evidence/product-benchmark.json
+uv run --locked --extra dev python scripts/benchmark_product.py --root . --output .evidence/product-benchmark.json
 ```
 
 スクリプトは、実際のリポジトリ、レジストリ、トークナイザー、Gitソースダイジェストを使います。モデル/APIを呼び出さず、義務や対象を受け入れ済みにすることもありません。SQLiteの状態は、チェックアウト外の一時ディレクトリに作成します。出力は独立レビューに使うローカルの実測証拠であり、署名付き受け入れレシートではありません。

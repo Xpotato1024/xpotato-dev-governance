@@ -55,7 +55,7 @@ accepting a result. See [operation](operations.md) for scheduling.
 From an initialized project, this command reports the target's declared state:
 
 ```sh
-python3 -m devgov reconcile --target product
+xdg reconcile --target product
 ```
 
 Without supplied observations, the report treats evidence as unknown. It does
@@ -64,7 +64,7 @@ An integration can provide a saved observation file using `--state PATH`, an
 explicit `--revision REV`, and optionally `--as-of ISO8601`.
 
 ```sh
-python3 -m devgov reconcile --target product --state observations.json --check
+xdg reconcile --target product --state observations.json --check
 ```
 
 | Result | Meaning | What the host does next |

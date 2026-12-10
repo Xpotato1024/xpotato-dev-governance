@@ -99,6 +99,13 @@ connections cannot claim the same row.
 Actor capacity is also checked inside that transaction; `max_concurrency`
 defaults to one and is included in the authorized request.
 
+Dispatch includes the incoming implementation or investigation actor in its
+implementer binding. Live claims recheck the current implementer set, so an
+approver or reviewer taking implementation work later cannot retain independence.
+Protected approvals bind the entire request: adding another implementer requires
+a renewed approval even if the original approver remains independent. Ordinary
+unprotected execution can continue if the refreshed request is still authorized.
+
 An implementation or finding-resolution command exiting successfully creates
 an independent `review` job. It never marks the capability accepted. Review or
 audit exit without authenticated evidence remains `awaiting_evidence` with a
@@ -213,6 +220,17 @@ expansion occurs. Commands run in the project root. Actual stdout/stderr and
 the task envelope remain beside the host database. Per-command timeout and
 output bounds use the existing local verification executor.
 
+An `investigate` command also runs with the host OS user's permissions; the phase
+name does not make its checkout read-only. Its actor is therefore recorded as an
+implementer when claimed, even if the command only reads files, and cannot later
+accept that candidate as an independent reviewer. `run_once` compares source
+digests immediately before and after investigation. A change produces
+`investigation_source_changed`, retains both digests, discards any returned
+receipt and leaves the work blocked for a new authorized plan. This check does
+not attribute a concurrent edit to the investigator or undo the edit. Supply
+separate account or container restrictions when actual read-only execution is
+required.
+
 A phase marked `execution_kind: model` or containing a `model_request` must use
 the host's `profile_resolver(work, state, now)` callback. The qualified execution
 adapter checks signed evaluation evidence and current availability and returns
@@ -233,8 +251,20 @@ the same OS permissions.
 
 An expired claim with an explicitly idempotent profile may retry within the
 attempt budget and backoff. An uncertain non-idempotent execution queues an
-investigation instead of replaying an external effect. A bounded retry failure
-also creates an investigation. Independent work remains dispatchable.
+investigation instead of replaying an external effect. For a reported execution
+failure, an idempotent profile alone does not justify a retry: an unknown cause
+queues investigation immediately. A timeout also remains an observation, not
+proof of a transient execution fault. Independent work remains dispatchable.
+
+A trusted host adapter with causal evidence may call
+`finish(claim, result, trusted_signal="execution_transient")`. This keyword is a
+host assertion; a `signal` or `trusted_signal` field in worker output or the result
+object is ignored. Do not copy such fields into the keyword without independent
+diagnosis. The signal is routed through the registry, and retry requires
+`route.auto_eligible`, an explicitly idempotent claim, and remaining registry and
+host attempt budgets. Other routes, unknown signals and exhausted budgets leave
+the work blocked with investigation queued. The standard `run_once` executor
+does not diagnose causes from command exit codes or timeouts.
 
 Failures retain a fingerprint, attempt count, detection layer and deterministic
 cause-routing proposal. An unexplained nonzero exit remains an unknown cause;

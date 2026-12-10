@@ -18,6 +18,21 @@ PythonとNodeのパッケージは、異なる機能を担当しています。�
 
 選んだ入口に応じて、[MCP](mcp.md)、[NodeパッケージのREADME](../../packages/xdg-core/README.ja.md)、[ローカルホスト](local-host.md)、[モデル実行](model-execution.md)を参照してください。組み込むアプリケーションでは、使用するパッケージのリビジョンまたは配布物を固定し、更新前に動作を確認します。
 
+## Pythonからインポートする
+
+`uv tool install`で導入したCLIは、XDG専用の環境を使います。
+Python APIの例やアプリケーションからのインポートには、そのアプリケーションの環境へXDGを追加します。
+既存の[uvプロジェクト](https://docs.astral.sh/uv/guides/projects/)で、次を実行してください。
+
+```sh
+uv add git+https://github.com/Xpotato1024/xpotato-dev-governance.git
+uv run python -c "import devgov; print(devgov.__file__)"
+```
+
+アプリケーションの環境内のパスが表示されれば、インポートできています。
+解決したGitコミットと依存パッケージの版を記録するため、アプリケーションの`uv.lock`をコミットし、
+組み込み用スクリプトも`uv run python`で実行します。PythonライブラリをGitから取得する導入方法なので、PyPIへの公開は不要です。
+
 ![Pythonホストがレジストリと外部の信頼コールバックを使い、任意の適格プロファイル選択器の結果を受けて、別プロセスでモデルを呼び出す。](../images/dependencies-ja.svg)
 
 Pythonホストを選んだ場合の、オブジェクトとコールバックの接続です。Nodeパッケージは別の入口であり、この図には含めていません。矢印はクラスの継承ではなく、評価関数だけを使う場合にローカルホストの導入は必須ではありません。

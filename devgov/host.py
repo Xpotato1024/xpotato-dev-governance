@@ -488,6 +488,19 @@ class LocalHost:
             counts[work["status"]] = counts.get(work["status"], 0) + 1
         dispatchable = [dict(w) for w in rows if w["status"] in {"queued", "retry"} and w["available_at"] <= now]
         wakeups = [report["next_wakeup_at"]] if report["next_wakeup_at"] else []
+        # Accepted evidence can expire while there are no queued jobs, even
+        # after completion. Only use deadlines from envelopes authenticated by
+        # this scan; invalid signatures and invalidated completion must not
+        # influence the scheduler. Deferral/waiver/grant deadlines also arrive
+        # through the reconciled review schedule above.
+        for receipt in self.db.execute("SELECT kind,subject,envelope FROM receipts WHERE target=?", (target,)):
+            if (receipt["kind"], receipt["subject"]) not in valid:
+                continue
+            expires = json.loads(receipt["envelope"]).get("expires_at")
+            if expires is not None:
+                deadline = instant(expires)
+                require(deadline > instant(now), "authenticated receipt has expired")
+                wakeups.append(deadline.isoformat())
         wakeups.extend(w["lease_until"] for w in rows if w["status"] == "running")
         wakeups.extend(w["available_at"] for w in rows if w["status"] in {"retry", "queued"} and w["available_at"] > now)
         wakeups.extend(w["available_at"] for w in rows if w["status"] in {"awaiting_evidence", "blocked", "blocked_profile"})
@@ -573,7 +586,10 @@ class LocalHost:
                     continue
                 self.db.execute("UPDATE work SET status='running',actor=?,attempts=attempts+1,fence=fence+1,lease_until=?,updated_at=?,request_id=?,idempotent=?,authorization=? WHERE work_id=?",
                                 (actor, later(now, lease_s), now, request_id, int(bool(idempotent)), canonical(request).decode(), work["work_id"]))
-                if work["phase"] in {"implement", "finding"} and actor not in state["implementers"]:
+                # Investigation receives execute authority in this local host,
+                # not an OS-enforced read-only capability. Conservatively keep
+                # that principal outside independent acceptance as well.
+                if work["phase"] in {"implement", "finding", "investigate"} and actor not in state["implementers"]:
                     state["implementers"].append(actor)
                     state["implementers"].sort()
                     self._save(target_id, state)
@@ -590,9 +606,12 @@ class LocalHost:
         require(isinstance(scope, dict), "dispatch scope must be an object")
         action = "review" if work["phase"] in {"review", "audit"} else "release" if work["phase"] == "completion" else "execute"
         records = next((o["record_ids"] for o in self.registry.continuity["obligations"] if o["id"] == work["subject"]), [])
+        implementers = set(state["implementers"])
+        if work["phase"] in {"implement", "finding", "investigate"}:
+            implementers.add(actor)
         request = {"project_id": self.project_id, "target_id": row["id"], "revision": row["revision"],
                    "snapshot": row["snapshot"], "actor": actor, "action": action,
-                   "implementers": state["implementers"], "paths": scope.get("paths", []),
+                   "implementers": sorted(implementers), "paths": scope.get("paths", []),
                    "record_ids": sorted(set(records) | set(scope.get("record_ids", []))), "profile": scope.get("risk_profile", "standard"),
                    "stage": scope.get("stage", "local"), "work_id": work["work_id"],
                    "phase": work["phase"], "argv": scope.get("argv", []),
@@ -626,7 +645,14 @@ class LocalHost:
         require(implementation_changed or work["phase"] == "investigate" or (work["kind"], work["subject"]) in self._eligible_subjects(current, row["id"]),
                 "claim dependencies are no longer accepted")
         require(work["authorization"] is not None, "claim is missing its dispatch authorization")
-        self._authorize(json.loads(work["authorization"]), now)
+        require(work["phase"] not in {"review", "audit", "completion"}
+                or work["actor"] not in state["implementers"],
+                "claim actor is no longer independent of implementation")
+        # Independence can change while a lease is live: an approver or reviewer
+        # may subsequently take implementation/investigation work. Re-evaluate
+        # against the current participants. Request-bound protected approvals
+        # then require renewal if that binding changed.
+        self._authorize({**authorization, "implementers": state["implementers"]}, now)
         require(self.current_source() == source_sha256, "source changed while checking the claim")
         return work
 
@@ -639,9 +665,12 @@ class LocalHost:
             self.db.execute("UPDATE work SET lease_until=?,updated_at=? WHERE work_id=?", (until, now, work["work_id"]))
             return {**dict(work), "lease_until": until}
 
-    def _failure(self, row, work, result, now):
+    def _failure(self, row, work, result, now, trusted_signal=None):
         fingerprint = hashlib.sha256(canonical([work["kind"], work["subject"], result.get("reason"), result.get("exit_code")])).hexdigest()
-        signal = "execution_transient" if result.get("status") == "timeout" else "runner_unavailable" if result.get("reason") == "start_failed" else "unknown"
+        # Exit status and timeout are observations, not a causal diagnosis. Only
+        # the trusted host adapter may supply a signal; worker result fields do
+        # not acquire routing authority by naming one.
+        signal = trusted_signal if trusted_signal is not None else "unknown"
         route = self.registry.route("L3B", signal, work["attempts"])
         detail = {"fingerprint": fingerprint, "signal": signal, "route": route,
                   "work_id": work["work_id"], "status": result["status"]}
@@ -656,7 +685,7 @@ class LocalHost:
                     "owner": "governance_owner", "description": "Repeated execution failure requires a codification decision: " + fingerprint})
                 self._save(row["id"], state)
                 self._event(row["id"], "codification_proposed", {"id": finding_id, "fingerprint": fingerprint}, now)
-        retry = work["attempts"] < self.max_attempts and bool(work["idempotent"])
+        retry = route["auto_eligible"] and work["attempts"] < self.max_attempts and bool(work["idempotent"])
         self.db.execute("UPDATE work SET status=?,available_at=?,updated_at=?,result=? WHERE work_id=?",
                         ("retry" if retry else "blocked", later(now, self.retry_delay_s * 2 ** max(0, work["attempts"] - 1)), now,
                          canonical(result).decode(), work["work_id"]))
@@ -664,14 +693,20 @@ class LocalHost:
             self._investigate(row, work, "investigate_retry_exhaustion" if work["attempts"] >= self.max_attempts else "investigate_failure_before_retry", now)
         self._event(row["id"], "work_failed", detail, now)
 
-    def finish(self, claim, result, now=None):
+    def finish(self, claim, result, now=None, *, trusted_signal=None):
+        """Record an execution result; causal signals belong to the trusted host.
+
+        The adapter must establish a signal independently of worker output.
+        Missing or unknown causes require investigation even for idempotent jobs.
+        """
         now = utc(now)
         require(isinstance(result, dict) and result.get("status") in {"pass", "failed", "timeout", "error", "cancelled"}, "invalid execution result")
+        require(trusted_signal is None or isinstance(trusted_signal, str) and trusted_signal.strip(), "invalid trusted causal signal")
         with self._transaction():
             work = self._live_claim(claim, now)
             row, state = self._target(work["target"])
             if result["status"] != "pass":
-                self._failure(row, work, result, now)
+                self._failure(row, work, result, now, trusted_signal)
             else:
                 phase = work["phase"]
                 self.db.execute("UPDATE work SET status=?,available_at=?,updated_at=?,result=? WHERE work_id=?",
@@ -837,8 +872,18 @@ class LocalHost:
             task["authorization"] = json.loads(claim["authorization"])
             task_path.write_bytes(canonical(task) + b"\n")
             argv = [str(task_path) if a == "{task_file}" else sys.executable if a == "{python}" else a for a in profile["argv"]]
+            source_before = self.current_source() if claim["phase"] == "investigate" else None
             result = _execute(argv, Path(self.registry.root).resolve(), run_dir / "stdout.log", run_dir / "stderr.log", timeout)
             result.update(argv=argv, output_dir=str(run_dir))
+            if source_before is not None:
+                source_after = self.current_source()
+                if source_after != source_before:
+                    # A parallel writer may be responsible. Preserve all edits
+                    # and the observed boundary, but do not accept an unstable
+                    # investigation or ingest a receipt from its stdout.
+                    result.update(execution_status=result["status"], status="error",
+                                  reason="investigation_source_changed",
+                                  source_before_sha256=source_before, source_after_sha256=source_after)
             if "model_binding" in profile:
                 result["model_binding"] = profile["model_binding"]
             if result["status"] == "pass":

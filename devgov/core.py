@@ -62,7 +62,11 @@ class Registry:
         self.continuity = read_json(self.root / "governance/continuity.json")
         target_path = self.root / "governance/development-target.json"
         self.development_target = read_json(target_path) if target_path.exists() else None
-        self.contracts = {path.stem: read_json(path) for path in sorted((self.root / "governance/contracts").glob("*.json"))}
+        self.contracts = {}
+        for path in sorted((self.root / "governance/contracts").glob("*.json")):
+            require(not path.is_symlink() and path.resolve().is_relative_to(self.root.resolve()),
+                    f"contract must be a repository file: {path.name}")
+            self.contracts[path.stem] = read_json(path)
         rows = []
         for path in sorted((self.root / "governance/records").glob("*.json")):
             row = read_json(path)
@@ -148,6 +152,8 @@ class Registry:
                 for part in ref.removeprefix("framework#/").split("/"):
                     require(isinstance(target,dict) and part in target, f"unresolved ref: {ref}")
                     target = target[part]
+            if "contract_file" in r["data"]:
+                self.resolve_contract(r["data"]["contract_file"])
         require(set(successors) == {k for k,r in records.items() if not active(r)}, "incomplete supersession")
         acyclic({k:r["depends_on"] for k,r in records.items()})
         acyclic({k:[successors[k]] if k in successors else [] for k in records})
@@ -178,8 +184,21 @@ class Registry:
     def record(self, key):
         row = self.records[key]
         ref = row["data"].get("ref")
+        contract_file = row["data"].get("contract_file")
+        contract = self.resolve_contract(contract_file) if contract_file is not None else None
         return {"snapshot": self.snapshot, "record": row,
-                "resolved_refs": {ref: self.resolve_ref(ref)} if ref else {}}
+                "resolved_refs": {ref: self.resolve_ref(ref)} if ref else {},
+                "resolved_contracts": {contract["id"]: contract} if contract else {}}
+
+    def resolve_contract(self, contract_file):
+        require(isinstance(contract_file, str), "contract_file must be a canonical repository path")
+        path = PurePosixPath(contract_file)
+        require(path.parts == ("governance", "contracts", path.name)
+                and contract_file == str(path) and path.suffix == ".json"
+                and not any(x in contract_file for x in ["\\", ":", "*", "?", "["]),
+                "contract_file must name governance/contracts/ID.json")
+        require(path.stem in self.contracts, f"unresolved contract_file: {contract_file}")
+        return self.contracts[path.stem]
 
     def graph(self):
         return {k:r["depends_on"] for k,r in self.records.items() if active(r)}
@@ -204,12 +223,18 @@ class Registry:
         for key in selected:
             row = {k:v for k,v in self.records[key].items() if k not in {"rationale","supersedes"}}
             resolved.append(row)
+        contracts = {self.resolve_contract(self.records[key]["data"]["contract_file"])["id"]:
+                     self.resolve_contract(self.records[key]["data"]["contract_file"])
+                     for key in selected if "contract_file" in self.records[key]["data"]}
+        checks = {k:c for k,c in sorted(self.project["checks"].items()) if set(c["covers"]) & set(selected)}
         packet = {"snapshot":self.snapshot,"components":sorted(components),
                   "records":resolved,
                   "resolved_refs":{ref:self.resolve_ref(ref) for ref in sorted({
                       self.records[key]["data"]["ref"] for key in selected
                       if "ref" in self.records[key]["data"]})},
-                  "checks":sorted(k for k,c in self.project["checks"].items() if set(c["covers"]) & set(selected))}
+                  "resolved_contracts":dict(sorted(contracts.items())),
+                  "check_definitions":checks,
+                  "checks":list(checks)}
         if limit is None:
             limit = self.project["budgets"]["default_context_bytes"]
         require(type(limit) is int and limit>0, "invalid context budget")

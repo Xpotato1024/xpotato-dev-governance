@@ -3,9 +3,9 @@
 [English](AGENTS.md) | [日本語](AGENTS.ja.md)
 
 Read the canonical registry and the applicable scoped context before changing a
-candidate. Install this package and its declared dependencies in a virtual
-environment. Use `xdg validate`, `xdg context --path PATH` and `xdg plan --stage local`;
-run the declared `pr` or `release` plan before delivery.
+candidate. Set up this checkout with `uv sync --locked --extra dev --python 3.12`.
+Run `xdg validate`, `xdg context --path PATH` and `xdg plan --stage local` through
+`uv run --locked --extra dev`; run the declared `pr` or `release` plan before delivery.
 
 Distinguish detection layer from causal layer. Never replace a mechanical check
 with model opinion, weaken an oracle to pass a candidate, or self-authorize a

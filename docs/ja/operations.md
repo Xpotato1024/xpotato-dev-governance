@@ -40,6 +40,9 @@ xdg --root /srv/project host health \
 
 次のsystemdユニットは導入用のテンプレートです。絶対パスと`User=xdg`を、導入先の境界に適した既存の専用サービスアカウントに合わせて置き換えてください。そのアカウントには、必要なプロジェクトと制御状態へのアクセス権だけを与えます。このテンプレートは、アカウントの作成やファイル権限の設定を行いません。信頼していない候補コードを、権限者の鍵にアクセスできる状態で実行してはいけません。本番ホストでは、ローカルのレシートコールバックを別の検証サービスに置き換えることもできます。
 
+`ExecStart`には、そのサービスアカウントでXDGを導入した後、`command -v xdg`で確認した実行ファイルの絶対パスを指定します。
+uvのツールとして導入した実行ファイルは、プロジェクトのチェックアウト外に置かれます。
+
 `xdg-controller.service`：
 
 ```ini
@@ -52,7 +55,7 @@ Wants=network-online.target
 Type=oneshot
 User=xdg
 WorkingDirectory=/srv/project
-ExecStart=/srv/xdg/venv/bin/xdg --root /srv/project host watch --database /srv/xdg-control/state.sqlite3 --trust-dir /srv/xdg-control/trust --policy /srv/xdg-control/policy.json --profiles /srv/xdg-control/profiles.json --max-steps 20 --max-seconds 45
+ExecStart=/absolute/path/to/xdg --root /srv/project host watch --database /srv/xdg-control/state.sqlite3 --trust-dir /srv/xdg-control/trust --policy /srv/xdg-control/policy.json --profiles /srv/xdg-control/profiles.json --max-steps 20 --max-seconds 45
 TimeoutStartSec=60
 KillMode=control-group
 ```
@@ -79,6 +82,8 @@ GitHubの定期実行ワークフロー `Product continuity` は、可視化レ�
 ## 復旧、アップグレード、証拠
 
 呼び出しの間で同じデータベースを保持します。期限切れリースは上限付きの復旧を起動します。結果が不確かな非冪等実行は、重複実行せずに調査へ回します。レビューレシートが不足していれば将来の期限を設け、その後に調査します。新しい指摘があると、完了済みの対象を直ちに再開します。ページ分割された永続イベント履歴は `host events --after N` で、タスクとログは記録された実行ディレクトリで確認できます。
+
+対象が `completed` を返した後も、定期起動を維持してください。`next_wakeup_at` には、認証済みの義務・監査・指摘・完了レシートの有効期限と、それより早いリース、レビュー、認可された延期の期限が含まれます。その時刻にコントローラーを再び起動すると、期限切れの受け入れに対応する作業が再開します。既知の期限より前にもソース変更や権限失効は起こり得るため、定期スキャンも継続します。無効化された証拠の期限は、次回起動の計算に使いません。
 
 認可されたソースまたは統治の変更後は、新しいレジストリスナップショットを取得し、ホストが選択するポリシーを更新して、`host rebase --revision NEW_GIT_SHA` を呼び出します。履歴と指摘を保持しつつ、古い受け入れと実行中クレームを無効化します。新しいソースに合わせるためにレシートを書き換えてはいけません。レビュアーが新しい候補を再評価する必要があります。
 

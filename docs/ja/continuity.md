@@ -34,13 +34,13 @@
 初期化済みのプロジェクトで、次のコマンドを実行します。
 
 ```sh
-python3 -m devgov reconcile --target product
+xdg reconcile --target product
 ```
 
 観測を指定しない場合、証拠は不明として扱います。アプリケーションを解析して、どの要件が実装済みかを推定するコマンドではありません。組み込み先から、`--state PATH`で保存した観測、`--revision REV`で明示的なリビジョン、必要に応じて`--as-of ISO8601`で評価時刻を渡せます。
 
 ```sh
-python3 -m devgov reconcile --target product --state observations.json --check
+xdg reconcile --target product --state observations.json --check
 ```
 
 | 結果 | 意味 | ホストの次の操作 |

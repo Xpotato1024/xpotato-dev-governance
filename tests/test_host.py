@@ -295,14 +295,63 @@ class HostTests(unittest.TestCase):
 
     def test_retry_exhaustion_investigates_and_leaves_independent_work_available(self):
         claim = self.host.claim("product", "worker", 30, NOW, idempotent=True)
-        self.host.finish(claim, {"status": "failed", "exit_code": 1, "reason": "nonzero_exit"}, NOW)
+        result = self.host.finish(claim, {"status": "failed", "exit_code": 1, "reason": "connection_reset"}, NOW,
+                                  trusted_signal="execution_transient")
+        self.assertIn("retry", result["queue_counts"])
         again = self.host.claim("product", "worker", 30, later(NOW, 2), phases=["implement"], idempotent=True)
-        result = self.host.finish(again, {"status": "failed", "exit_code": 1, "reason": "nonzero_exit"}, later(NOW, 2))
+        self.assertEqual(again["work_id"], claim["work_id"])
+        result = self.host.finish(again, {"status": "failed", "exit_code": 1, "reason": "connection_reset"}, later(NOW, 2),
+                                  trusted_signal="execution_transient")
         phases = {(w["subject"], w["phase"]) for w in result["dispatchable"]}
         self.assertIn((claim["subject"], "investigate"), phases)
         self.assertIn(("OBL-002", "implement"), phases)
         detail = json.loads(self.host.db.execute("SELECT detail FROM incidents").fetchone()[0])
+        self.assertEqual(detail["route"]["action"], "replan_or_investigate")
+        self.assertFalse(detail["route"]["auto_eligible"])
+
+    def test_unknown_failure_is_investigated_without_retrying_idempotent_work(self):
+        claim = self.host.claim("product", "worker", 30, NOW, idempotent=True)
+        report = self.host.finish(claim, {"status": "failed", "exit_code": 1, "reason": "nonzero_exit",
+                                        "signal": "execution_transient", "trusted_signal": "execution_transient"}, NOW)
+        work = self.host.db.execute("SELECT status,attempts FROM work WHERE work_id=?", (claim["work_id"],)).fetchone()
+        self.assertEqual((work["status"], work["attempts"]), ("blocked", 1))
+        self.assertIsNone(self.host.claim("product", "worker", 30, later(NOW, 2),
+                                        phases=["implement"], idempotent=True, work_id=claim["work_id"]))
+        phases = {(w["subject"], w["phase"]) for w in report["dispatchable"]}
+        self.assertIn((claim["subject"], "investigate"), phases)
+        self.assertIn(("OBL-002", "implement"), phases)
+        detail = json.loads(self.host.db.execute("SELECT detail FROM incidents").fetchone()[0])
+        self.assertEqual(detail["signal"], "unknown")
         self.assertEqual(detail["route"]["action"], "investigate_without_mutation")
+
+    def test_timeout_alone_does_not_establish_a_transient_execution_cause(self):
+        claim = self.host.claim("product", "worker", 30, NOW, idempotent=True)
+        self.host.finish(claim, {"status": "timeout", "reason": "deadline_exceeded"}, NOW)
+        detail = json.loads(self.host.db.execute("SELECT detail FROM incidents").fetchone()[0])
+        self.assertEqual(detail["signal"], "unknown")
+        self.assertIsNone(detail["route"]["cause_hypothesis"])
+        self.assertEqual(self.host.db.execute("SELECT status FROM work WHERE work_id=?", (claim["work_id"],)).fetchone()[0], "blocked")
+
+    def test_nonautomatic_causal_route_and_registry_retry_ceiling_are_enforced(self):
+        self.host.max_attempts = 5
+        claim = self.host.claim("product", "worker", 30, NOW, idempotent=True)
+        self.host.finish(claim, {"status": "failed", "reason": "invalid_oracle"}, NOW, trusted_signal="oracle_defect")
+        self.assertEqual(self.host.db.execute("SELECT status FROM work WHERE work_id=?", (claim["work_id"],)).fetchone()[0], "blocked")
+        other = self.host.claim("product", "worker", 30, NOW, phases=["implement"], idempotent=True)
+        self.host.finish(other, {"status": "failed", "reason": "connection_reset"}, NOW, trusted_signal="execution_transient")
+        again = self.host.claim("product", "worker", 30, later(NOW, 2), phases=["implement"], idempotent=True,
+                                work_id=other["work_id"])
+        self.assertEqual(again["attempts"], self.registry.project["budgets"]["max_same_fingerprint_attempts"])
+        self.host.finish(again, {"status": "failed", "reason": "connection_reset"}, later(NOW, 2), trusted_signal="execution_transient")
+        self.assertEqual(self.host.db.execute("SELECT status FROM work WHERE work_id=?", (other["work_id"],)).fetchone()[0], "blocked")
+
+    def test_trusted_retry_signal_does_not_make_nonidempotent_work_replayable(self):
+        claim = self.host.claim("product", "worker", 30, NOW)
+        report = self.host.finish(claim, {"status": "failed", "reason": "connection_reset"}, NOW,
+                                  trusted_signal="execution_transient")
+        self.assertNotIn("retry", report["queue_counts"])
+        self.assertTrue(any(w["phase"] == "investigate" and w["subject"] == claim["subject"]
+                            for w in report["dispatchable"]))
 
     def test_watchdog_reads_stale_scan_without_refreshing_it(self):
         self.assertEqual(self.host.health("product", NOW)["status"], "healthy")

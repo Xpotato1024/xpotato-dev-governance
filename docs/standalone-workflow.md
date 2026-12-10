@@ -5,10 +5,10 @@
 Use this workflow to run an initialized project's checks, save their results and
 see what required work remains. If XDG or the project has not been set up, follow
 [getting started](getting-started.md) first. Run the commands below from the
-project's Git root, with the environment containing XDG activated.
+project's Git root, with the installed `xdg` command available on `PATH`.
 
-Registry and reconciliation commands need Python 3.10+ and the package's declared
-dependencies. Verification also needs the executables in that project's check
+The uv tool installation manages Python and XDG's declared dependencies.
+Verification also needs the executables in that project's check
 plan. For example, XDG's own development plan uses Node 24 and npm as well as
 Python; a Python-only consumer does not need them. The local executor uses POSIX
 process facilities. Linux and WSL are acceptance-verified; the installed-consumer
@@ -17,8 +17,8 @@ journey has not been verified on macOS.
 ## Execute checks and retain the observations
 
 ```sh
-python3 -m devgov plan --stage pr
-python3 -m devgov verify --stage pr
+xdg plan --stage pr
+xdg verify --stage pr
 ```
 
 The first command shows the plan; the second actually runs it. The JSON result
@@ -41,7 +41,7 @@ for the exact source and process boundaries.
 ## Determine what remains
 
 ```sh
-python3 -m devgov reconcile --target product
+xdg reconcile --target product
 ```
 
 Without a state file, all observations are unknown. This is useful for seeing
@@ -59,7 +59,7 @@ implemented in [`devgov/continuity.py`](../devgov/continuity.py); executable sta
 examples are in [`tests/test_continuity.py`](../tests/test_continuity.py).
 
 ```sh
-python3 -m devgov reconcile --target product --state observations.json --check
+xdg reconcile --target product --state observations.json --check
 ```
 
 | Report status | `--check` exit | Host's next step |

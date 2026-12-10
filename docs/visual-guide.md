@@ -96,8 +96,8 @@ semantic completeness or infer the entire call graph.
 From the repository root:
 
 ```sh
-python3 scripts/render_diagrams.py
-python3 scripts/render_diagrams.py --check
+uv run --locked --extra dev python scripts/render_diagrams.py
+uv run --locked --extra dev python scripts/render_diagrams.py --check
 ```
 
 `--check` compares the current generated SVG bytes without editing files. A change

@@ -13,7 +13,9 @@ change. A valid signature identifies a statement's issuer; it does not prove the
 statement is true. For an overview, read [basic concepts](concepts.md). For a first
 executable check, use [getting started](getting-started.md).
 
-The first example below is self-contained after installing XDG. The authority
+The first example below is self-contained after adding XDG to your
+[Python application's environment](integration-boundary.md#import-xdg-from-python).
+The authority
 example illustrates an API and contains paths and IDs to replace; its empty
 receipt list deliberately cannot accept a requirement.
 
@@ -185,10 +187,28 @@ must be explicitly granted. A request cannot invent a new stage or downgrade
 an action to a weaker stage/profile outside its grant. Principal target scope
 also limits an action grant, even if the grant uses a wildcard target.
 Review, acceptance, policy/oracle changes and waivers
-also enforce role and separation of duties. A protected change needs an
+also enforce role and separation of duties. The `accept`, `review`, `waive`,
+`change_policy` and `change_oracle` actions require an explicitly supplied,
+nonempty `implementers` list even for unprotected paths. An omitted list is
+unknown; an explicit empty list also fails this acceptance contract, consistent
+with local-host initialization requiring at least one implementer. Ordinary
+unprotected implementation requests do not make an independence claim and need
+not supply that list. Standalone `EvidenceAuthority.verify_receipt` remains an
+authentication primitive; callers must supply the applicable acceptance bindings.
+A protected change needs an
 independently signed authorization whose `request_sha256` equals the complete
 request digest with only the `approvals` field excluded; a different path,
-revision or action cannot reuse it. `evaluate_host_action(request, now)` adapts
+revision or action cannot reuse it. Its request must explicitly name a nonempty
+`implementers` list maintained by the trusted host. A missing or empty list cannot
+establish independence. The signer must differ from the requesting actor and
+every listed implementer, hold a `governance_owner` or `human` role, and have a
+scoped `approve_protected_change` grant covering the target, paths, record IDs,
+stage and profile. That grant must still be valid when evaluated. An existing
+governance role, implementation grant or waiver grant does not supply this approval
+grant; policies that relied on role-only protected approvals must add it explicitly.
+The protected-change gate does not currently accept `specification_owner` alone.
+
+`evaluate_host_action(request, now)` adapts
 the host's two-argument action callback by forwarding the signed envelopes in
 `request.approvals` to the evaluator. The normal `evaluate` API accepts those
 envelopes through its explicit `approvals` argument.
@@ -207,6 +227,9 @@ must state category, risk, reason, owner, evidence reference, expiry and exit
 condition, and be signed by an independent authorized principal. That signer
 must hold a scoped `waive` action grant covering the signed target, paths,
 records, profile and stage; a governance role alone does not grant every waiver.
+Applying either a new waiver or active debt also requires the host's explicit,
+nonempty implementer list, regardless of the requested action, so omitted
+independence information cannot authorize an exception.
 When the request includes `source_sha256`, both new waivers and active debt must
 bind the same observed source. A profile's
 `allow_deferred` list limits categories; a nonwaivable condition cannot be
@@ -220,7 +243,8 @@ reconciled instead of silently discarded. A waiver never turns a failed test
 into a pass, and an allowed action is not product-completion authorization.
 
 Successful decisions expose `valid_until`, the earliest dated recheck boundary
-among matching scoped grants and verified waiver, gate and approval expiries.
+among matching scoped grants, including the protected approver's grant, and
+verified waiver, gate and approval expiries.
 It is `null` when no dated boundary was involved. This is a conservative wakeup
 deadline; a host must still revalidate on every scan because principals or
 grants can be revoked before their scheduled expiry.

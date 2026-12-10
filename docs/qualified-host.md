@@ -169,12 +169,13 @@ unavailable model never becomes product completion.
 This example executes a scripted fixture through the actual command transport,
 evaluates two independent temporary workspaces, signs the observed result, then
 runs the qualified host. It qualifies only the toy fixture for its declared task.
-It does not establish any commercial or local LLM's quality. Run it after
-installing the project with `python -m pip install .`:
+It does not establish any commercial or local LLM's quality. Run this Python API
+fixture from an XDG checkout prepared with [Contributing](../CONTRIBUTING.md).
+Keep the terminal in that checkout; `uv run` uses its development environment:
 
 ```sh
 export XDG_QUALIFIED_DEMO="$(mktemp -d)"
-python - <<'PY'
+uv run --locked --extra dev python - <<'PY'
 from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
@@ -253,10 +254,10 @@ for name, value in (("routing.json", routing), ("policy.json", policy)):
     (state / name).write_bytes(canonical(value) + b"\n")
 print(base)
 PY
-python -m devgov --root "$XDG_QUALIFIED_DEMO/candidate" host init \
+uv run --locked --extra dev xdg --root "$XDG_QUALIFIED_DEMO/candidate" host init \
   --database "$XDG_QUALIFIED_DEMO/host-state/host.sqlite" \
   --trust-dir "$XDG_QUALIFIED_DEMO/host-state/trust" --implementer fixture-worker
-python -m devgov --root "$XDG_QUALIFIED_DEMO/candidate" host run \
+uv run --locked --extra dev xdg --root "$XDG_QUALIFIED_DEMO/candidate" host run \
   --database "$XDG_QUALIFIED_DEMO/host-state/host.sqlite" \
   --trust-dir "$XDG_QUALIFIED_DEMO/host-state/trust" \
   --policy "$XDG_QUALIFIED_DEMO/host-state/policy.json" \

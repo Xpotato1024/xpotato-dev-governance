@@ -99,11 +99,11 @@
 
 ## モデル認証情報なしで動かせる例
 
-次の例は、実際のコマンドトランスポートを使ってスクリプト化したフィクスチャを実行し、独立した2つの一時作業領域で評価し、観測結果に署名したうえで、適格性を確認するホストを実行します。この評価が認めるのは、宣言されたタスクに対する試験用フィクスチャだけです。商用LLMやローカルLLMの品質を証明するものではありません。`python -m pip install .` でプロジェクトをインストールした後に実行してください。
+次の例は、実際のコマンドトランスポートを使ってスクリプト化したフィクスチャを実行し、独立した2つの一時作業領域で評価し、観測結果に署名したうえで、適格性を確認するホストを実行します。この評価が認めるのは、宣言されたタスクに対する試験用フィクスチャだけです。商用LLMやローカルLLMの品質を証明するものではありません。このPython APIの例は、[貢献ガイド](../../CONTRIBUTING.ja.md)に従って準備したXDGのチェックアウトで実行します。ターミナルはそのチェックアウトに置いたままにしてください。`uv run`が開発用の環境を使います。
 
 ```sh
 export XDG_QUALIFIED_DEMO="$(mktemp -d)"
-python - <<'PY'
+uv run --locked --extra dev python - <<'PY'
 from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
@@ -182,10 +182,10 @@ for name, value in (("routing.json", routing), ("policy.json", policy)):
     (state / name).write_bytes(canonical(value) + b"\n")
 print(base)
 PY
-python -m devgov --root "$XDG_QUALIFIED_DEMO/candidate" host init \
+uv run --locked --extra dev xdg --root "$XDG_QUALIFIED_DEMO/candidate" host init \
   --database "$XDG_QUALIFIED_DEMO/host-state/host.sqlite" \
   --trust-dir "$XDG_QUALIFIED_DEMO/host-state/trust" --implementer fixture-worker
-python -m devgov --root "$XDG_QUALIFIED_DEMO/candidate" host run \
+uv run --locked --extra dev xdg --root "$XDG_QUALIFIED_DEMO/candidate" host run \
   --database "$XDG_QUALIFIED_DEMO/host-state/host.sqlite" \
   --trust-dir "$XDG_QUALIFIED_DEMO/host-state/trust" \
   --policy "$XDG_QUALIFIED_DEMO/host-state/policy.json" \

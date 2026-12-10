@@ -27,6 +27,23 @@ See [MCP](mcp.md), the [Node package README](../packages/xdg-core/README.md),
 interface. Pin the package revision or built artifact used by the integrating
 application and verify changes before upgrading it.
 
+## Import XDG from Python
+
+The CLI installation with `uv tool install` keeps XDG in its own environment.
+For Python API examples or imports in your application, add XDG to that
+application's environment. From an existing
+[uv project](https://docs.astral.sh/uv/guides/projects/), run:
+
+```sh
+uv add git+https://github.com/Xpotato1024/xpotato-dev-governance.git
+uv run python -c "import devgov; print(devgov.__file__)"
+```
+
+The printed path should be inside the application's environment. Commit the
+application's `uv.lock` to record the resolved Git commit and dependency versions,
+and run its integration scripts with `uv run python`. This installs the Python
+library from Git; it does not require a PyPI release.
+
 ![The Python host uses a registry and external trust callbacks; the optional qualified profile resolver supplies a selection to the host before a separate process executes the provider call.](images/dependencies-en.svg)
 
 If you choose the Python host, these are its object and callback connections.
