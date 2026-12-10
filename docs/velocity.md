@@ -1,5 +1,7 @@
 # Velocity and bounded incompleteness
 
+[English](velocity.md) | [日本語](ja/velocity.md)
+
 Quality, continuity, governance and velocity are coequal design objectives.
 Hard constraints are not tradeable by an agent. Within feasible choices,
 optimize total lead time, including context retrieval, queueing, repeated

@@ -1,5 +1,7 @@
 # Running continuation without an active chat
 
+[English](operations.md) | [日本語](ja/operations.md)
+
 Use the durable local host or connect the pure evaluators to Hub. A roadmap, an
 MCP session or a scheduled read-only report cannot dispatch missing work by itself.
 The local host's database, external policy, profiles and evidence authority are the
@@ -48,7 +50,9 @@ artifacts require a separate reviewer. Do not put reviewer keys in worker inputs
 ## Service manager example
 
 The following systemd units are a deployment template. Replace absolute paths and
-use an OS identity appropriate to the deployment boundary. Do not run untrusted
+`User=xdg` with an existing dedicated service account appropriate to the deployment
+boundary. Give that account only the required project and control-state access;
+the template does not create the account or configure file permissions. Do not run untrusted
 candidate code with the authority's key access. A production host may replace the
 local receipt callback with a separate verifier service.
 
@@ -62,6 +66,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+User=xdg
 WorkingDirectory=/srv/project
 ExecStart=/srv/xdg/venv/bin/xdg --root /srv/project host watch --database /srv/xdg-control/state.sqlite3 --trust-dir /srv/xdg-control/trust --policy /srv/xdg-control/policy.json --profiles /srv/xdg-control/profiles.json --max-steps 20 --max-seconds 45
 TimeoutStartSec=60

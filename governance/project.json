@@ -13,8 +13,9 @@
       "governance/*"
     ],
     "documentation": [
-      "README.md",
-      "AGENTS.md",
+      "README*.md",
+      "AGENTS*.md",
+      "CONTRIBUTING*.md",
       "docs/*",
       ".gitignore"
     ],
@@ -23,6 +24,8 @@
     ],
     "packaging": [
       "pyproject.toml",
+      "LICENSE",
+      "NOTICE",
       "setup.py",
       "MANIFEST.in",
       "scripts/*",
@@ -35,7 +38,9 @@
     "devgov/*",
     "tests/*",
     ".github/*",
-    "AGENTS.md",
+    "AGENTS*.md",
+    "LICENSE",
+    "NOTICE",
     "packages/xdg-core/*",
     "pyproject.toml",
     "setup.py",

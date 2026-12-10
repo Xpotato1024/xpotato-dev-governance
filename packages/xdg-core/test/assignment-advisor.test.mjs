@@ -1,3 +1,6 @@
+// Modified from Xpotato-Hub apps/local-hub/domain/assignment-advisor.test.mjs.
+// Import path adapted for XDG; original assertions retained.
+// Copyright (c) 2026 The Xpotato-Hub Authors; see ../licenses/hub.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { adviseAssignments } from '../src/assignment-advisor.mjs';

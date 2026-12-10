@@ -1,17 +1,38 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "xpotato-dev-governance"
 version = "0.2.0"
-description = "Independent development governance, verification and durable continuation"
+description = "Model-independent AI development governance with evidence-based verification and durable workflows"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "Xpotato1024"}]
+keywords = ["ai-agents", "development-governance", "verification", "mcp", "durable-workflows"]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Natural Language :: English",
+  "Natural Language :: Japanese",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Software Development :: Quality Assurance",
+]
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["jsonschema>=4.18,<5", "tiktoken>=0.9,<1"]
 
+[project.urls]
+Homepage = "https://github.com/Xpotato1024/xpotato-dev-governance"
+Documentation = "https://github.com/Xpotato1024/xpotato-dev-governance/blob/main/docs/README.md"
+"Documentation (Japanese)" = "https://github.com/Xpotato1024/xpotato-dev-governance/blob/main/docs/ja/README.md"
+Repository = "https://github.com/Xpotato1024/xpotato-dev-governance"
+Issues = "https://github.com/Xpotato1024/xpotato-dev-governance/issues"
+
 [project.optional-dependencies]
-dev = ["setuptools>=68", "wheel"]
+dev = ["setuptools>=77.0.3", "wheel"]
 local-tokenizers = ["tokenizers>=0.21,<1"]
 
 [project.scripts]

@@ -1,11 +1,15 @@
 # Standalone verification and continuation
 
+[English](standalone-workflow.md) | [日本語](ja/standalone-workflow.md)
+
 Install the Python package first (`python3 -m pip install ".[dev]"` for developing XDG itself).
 This workflow runs against any initialized project Git checkout. It does not require a Hub checkout,
 server, credentials or runner. Python 3.10+ with the package dependencies is sufficient for registry and
-reconciliation commands. The local verification adapter requires Linux, macOS or
-WSL and the executables declared by the project; this repository declares Node
-24 and npm checks as well as Python checks.
+reconciliation commands. The local verification adapter uses POSIX process
+facilities; Linux and WSL are the acceptance-verified environments. macOS has not
+been verified by the installed-consumer acceptance procedure. The project must
+supply its declared executables; this repository declares Node 24 and npm checks
+as well as Python checks.
 
 ## Execute checks and retain the observations
 

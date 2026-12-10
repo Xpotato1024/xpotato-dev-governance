@@ -1,5 +1,7 @@
 # XDG 0.2 development acceptance
 
+[English](development-acceptance.md) | [日本語](ja/development-acceptance.md)
+
 The user authorized implementing the discussed capabilities, merging the result
 and correcting later regressions by hotfix. ADR-003 records that delegation.
 `governance/development-target.json` declares the product boundary; it does not
@@ -32,7 +34,7 @@ than a self-issued "complete" flag.
 ## Real consumer journey
 
 `scripts/acceptance.py` builds a wheel and installs a separate copy into a fresh
-virtual environment outside this checkout. It reuses installed dependency wheels
+virtual environment outside this checkout. It reuses installed dependencies
 and explicitly verifies that `devgov` imports from the consumer environment.
 The journey then:
 

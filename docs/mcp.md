@@ -1,5 +1,7 @@
 # MCP stdio integration
 
+[English](mcp.md) | [日本語](ja/mcp.md)
+
 Install XDG, then configure an MCP-capable client with the absolute executable and
 project directory:
 

@@ -1,5 +1,7 @@
 # Model qualification and execution
 
+[English](model-execution.md) | [日本語](ja/model-execution.md)
+
 XDG separates a model's workload fit, task role, execution identity and authority.
 A fast, qualified model can orchestrate routine work; a stronger model can be a
 worker on one difficult subproblem. Deterministic D0 work bypasses model routing.

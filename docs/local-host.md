@@ -1,5 +1,7 @@
 # Durable local host adapter
 
+[English](local-host.md) | [日本語](ja/local-host.md)
+
 `devgov.host.LocalHost` supplies an optional single-machine host for XDG. It
 persists observations, work, leases, receipts, incident fingerprints and events
 in SQLite (WAL, full synchronization, schema version 1). Hub remains optional;

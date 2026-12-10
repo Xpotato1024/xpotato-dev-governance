@@ -1,5 +1,7 @@
 # Layer-aware governance architecture
 
+[English](architecture.md) | [日本語](ja/architecture.md)
+
 Human -> resident agent -> orchestrator -> worker / runner.
 Independent reviewer -> policy engine -> release authority. The resident
 captures intent and relays escalations; it is not a development orchestrator.

@@ -1,5 +1,9 @@
 # Xpotato Development Governance (XDG)
 
+[English](README.md) | [日本語](README.ja.md)
+
+**Model-agnostic development governance with evidence-based completion and durable continuation.**
+
 XDG 0.2 provides reusable development rules and an optional durable local host.
 It connects explicit requirements, contracts, scoped context, model qualification,
 verification and independent acceptance. Quality, continuous development,
@@ -10,30 +14,25 @@ capabilities, review work and discoveries across restarts. Completion requires
 current authenticated evidence for every required criterion and audit, followed
 by an independent release decision bound to the exact observed source.
 
-## Install and use
+## Install
 
-Linux or Windows through WSL, Python 3.10+ and Git are required. Node 24+ and npm
-are needed for developing XDG's independent Node reference package, not for an
-ordinary Python consumer. Install from a reviewed checkout:
+The verified operating environments are Linux and Windows through WSL. Python
+3.10+ and Git are required. An ordinary Python consumer does not need Node;
+the checks declared by each project may require additional executables.
+Install from a reviewed checkout:
 
 ```sh
+git clone https://github.com/Xpotato1024/xpotato-dev-governance.git
+cd xpotato-dev-governance
 python3 -m venv .venv
-.venv/bin/python -m pip install ".[dev]"
+.venv/bin/python -m pip install .
 .venv/bin/xdg --root . validate
-.venv/bin/xdg --root . plan --stage local
-.venv/bin/xdg --root . verify --stage local
 ```
 
 If Debian/Ubuntu omits `ensurepip`, install its `python3-venv` package or create
 the environment with an installed `uv`: `uv venv --seed .venv`.
-The `dev` extra supplies the build backend used by XDG's installed-wheel acceptance
-check; ordinary consumers need only the base package.
 
-The fast local plan checks schemas, generated bindings and Python/Node behavior.
-The `pr` and `release` plans additionally install a wheel into a separate consumer,
-exercise an actual implementation/review/restart journey, test the packed Node
-package and measure the declared performance budgets. Reports and bounded logs
-are saved under `.evidence/`; they include commit, source and policy digests.
+## Use in another project
 
 Initialize another project with an explicit acceptance condition and an actual
 check command. This never overwrites an existing `governance` directory:
@@ -46,9 +45,18 @@ check command. This never overwrites an existing `governance` directory:
   --check-argv '["python3", "check_csv.py"]'
 ```
 
-Commit the initialized project and its check, then run `xdg --root /path/to/project
-verify --stage pr`. The initializer registers the supplied scope; it does not
-invent a passing implementation or acceptance receipt.
+Replace `/path/to/xdg` with this checkout's absolute path and `/path/to/project`
+with the target project. Provide `check_csv.py` in that project, initialize Git if
+needed, and commit the initialized governance files and check. Then run:
+
+```sh
+/path/to/xdg/.venv/bin/xdg --root /path/to/project verify --stage pr
+```
+
+The initializer registers the supplied scope; it does not invent a passing
+implementation or acceptance receipt. See the [standalone workflow](docs/standalone-workflow.md)
+for verification results and continuation, and the [local host guide](docs/local-host.md)
+for durable execution with an external policy and evidence authority.
 
 ## Capabilities
 
@@ -62,10 +70,10 @@ invent a passing implementation or acceptance receipt.
 | Workload tiers, task-specific qualification and qualified fallbacks | `xdg models`, `host --routing` | [Qualified host](docs/qualified-host.md) |
 | CLI, existing authenticated command tools and local/remote compatible APIs | `xdg models run` | [Model execution](docs/model-execution.md) |
 | MCP stdio for fixed-root governance tools | `xdg-mcp --root /path/to/project` | [MCP](docs/mcp.md) |
-| Periodic continuation and independent health checks | `host watch`, `host health` | [Operation](docs/operations.md) |
+| Periodic continuation and independent health checks | `host watch`, `host health` | [Operations](docs/operations.md) |
 | Independent Node evidence predicates, copied with pinned provenance | `packages/xdg-core` | [Hub boundary](docs/integration-boundary.md) |
 
-The machine-readable product inventory is `governance/development-target.json`.
+The machine-readable product inventory is [governance/development-target.json](governance/development-target.json).
 Its evidence requirements are checked in; acceptance itself lives in authenticated
 runtime observations. See the [development acceptance matrix](docs/development-acceptance.md)
 and [performance procedure](docs/performance.md).
@@ -85,6 +93,28 @@ Mandatory checks and independent acceptance cannot be waived. Run budgets pause
 execution with durable pending work; they never turn missing work into completion.
 See [velocity](docs/velocity.md) and [continuity](docs/continuity.md).
 
+## Develop and verify XDG
+
+XDG's own check plans require **Node 24+ and npm**, as well as Python and Git.
+The `dev` extra supplies the build backend used by its installed-wheel acceptance
+check. From this checkout:
+
+```sh
+.venv/bin/python -m pip install ".[dev]"
+.venv/bin/xdg --root . plan --stage local
+.venv/bin/xdg --root . verify --stage local
+.venv/bin/xdg --root . verify --stage pr
+```
+
+The fast local plan checks schemas, generated bindings and Python/Node behavior.
+The `pr` and `release` plans additionally install a wheel into a separate consumer,
+exercise an actual implementation/review/restart journey, test the packed Node
+package and measure the declared performance budgets. Reports and bounded logs
+are saved under `.evidence/`; they include commit, source and policy digests.
+Read [AGENTS.md](AGENTS.md) before agent-assisted changes and
+[CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow. The
+[documentation index](docs/README.md) links to every guide in English and Japanese.
+
 ## Deployment boundary
 
 The local host executes trusted commands as its OS user. Separate principal keys
@@ -97,5 +127,12 @@ a coding CLI or another explicit harness applies changes.
 
 Hub can depend on XDG. XDG does not require Hub's checkout, service, credentials or
 runtime. Hub migration is independent of this release; the imported Node code
-retains its pinned source mapping, notices and original tests. No package registry
-publication or Hub deployment is implied by merging this repository.
+retains its pinned source mapping, notices and original tests. Public source
+availability does not imply publication to PyPI/npm or a Hub deployment.
+
+## License
+
+XDG is licensed under [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for
+attribution. Hub-derived material retains its upstream license, notices and
+file-level source mapping in [PROVENANCE.json](packages/xdg-core/PROVENANCE.json)
+and [licenses/hub](packages/xdg-core/licenses/hub).

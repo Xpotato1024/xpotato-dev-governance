@@ -1,5 +1,7 @@
 # Measured local performance and capability inventory
 
+[English](performance.md) | [日本語](ja/performance.md)
+
 Run the product benchmark from an XDG checkout with its declared dependencies:
 
 ```sh

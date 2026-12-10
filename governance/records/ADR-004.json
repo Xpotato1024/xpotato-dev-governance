@@ -1,0 +1,13 @@
+{
+  "id": "ADR-004",
+  "kind": "decision",
+  "status": "active",
+  "scope": ["governance", "documentation", "packaging", "node_core"],
+  "depends_on": ["ADR-003", "POL-008"],
+  "data": {
+    "decision": "Publish XDG on GitHub under Apache-2.0, retaining the pinned Hub license, notice, provenance and modification notices. The user explicitly authorized bilingual documentation, repository descriptions, an appropriate license and public visibility.",
+    "languages": "Provide English and Japanese README and documentation pairs. Keep CLI names, schema keys, record IDs and executable governance as shared canonical interfaces; prose translations do not create separate policy authorities.",
+    "packaging": "Include license and notice files in Python and Node distribution artifacts. Keep npm's private flag as a registry-publication guard; public GitHub visibility does not authorize publishing to PyPI or npm.",
+    "acceptance": "Review language parity and links, build distribution artifacts, run the declared verification plan, inspect source history and publicly exposed repository records for credentials, and independently review the publication candidate before making visibility public."
+  }
+}

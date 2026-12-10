@@ -26,9 +26,9 @@ def initialize_project(root, project_id, goal, criterion, argv):
         governance.mkdir()
         shutil.copy2(source / "framework.json", governance / "framework.json")
         shutil.copytree(source / "records", governance / "records")
-        # The XDG project's user delegation must not become another project's
-        # permission grant merely because it used the same bootstrap template.
-        for name in ("ADR-003.json", "CON-006.json"):
+        # XDG's implementation, merge and publication delegations must not become
+        # another project's permission grants through the bootstrap template.
+        for name in ("ADR-003.json", "ADR-004.json", "CON-006.json"):
             (governance / "records" / name).unlink(missing_ok=True)
         project = read_json(source / "project.json")
         project.update({"id": project_id, "status": "configured"})

@@ -1,5 +1,7 @@
 # Typed contracts and the host trust boundary
 
+[English](policy-contracts.md) | [日本語](ja/policy-contracts.md)
+
 ## Contract validation
 
 `devgov.contracts` uses `jsonschema` Draft 2020-12 for structural validation.

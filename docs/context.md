@@ -1,5 +1,7 @@
 # Scoped context and exact token budgets
 
+[English](context.md) | [日本語](ja/context.md)
+
 `Registry.context(paths, record_ids, budget)` selects active scoped records,
 transitive dependencies and global policy. Superseded decisions stay retrievable
 by ID without entering every task. Framework references resolve to canonical
