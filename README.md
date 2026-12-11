@@ -26,10 +26,10 @@ Use Linux or Windows through WSL, with Bash, Git and
 Python environment and downloads Python 3.12 if needed. Installation needs
 internet access; the example below needs no model account or Node.js.
 
-Install [version 0.4.5](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.5) from this repository.
+Install [version 0.4.6](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.6) from this repository.
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.5
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.6
 export PATH="$(uv tool dir --bin):$PATH"
 xdg --help
 ```

@@ -36,7 +36,7 @@ was `c7ad5ad82991d6ec7868e98e80f983a67d791f17dd55c70074d4f3df88db2c11`.
 ## A trial in another project
 
 We registered the existing tests from [a README skill change](https://github.com/xpotato-skills/development/pull/4)
-by the same maintainer in a temporary checkout. [Install XDG 0.4.5](../../README.md)
+by the same maintainer in a temporary checkout. [Install XDG 0.4.5](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.5)
 and run the following in Bash.
 
 ```sh

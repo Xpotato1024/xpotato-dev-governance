@@ -32,7 +32,7 @@ XDGを導入するか検討している方と、開発での利用を追う保�
 ## 別プロジェクトでの試用
 
 同じ保守者の[READMEスキルの変更](https://github.com/xpotato-skills/development/pull/4)を一時クローンに取り出し、0.4.5に既存テストを登録しました。
-[導入手順](../../../README.ja.md)でCLIを用意し、Bashで次の例を実行できます。
+[0.4.5の導入手順](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.5)でCLIを用意し、Bashで次の例を実行できます。
 
 ```sh
 trial="$(mktemp -d)"

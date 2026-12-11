@@ -15,7 +15,7 @@ containing the [demo script](../examples/development_demo.py), run only the last
 command from the repository root.
 
 ```sh
-git clone https://github.com/Xpotato1024/xpotato-dev-governance.git
+git clone --branch v0.4.6 https://github.com/Xpotato1024/xpotato-dev-governance.git
 cd xpotato-dev-governance
 uv run --locked --python 3.12 python examples/development_demo.py
 ```
@@ -28,13 +28,13 @@ after `uv run` to repeat the demo offline. No AI account or Node.js is needed.
 
 ## Read the result
 
-Observed with XDG 0.4.5. The fixed and edited versions reflect your installation.
+Observed with XDG 0.4.6. The fixed and edited versions reflect your installation.
 
 ```text
 before  MCP=0.4.1  verify=failed  completion=False
-fixed  MCP=0.4.5  verify=pass  completion=False
+fixed  MCP=0.4.6  verify=pass  completion=False
 new process  reviewed=True  next=audit  completion=False
-edited  MCP=0.4.5  verify=pass  completion=False
+edited  MCP=0.4.6  verify=pass  completion=False
 same HEAD=True  reviewed=False  receipt_invalidated
 evidence binding mismatch: source_sha256
 ```

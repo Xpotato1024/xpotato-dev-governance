@@ -23,7 +23,7 @@ makes them available in this terminal. `xdg_demo_dir` keeps the new example
 directory's path.
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.5
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.6
 export PATH="$(uv tool dir --bin):$PATH"
 xdg --help
 
