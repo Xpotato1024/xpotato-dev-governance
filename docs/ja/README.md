@@ -12,6 +12,8 @@
 3. [基本的な考え方](concepts.md)：目標・証拠・レビュアー・作業管理・モデル選択の意味。
 4. [図で理解するXDG](visual-guide.md)：開発のレイヤー、責任分担、モデルのクラス、完了条件、依存関係。
 
+[実際の不具合修正を再現するデモ](development-demo.md)では、レビュー結果を別のプロセスで開き、追加の編集で無効になることを確かめます。
+
 例題を試した後は、[単独利用の手順](standalone-workflow.md)で、自分の検証コマンドの実行と結果の読み方を確認できます。
 
 ## 作業を実行し、中断後も継続したい
@@ -54,6 +56,7 @@
 | 有限の能力と納期をどう計画する？ | [生産スケジューリングの設計](design/production-scheduling.md) |
 | どの検証が実行され、結果から何が分かる？ | [検証](verification.md) |
 | どの製品機能に受け入れが必要？ | [開発受入](maintainers/development-acceptance.md) |
+| 実際の開発での利用実績をどう確かめる？ | [利用実績と集計方法](maintainers/usage.md) |
 | 時間・コンテキスト・実行の上限をどう測る？ | [性能](maintainers/performance.md) |
 | 過去の開発監査で何を確認した？ | [保存した開発監査記録](maintainers/development-audit-2026-12-10.md) |
 | オフライン動作、公開時の証拠、形式検証の範囲をどう決めた？ | [外部レビューへの対応方針](maintainers/external-review-resolution.md) |

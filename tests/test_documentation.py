@@ -78,7 +78,7 @@ class DocumentationAudienceTests(unittest.TestCase):
     def test_structure_check_enforces_audience_and_finds_japanese_only_pages(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ("README", "AGENTS", "CONTRIBUTING", "packages/xdg-core/README"):
+            for name in ("README", "AGENTS", "CONTRIBUTING", "SECURITY", "packages/xdg-core/README"):
                 for suffix in (".md", ".ja.md"):
                     path = root / (name + suffix)
                     path.parent.mkdir(parents=True, exist_ok=True)

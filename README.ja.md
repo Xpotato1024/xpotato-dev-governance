@@ -2,9 +2,14 @@
 
 [English](README.md) | [日本語](README.ja.md)
 
-XDGは、AI開発ツールを使う開発者向けのPythonツールキットです。
-プロジェクトの要件を記録し、登録した検証コマンドを実行して、結果を検証対象のソースと対応付けて保存します。
-追加の作業管理機能を使うと、未完了の作業を保持し、実行をまたいで作業と独立したレビューを管理できます。
+**AIが修正したコードをレビューするとき、XDGで「どの変更に、どのテストが通ったか」を確認できます。**
+Python製のCLIで `xdg verify` を実行すると、いつものテストのコマンドやログと一緒に、検証したソースのハッシュが残ります。
+対象はGitの追跡ファイルと、無視されていない未追跡ファイルです。未コミットの編集も含みます。
+チャットを閉じた後でも、同じ作業ディレクトリで記録を確認できます。
+
+追加の作業管理機能を使うと、レビュー済みのファイルが変わった場合、テストが再び通っても `xdg host sync` で以前のレビューが無効になります。
+
+[実際の修正で試す](docs/ja/development-demo.md) · [サンプルで始める](#最小の利用例) · [手元のテストを使う](#既存のテストを使う)
 
 ## 主な機能
 
@@ -20,10 +25,10 @@ LinuxまたはWindows上のWSLで、Bash、Git、
 uvがXDGのPython環境を管理し、必要に応じてPython 3.12も取得します。導入にはインターネット接続が必要です。
 以下の例では、モデルのアカウントやNode.jsは不要です。
 
-このリポジトリのソースからインストールします。
+[0.4.5](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.5)を指定してインストールします。
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.5
 export PATH="$(uv tool dir --bin):$PATH"
 xdg --help
 ```
@@ -49,7 +54,8 @@ PY
 
 cat > check_add.py <<'PY'
 from calculator import add
-assert add(2, 3) == 5
+if add(2, 3) != 5:
+    raise AssertionError("Expected add(2, 3) to return 5")
 PY
 
 xdg --root . init \
@@ -64,24 +70,42 @@ git -c user.name="XDG Example" -c user.email="xdg-example@example.invalid" \
 
 xdg --root . validate
 xdg --root . plan --stage local
-xdg --root . verify --stage local
+xdg --root . verify --stage local --pretty
 ```
 
 `init`は`governance/`を作成し、コミットは例の初期状態を記録します。
 `init`の出力にある外部ホスト（external host）は、後述する追加の作業管理機能の案内です。
 この例の検証にはホストの設定は不要です。
 `validate`は設定を確認し、`plan`は実行予定のコマンドを表示します。
-`verify`は`{python}`をXDG自身のPythonに置き換えて`check_add.py`を実行し、`"status":"pass"`と
-`"program_completion_authorized":false`を含むJSON形式の結果を返します。
+`verify`は`{python}`をXDG自身のPythonに置き換えて`check_add.py`を実行し、`"status": "pass"`と
+`"program_completion_authorized": false`を含むJSON形式の結果を返します。
 結果とコマンドのログは、例のプロジェクト内の`.evidence/verification/`に保存されます。
+検証全体の成否は最上位の `status`、検証前のソースのハッシュは `source_before.source_sha256`、結果の保存先は `report_path` で確認できます。
+`.evidence/` はGitの管理対象外です。別の環境に引き継ぐときは、機密情報の有無を確認し、必要な記録を別途共有してください。
 
 この例で検証するのは`add(2, 3)`だけです。実際のプロジェクトでは、要件を確かめられる検証を選び、
 製品の完了判断には独立した受け入れも行います。
 検証の失敗、実装の修正、再実行による成功までの実習は、[はじめてのプロジェクト](docs/ja/getting-started.md)を参照してください。
 
-既存のGitプロジェクトに導入する場合は、そのルートで、プロジェクトのID、目標、受け入れ基準、検証コマンドを
-指定して`init`を実行し、生成された設定をコミットしてから`verify`を実行します。
-`init`は、既存の`governance/`ディレクトリを上書きしません。
+## 既存のテストを使う
+
+Gitにコミットがあり、`governance/` がまだない信頼できるプロジェクトのルートで実行します。
+次は `tests/` にPython標準ライブラリだけを使う出力テストがある例です。
+ID、目標、合格条件、検証コマンドを自分のプロジェクトに合わせてください。
+`{python}` はXDGのPythonです。追加の依存があれば、プロジェクト用の実行ファイルを指定します。
+
+```sh
+xdg init --project-id export-checks --goal 'Preserve exported data' \
+  --criterion 'Export tests pass' \
+  --check-argv '["{python}", "-m", "unittest", "discover", "-s", "tests", "-v"]'
+xdg plan --stage local
+xdg verify --stage local --pretty
+```
+
+`init` は `governance/` を作り、必要な除外設定を `.gitignore` に追加します。既存の設定は上書きしません。
+`plan` でコマンドを確認してから検証し、`report_path` と同じディレクトリの標準エラーログで、
+想定したテストが実際に走ったかを確認してください。テストが0件でもunittestは成功する場合があります。
+設定を共有する前に差分を確認し、設定をコミットしたら、その版でもう一度検証します。
 
 ## 作業の自動実行
 
@@ -100,6 +124,7 @@ xdg --root . verify --stage local
 | --- | --- |
 | 初期設定済みのプロジェクトで検証を実行する | [単独利用の手順](docs/ja/standalone-workflow.md) |
 | 目標、検証結果、受け入れの関係を理解する | [基本的な考え方](docs/ja/concepts.md)・[図で理解するXDG](docs/ja/visual-guide.md) |
+| 開発でどれだけ検査を実行したか、失敗後に何を修正したかを調べる | [利用実績と集計方法](docs/ja/maintainers/usage.md) |
 | 実装済みの範囲と運用の証拠を確認する | [実装状況](docs/ja/implementation-status.md) |
 | コーディング用コマンドやモデルAPIを接続する | [モデルの実行](docs/ja/model-execution.md) |
 | AIクライアントや既存の開発ツールと接続する | [MCP](docs/ja/mcp.md)・[既存ツールへの組み込み](docs/ja/integration-boundary.md) |
@@ -109,6 +134,7 @@ xdg --root . verify --stage local
 
 ## 開発
 
+脆弱性の報告には[非公開の報告手順](SECURITY.ja.md)を使ってください。
 開発環境の準備、不具合報告、必要な検証は[貢献ガイド](CONTRIBUTING.ja.md)を参照してください。
 XDG自身の開発には、PythonとGitに加えてNode.js 24以上とnpmが必要です。
 

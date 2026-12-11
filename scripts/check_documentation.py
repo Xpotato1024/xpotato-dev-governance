@@ -36,7 +36,7 @@ def normalize_history_ids(line):
 
 def document_pairs(root):
     pairs = [(root / name, root / name.replace(".md", ".ja.md")) for name in
-             ("README.md", "AGENTS.md", "CONTRIBUTING.md", "packages/xdg-core/README.md")]
+             ("README.md", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md", "packages/xdg-core/README.md")]
     names = {Path("implementation-status.md")}
     for path in (root / "docs").rglob("*.md"):
         relative = path.relative_to(root / "docs")

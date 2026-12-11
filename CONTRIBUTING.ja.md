@@ -2,6 +2,8 @@
 
 [English](CONTRIBUTING.md) | [日本語](CONTRIBUTING.ja.md)
 
+脆弱性が疑われる場合は[非公開の報告手順](SECURITY.ja.md)を使ってください。
+
 再現可能な不具合、未実装の機能、改善提案は
 [Issue](https://github.com/Xpotato1024/xpotato-dev-governance/issues)に記載してください。
 期待する動作、実際の動作、XDGのバージョンまたはコミット、最小限の再現例を含めます。
