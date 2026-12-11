@@ -2,10 +2,15 @@
 
 [English](README.md) | [日本語](README.ja.md)
 
-XDG is a Python toolkit for developers using AI coding tools. It records project
-requirements, runs declared checks, and saves results tied to the checked source.
-An optional local controller stores unfinished work and coordinates execution
-and independent review across runs.
+**Reviewing an AI-assisted change? XDG shows which tests ran and which version of the code they checked.**
+Run your existing tests with the Python CLI `xdg verify`. It saves the command,
+logs and a fingerprint of tracked and non-ignored untracked files, including
+uncommitted edits. You can reopen the record in the same checkout after the chat ends.
+
+With the optional local controller, `xdg host sync` invalidates a previous
+review when the reviewed files change, even if the tests still pass.
+
+[Replay a real fix](docs/development-demo.md) · [Try XDG on a sample project](#quick-start) · [Use your own tests](#use-existing-tests)
 
 ## Features
 
@@ -21,10 +26,10 @@ Use Linux or Windows through WSL, with Bash, Git and
 Python environment and downloads Python 3.12 if needed. Installation needs
 internet access; the example below needs no model account or Node.js.
 
-Install from this repository:
+Install [version 0.4.5](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.5) from this repository.
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.5
 export PATH="$(uv tool dir --bin):$PATH"
 xdg --help
 ```
@@ -51,7 +56,8 @@ PY
 
 cat > check_add.py <<'PY'
 from calculator import add
-assert add(2, 3) == 5
+if add(2, 3) != 5:
+    raise AssertionError("Expected add(2, 3) to return 5")
 PY
 
 xdg --root . init \
@@ -66,7 +72,7 @@ git -c user.name="XDG Example" -c user.email="xdg-example@example.invalid" \
 
 xdg --root . validate
 xdg --root . plan --stage local
-xdg --root . verify --stage local
+xdg --root . verify --stage local --pretty
 ```
 
 `init` creates `governance/`; the commit records the example's initial source.
@@ -75,17 +81,40 @@ below. You can run this check without configuring a host.
 `validate` checks the configuration, and `plan` lists the command without running
 it. `verify` substitutes XDG's Python interpreter for `{python}`, runs
 `check_add.py`, and returns a JSON report containing
-`"status":"pass"` and `"program_completion_authorized":false`. Reports and command
+`"status": "pass"` and `"program_completion_authorized": false`. Reports and command
 logs are saved under `.evidence/verification/` in the example project.
+Read the top-level `status` for the whole run, `source_before.source_sha256` for
+the initial fingerprint and `report_path` for the saved result. Git ignores
+`.evidence/`. To hand off results to another checkout, first check for sensitive
+data and share the necessary records separately.
 
 This example checks only `add(2, 3)`. Choose checks that cover your project's
 requirements; product completion also requires independent acceptance. For a
 walkthrough of a failing check, an implementation repair and a successful rerun,
 follow [Your first project](docs/getting-started.md).
 
-To use an existing Git project, run `init` from its root with that project's ID,
-goal, criterion and check command, then commit the generated configuration before
-running `verify`. `init` refuses to replace an existing `governance/` directory.
+## Use existing tests
+
+Start at the root of a trusted Git project with at least one commit and no
+`governance/` yet. This example assumes export tests in `tests/` that use only
+the Python standard library. Adapt the ID, goal, criterion and command to
+your project. `{python}` uses XDG's interpreter. Specify your own runner if
+your tests need extra dependencies.
+
+```sh
+xdg init --project-id export-checks --goal 'Preserve exported data' \
+  --criterion 'Export tests pass' \
+  --check-argv '["{python}", "-m", "unittest", "discover", "-s", "tests", "-v"]'
+xdg plan --stage local
+xdg verify --stage local --pretty
+```
+
+`init` creates `governance/` and adds missing exclusions to `.gitignore`.
+It refuses to replace an existing configuration. Inspect the command in
+`plan` before running it. Check the stderr log next to `report_path` for
+the expected tests. Some versions of unittest can exit successfully with
+zero tests. Review the generated diff, commit the configuration you want
+to share and rerun verification against that commit.
 
 ## Automated execution
 
@@ -104,6 +133,7 @@ the controller itself does not provide isolation.
 | --- | --- |
 | Run checks in an initialized project | [Standalone workflow](docs/standalone-workflow.md) |
 | Understand goals, evidence and acceptance | [Concepts](docs/concepts.md) · [Visual guide](docs/visual-guide.md) |
+| Inspect CI usage and follow a failed check through a fix | [Usage and measurement](docs/maintainers/usage.md) |
 | Check implementation and operating evidence | [Implementation status](docs/implementation-status.md) |
 | Connect a coding command or model API | [Model execution](docs/model-execution.md) |
 | Connect an AI client or integrate an existing tool | [MCP](docs/mcp.md) · [Embedding XDG](docs/integration-boundary.md) |
@@ -113,6 +143,7 @@ See the [documentation index](docs/README.md) for all user, operator and API gui
 
 ## Development
 
+For suspected vulnerabilities, follow the [private reporting instructions](SECURITY.md).
 See [Contributing](CONTRIBUTING.md) for environment setup, issue reporting and the
 required verification plan. Developing XDG itself requires Node.js 24+ and npm in
 addition to Python and Git.

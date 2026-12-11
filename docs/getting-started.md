@@ -23,7 +23,7 @@ makes them available in this terminal. `xdg_demo_dir` keeps the new example
 directory's path.
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.5
 export PATH="$(uv tool dir --bin):$PATH"
 xdg --help
 
@@ -66,7 +66,8 @@ rows = [
     ["部品B", "first line\nsecond line"],
 ]
 actual = list(csv.reader(io.StringIO(export_rows(rows))))
-assert actual == rows, f"CSV fields changed: {actual!r}"
+if actual != rows:
+    raise AssertionError(f"CSV fields changed: {actual!r}")
 print("CSV round trip: pass")
 PY
 ```
@@ -124,13 +125,13 @@ xdg --root . verify --stage local > .evidence/first-run.json || xdg_first_exit=$
 printf 'Exit code: %s\n' "$xdg_first_exit"
 [ "$xdg_first_exit" -eq 1 ]
 
-uv run --no-project --python 3.12 python - <<'PY'
+"$(uv python find 3.12)" - <<'PY'
 import json
 from pathlib import Path
 report = json.loads(Path(".evidence/first-run.json").read_text())
 check = report["checks"][0]
-assert report["status"] == "failed"
-assert check["exit_code"] == 1
+if report["status"] != "failed" or check["exit_code"] != 1:
+    raise SystemExit("Expected the broken exporter to fail")
 print("Overall:", report["status"])
 print("Check:", check["status"])
 print("Failure log:", Path(report["output_dir"]) / check["logs"]["stderr"]["path"])
@@ -174,12 +175,12 @@ git -c user.name="XDG Example" -c user.email="xdg-example@example.invalid" \
   commit -qm "Preserve CSV fields"
 
 xdg --root . verify --stage local > .evidence/fixed-run.json
-uv run --no-project --python 3.12 python - <<'PY'
+"$(uv python find 3.12)" - <<'PY'
 import json
 from pathlib import Path
 report = json.loads(Path(".evidence/fixed-run.json").read_text())
-assert report["status"] == "pass"
-assert report["program_completion_authorized"] is False
+if report["status"] != "pass" or report["program_completion_authorized"] is not False:
+    raise SystemExit("Expected a passing check without completion approval")
 print("Overall:", report["status"])
 print("Check:", report["checks"][0]["status"])
 print("Completion authorized:", report["program_completion_authorized"])

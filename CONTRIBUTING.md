@@ -2,6 +2,8 @@
 
 [English](CONTRIBUTING.md) | [日本語](CONTRIBUTING.ja.md)
 
+For suspected vulnerabilities, follow the [private reporting instructions](SECURITY.md).
+
 Use an [issue](https://github.com/Xpotato1024/xpotato-dev-governance/issues)
 to describe a reproducible bug, a missing capability, or a proposed improvement.
 Include the expected behavior, observed behavior, relevant XDG version or commit,

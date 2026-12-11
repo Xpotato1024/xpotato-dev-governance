@@ -13,6 +13,8 @@ at the top; command names and configuration keys stay the same in both editions.
 3. [How the pieces fit together](concepts.md): goals, evidence, reviewers, the controller and model selection.
 4. [Visual guide](visual-guide.md): development layers, responsibilities, model classes, completion and dependencies.
 
+[Replay a real fix](development-demo.md) to reopen a review in a new process and see why a later edit invalidates it.
+
 Once you have tried the example, [Standalone workflow](standalone-workflow.md)
 explains how to run your own check commands and read their results.
 
@@ -57,6 +59,7 @@ implementation and the evidence used to evaluate it:
 | How should finite capacity and delivery dates be planned? | [Production scheduling design](design/production-scheduling.md) |
 | Which checks run, and what do their results establish? | [Verification](verification.md) |
 | Which product capabilities require acceptance? | [Development acceptance](maintainers/development-acceptance.md) |
+| Where has XDG actually run? | [Usage and measurement](maintainers/usage.md) |
 | How are time, context and execution limits measured? | [Performance](maintainers/performance.md) |
 | What did earlier development audits observe? | [Archived development audit](maintainers/development-audit-2026-12-10.md) |
 | How were offline execution, publication evidence and formal-verification scope decided? | [External review decisions](maintainers/external-review-resolution.md) |

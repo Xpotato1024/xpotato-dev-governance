@@ -10,6 +10,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.13.13'
@@ -29,3 +31,27 @@ jobs:
           path: ${{ runner.temp }}/xdg-verification/
           retention-days: 7
           if-no-files-found: warn
+      - name: Collect one usage record for PRs and main
+        id: usage
+        if: always() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+        shell: bash
+        run: |
+          python_bin=.venv/bin/python
+          if [[ ! -x "$python_bin" ]]; then python_bin=python3; fi
+          "$python_bin" scripts/usage_metrics.py collect "$RUNNER_TEMP/xdg-verification" | tee "$RUNNER_TEMP/xdg-usage.jsonl"
+          {
+            echo '### XDG verification usage'
+            echo '```json'
+            cat "$RUNNER_TEMP/xdg-usage.jsonl"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve usage separately from short-lived logs
+        if: always() && steps.usage.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: xdg-usage-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/xdg-usage.jsonl
+          retention-days: 90
+          if-no-files-found: error
+      - name: Replay the published development example
+        run: uv run --locked --extra dev python examples/development_demo.py
