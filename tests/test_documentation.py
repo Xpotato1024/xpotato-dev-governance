@@ -67,6 +67,8 @@ class DocumentationAudienceTests(unittest.TestCase):
                     ("`xdg production accept-order`", "", "xdg production accept-order expected 1, found 0"),
                     ("`xdg_ingest`", "`xdg_ingest` `xdg_ingest`", "xdg_ingest expected 1, found 2"),
                     ("`xdg plan`", "`xdg plan` `xdg stale`", "xdg stale expected 0, found 1"),
+                    ("<!-- /inventory -->", "  `xdg plan` | read | DB | result | local | [guide](README.md)\n<!-- /inventory -->",
+                     "xdg plan expected 1, found 2"),
                     ("| result |", "| |", "Invalid inventory row"),
                     ("[guide](README.md)", "guide", "Invalid inventory row")]:
                 with self.subTest(relative=relative, field=old):

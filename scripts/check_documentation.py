@@ -122,9 +122,10 @@ def check_inventory(relative, body, expected):
     rows = re.sub(r"^\|.+\|\n\|[ :|-]+\|$", "", rows, flags=re.M)
     counts, errors = Counter(), []
     for row in rows.splitlines():
-        if not row.startswith("|"):
+        row = row.strip()
+        if not row or row.startswith("### "):
             continue
-        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        cells = [cell.strip() for cell in row.removeprefix("|").removesuffix("|").split("|")]
         if (len(cells) != 6 or not all(cells) or not LINKS.search(cells[-1])
                 or not re.fullmatch(r"`[^`]+`(?:\s+`[^`]+`)*", cells[0])):
             errors.append(f"Invalid inventory row: {relative}: {cells[0]}")
