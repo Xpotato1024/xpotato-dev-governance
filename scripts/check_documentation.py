@@ -3,7 +3,10 @@
 These checks deliberately do not claim reader comprehension or release approval.
 """
 import argparse
+from collections import Counter
 import hashlib
+from inspect import signature
+from itertools import product
 import json
 import os
 from pathlib import Path
@@ -15,6 +18,7 @@ import unicodedata
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 FENCES = re.compile(r"```[^\n]*\n(.*?)```", re.S)
 LINKS = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 # Keep the original uppercase namespace. Mixed-case names start with a
@@ -33,7 +37,7 @@ def normalize_history_ids(line):
 def document_pairs(root):
     pairs = [(root / name, root / name.replace(".md", ".ja.md")) for name in
              ("README.md", "AGENTS.md", "CONTRIBUTING.md", "packages/xdg-core/README.md")]
-    names = set()
+    names = {Path("implementation-status.md")}
     for path in (root / "docs").rglob("*.md"):
         relative = path.relative_to(root / "docs")
         if relative.parts[0] == "ja":
@@ -82,9 +86,61 @@ def check_audience(relative, body):
     return errors
 
 
+def public_entries():
+    """Enumerate registrations without parsing commands or starting any server."""
+    from devgov import core, mcp
+
+    def commands(parser, prefix):
+        for arg in parser._actions:
+            if isinstance(arg, argparse._SubParsersAction):
+                for name, child in arg.choices.items():
+                    yield from commands(child, f"{prefix} {name}")
+                return
+            if arg.dest == "action" and not arg.option_strings:
+                yield from (f"{prefix} {name}" for name in arg.choices)
+                return
+        yield prefix
+
+    parser, _ = core._build_parser()
+    entries = set(commands(parser, parser.prog))
+    entries.update(f"{parser.prog} {flag}" for arg in parser._actions
+                   if isinstance(arg, core._Version) for flag in arg.option_strings)
+    entries.add(mcp._build_parser().prog)
+    # Each MCP registration switch is boolean. Include tools hidden by default.
+    for flags in product((False, True), repeat=len(signature(mcp.tools).parameters)):
+        entries.update(tool["name"] for tool in mcp.tools(*flags))
+    return entries
+
+
+def check_inventory(relative, body, expected):
+    begin, end = "<!-- inventory -->", "<!-- /inventory -->"
+    body = FENCES.sub("", body)
+    if body.count(begin) != 1 or body.count(end) != 1 or body.index(begin) > body.index(end):
+        return [f"Missing or invalid inventory section: {relative}"]
+    rows = body.split(begin)[1].split(end)[0]
+    # Remove header/separator pairs only. A plain-text data row is malformed.
+    rows = re.sub(r"^\|.+\|\n\|[ :|-]+\|$", "", rows, flags=re.M)
+    counts, errors = Counter(), []
+    for row in rows.splitlines():
+        if not row.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        if (len(cells) != 6 or not all(cells) or not LINKS.search(cells[-1])
+                or not re.fullmatch(r"`[^`]+`(?:\s+`[^`]+`)*", cells[0])):
+            errors.append(f"Invalid inventory row: {relative}: {cells[0]}")
+            continue
+        counts.update(re.findall(r"`([^`]+)`", cells[0]))
+    for name in sorted(expected | counts.keys()):
+        required = int(name in expected)
+        if counts[name] != required:
+            errors.append(f"Inventory mismatch: {relative}: {name} expected {required}, found {counts[name]}")
+    return errors
+
+
 def check_structure(root):
     errors, checked, links, audiences = [], [], 0, {}
     pairs = document_pairs(root)
+    entries = public_entries()
     for english, japanese in pairs:
         for path in (english, japanese):
             if not path.is_file():
@@ -95,6 +151,8 @@ def check_structure(root):
             relative = path.relative_to(root)
             audiences[str(relative)] = document_audience(relative)
             errors.extend(check_audience(relative, body))
+            if relative.as_posix() in {"docs/implementation-status.md", "docs/ja/implementation-status.md"}:
+                errors.extend(check_inventory(relative, body, entries))
             if body.count("```") % 2:
                 errors.append(f"Unbalanced code fence: {path.relative_to(root)}")
             for target in LINKS.findall(FENCES.sub("", body)):

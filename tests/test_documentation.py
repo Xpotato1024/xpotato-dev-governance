@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scripts.check_documentation import check_audience, check_structure
+from scripts.check_documentation import check_audience, check_inventory, check_structure, public_entries
 
 
 class DocumentationAudienceTests(unittest.TestCase):
@@ -54,6 +54,25 @@ class DocumentationAudienceTests(unittest.TestCase):
         body = "Use `xdg record CON-001` to inspect the contract; POL-001 and ADR-002 are canonical records.\n"
         self.assertEqual(check_audience(Path("docs/context.md"), body), [])
 
+    def test_inventory_requires_each_registration_once_in_each_language(self):
+        names = public_entries()
+        self.assertTrue({"xdg --version", "xdg-mcp", "xdg production accept-order", "xdg_ingest"} <= names)
+        entries = " ".join(f"`{name}`" for name in sorted(names))
+        table = ("<!-- inventory -->\n| Entry | Effect | Setup | Evidence | Limit | Guide |\n"
+                 "| --- | --- | --- | --- | --- | --- |\n"
+                 f"| {entries} | read | DB | result | local | [guide](README.md) |\n<!-- /inventory -->")
+        for relative in ("docs/implementation-status.md", "docs/ja/implementation-status.md"):
+            self.assertEqual(check_inventory(relative, table, names), [])
+            for old, new, reason in [
+                    ("`xdg production accept-order`", "", "xdg production accept-order expected 1, found 0"),
+                    ("`xdg_ingest`", "`xdg_ingest` `xdg_ingest`", "xdg_ingest expected 1, found 2"),
+                    ("`xdg plan`", "`xdg plan` `xdg stale`", "xdg stale expected 0, found 1"),
+                    ("| result |", "| |", "Invalid inventory row"),
+                    ("[guide](README.md)", "guide", "Invalid inventory row")]:
+                with self.subTest(relative=relative, field=old):
+                    errors = check_inventory(relative, table.replace(old, new), names)
+                    self.assertTrue(any(relative in e and reason in e for e in errors), errors)
+
     def test_structure_check_enforces_audience_and_finds_japanese_only_pages(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -66,6 +85,7 @@ class DocumentationAudienceTests(unittest.TestCase):
             path.parent.mkdir(parents=True)
             path.write_text("旧OBL-008はAC2なしで受け入れられました。\n", encoding="utf-8")
             report = check_structure(root)
+            self.assertIn("Missing or invalid inventory section: docs/ja/implementation-status.md", report["errors"])
             self.assertIn("Missing language counterpart: docs/implementation-status.md", report["errors"])
             self.assertTrue(any("docs/ja/implementation-status.md:1:" in error for error in report["errors"]))
             self.assertEqual(report["audiences"]["docs/ja/implementation-status.md"], "public")

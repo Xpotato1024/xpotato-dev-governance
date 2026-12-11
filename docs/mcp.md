@@ -35,21 +35,11 @@ tools, then call `xdg_plan` with `{"stage":"pr"}`. The expected result is a
 structured list of your project's declared checks. Listing a plan executes none
 of those checks.
 
-| Default tool | What it returns |
-| --- | --- |
-| `xdg_context` | Rules and records relevant to the requested files or task. |
-| `xdg_record` | One registry record, such as a requirement. |
-| `xdg_plan` | The checks declared for a stage. |
-| `xdg_reconcile` | A comparison between required work and supplied observations. |
-| `xdg_production_plan` | Finite-capacity schedule from supplied structured input; no dispatch. |
-| `xdg_production_verify` | Independent validation of a supplied plan. |
-| `xdg_production_forecast` | Conditional completion simulation with explicit calibration status. |
-
-These tools are read-only. A reconciliation result from caller-supplied data does
-not authenticate that data or authorize completion. A client's message that a
-task is “done” does not change XDG's recorded acceptance.
+The [installation checklist](implementation-status.md) covers the seven default tools and every optional tool. The defaults only read or compute. Reconciling caller data cannot authenticate that data or authorize completion.
 
 ## Add saved host state when you need it
+
+Observation tools leave scan times unchanged. At startup, either database option opens a writable connection that may initialize files or schema.
 
 A host is the process that runs and stores work. If you have configured the
 [local host](local-host.md), `--database` adds the read-only `xdg_host_status` and
@@ -76,8 +66,7 @@ it does not erase their obligations or treat them as accepted.
 ## Enable execution deliberately
 
 Adding `--allow-execution` exposes `xdg_verify`, which runs the project's declared
-verification plan. With a host database and external trust store, it also exposes
-`xdg_ingest` for signed receipts. A receipt is an authenticated statement about a
+verification plan. With this flag and `--database`, `xdg_ingest` also appears. Accepting a signed receipt still requires the verifier from `--trust-dir` and any policy applicable to the target. A receipt is an authenticated statement about a
 specific source and result; see [contracts and permissions](policy-contracts.md).
 
 No tool accepts an arbitrary shell command, changes the configured project root,

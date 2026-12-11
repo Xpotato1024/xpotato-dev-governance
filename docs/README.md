@@ -36,6 +36,7 @@ independent acceptance process before enabling automated work.
 
 | Your question | Guide |
 | --- | --- |
+| Which CLI or MCP operation should I use, configure and verify? | [Installation checklist](implementation-status.md) |
 | Which responsibilities stay with my application? | [Embedding XDG](integration-boundary.md) |
 | How can an AI client call XDG tools? | [MCP connection](mcp.md) |
 | How do I retrieve the rules relevant to one change? | [Task context](context.md) |
