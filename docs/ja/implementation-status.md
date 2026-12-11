@@ -23,7 +23,7 @@ CLI ではコマンドの前に `xdg --root PATH` の形でプロジェクトを
 | 入口 | 副作用 | 前提設定 | 動作・証拠の確認 | 信頼境界 | 手順 |
 | --- | --- | --- | --- | --- | --- |
 | `xdg --version` | 導入版を表示 | CLI をインストール | MCP の `serverInfo.version` と照合 | 版だけでは設定状況は分からない | [導入](getting-started.md) |
-| `xdg init` | `governance/` を作成 | 新規プロジェクト、目標、基準、検証コマンド | 生成ファイルを確認して検証 | コマンドの実行前に内容を確認 | [導入](getting-started.md) |
+| `xdg init` | `governance/` を作成し `.gitignore` の不足項目を追記 | プロジェクト ID、目標、基準、検証コマンド | 生成ファイルを確認して検証 | コマンドの実行前に内容を確認 | [導入](getting-started.md) |
 | `xdg validate` | 台帳を検査 | プロジェクトルート | `status`、記録数、`snapshot` を確認 | 記録済みの範囲の整合性に限る | [導入](getting-started.md) |
 | `xdg context` `xdg_context` `xdg record` `xdg_record` `xdg impact` | 規則・影響範囲を照会 | コンテキストにはパスや ID、個別記録・影響には ID を指定 | 依存先、該当記録、影響する検証を確認 | 未記録の依存は検出できない | [文脈](context.md) |
 | `xdg packet` `xdg chunk` `xdg benchmark-context` | 文脈を生成・計測し、内容を取得 | 順にタスクとトークン上限、参照先、計測ケース | マニフェスト、期待ハッシュ、トークン数を照合 | 版と権限の参照はホストが検証 | [文脈](context.md) |
@@ -59,7 +59,7 @@ CLI ではコマンドの前に `xdg --root PATH` の形でプロジェクトを
 | `xdg mcp` `xdg-mcp` | 標準入出力サーバーを起動。DB 指定時はファイル初期化があり得る | 固定したプロジェクトルート、必要な外部 DB | `initialize`、`notifications/initialized`、`tools/list` を順に送信 | 利用者とツールの制限はクライアント・ホストが担当 | [接続](mcp.md) |
 | `xdg host init` `xdg host rebase` | DB に目標を登録・更新 | 外部 DB、目標、版、初回は `--implementer` で実装者を列挙 | 版、スナップショット、再開した作業を照合 | 実装者を漏れなく申告し変更後に証拠を再検査 | [ホスト](local-host.md) |
 | `xdg host sync` | キューと走査時刻を DB に保存 | 登録済み目標、利用中の信頼ストアとポリシー | イベントの `reconciled` と `last_scan` の更新を確認 | 再走査には外部の定期起動が必要 | [ホスト](local-host.md) |
-| `xdg host status` `xdg_host_status` `xdg host health` `xdg_host_health` | 作業・稼働状況を照会 | 目標とホスト DB。MCP は `--database` で公開 | 停止中の作業、`last_scan`、期限切れの貸出を確認 | 状態照会では書き込みロックを取得し、最後にロールバックする。どちらも稼働時刻を更新しない | [ホスト](local-host.md) |
+| `xdg host status` `xdg_host_status` `xdg host health` `xdg_host_health` | 作業・稼働状況を照会 | 目標とホスト DB。MCP は `--database` で公開 | 状態は停止中の作業と `last_scan`、稼働状況は `last_successful_scan` と `expired_leases` を確認 | 状態照会では書き込みロックを取得し、最後にロールバックする。どちらも稼働時刻を更新しない | [ホスト](local-host.md) |
 | `xdg host observations` `xdg host events` | 観測・履歴を照会 | 目標とホスト DB | 保存済みの観測とイベントの順序を照合 | 履歴だけでは現在の有効性は分からない | [ホスト](local-host.md) |
 | `xdg host claim` `xdg host heartbeat` `xdg host finish` | DB で作業を確保・延長・終了 | 主体、以降は現行の確保記録、終了には結果 | 確保記録、期限、イベントを照合 | 古い確保記録で終了できない。作業成功だけでは受け入れ不可 | [ホスト](local-host.md) |
 | `xdg host finding` | 指摘を DB に保存 | 目標、主体、指摘データ | 同期後のイベントと残作業を確認 | 必須の指摘は処置まで追跡 | [ホスト](local-host.md) |
