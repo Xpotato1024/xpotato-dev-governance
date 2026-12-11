@@ -308,17 +308,24 @@ def _write_result(value, pretty=False):
     sys.stdout.buffer.write(encoded + b"\n")
 
 
+def installed_version():
+    from importlib.metadata import PackageNotFoundError, version
+    try:
+        return version("xpotato-dev-governance")
+    except PackageNotFoundError:
+        return None
+
+
 class _Version(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
-        from importlib.metadata import PackageNotFoundError, version
-        try:
-            print("xdg", version("xpotato-dev-governance"))
-        except PackageNotFoundError:
+        installed = installed_version()
+        if installed is None:
             parser.error("XDG package metadata unavailable")
+        print("xdg", installed)
         parser.exit()
 
 
-def main(argv=None):
+def _build_parser():
     p=argparse.ArgumentParser(prog="xdg", description="Deterministic development checks, evidence and production control.")
     p.add_argument("--version", action=_Version, nargs=0, help="show the installed XDG version and exit")
     p.add_argument("--root",help="project root containing governance/ (default: current directory)")
@@ -356,6 +363,11 @@ def main(argv=None):
     for command in sub.choices.values():
         command.add_argument("--pretty",action="store_true",default=argparse.SUPPRESS,
                              help="indent command JSON for reading (unavailable for MCP stdio)")
+    return p, extended
+
+
+def main(argv=None):
+    p, extended = _build_parser()
     a=p.parse_args(argv)
     try:
         if a.root is None:

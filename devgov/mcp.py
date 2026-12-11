@@ -8,7 +8,7 @@ import sys
 
 from jsonschema import Draft202012Validator
 
-from .core import Registry, canonical, read_json, require
+from .core import Registry, canonical, installed_version, read_json, require
 from .continuity import reconcile
 
 
@@ -135,7 +135,7 @@ class Server:
             self.initialized = True
             return result(identifier, {"protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "xdg", "version": "0.4.1"}})
+                "serverInfo": {"name": "xdg", "version": installed_version() or "unknown"}})
         if not self.ready:
             return error(identifier, -32002, "Initialize the MCP session first")
         if method == "tools/list":
@@ -188,7 +188,7 @@ def serve(server, input_stream=None, output_stream=None):
             output_stream.flush()
 
 
-def main(argv=None):
+def _build_parser():
     parser = argparse.ArgumentParser(prog="xdg-mcp")
     parser.add_argument("--root", default=".")
     parser.add_argument("--allow-execution", action="store_true")
@@ -196,7 +196,11 @@ def main(argv=None):
     parser.add_argument("--production-database", help="external production ledger; exposes read-only status and health")
     parser.add_argument("--trust-dir")
     parser.add_argument("--policy", help="host-controlled policy JSON outside the candidate checkout")
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv=None):
+    args = _build_parser().parse_args(argv)
     try:
         registry = Registry(args.root)
         require(not args.policy or args.trust_dir, "--policy requires --trust-dir")

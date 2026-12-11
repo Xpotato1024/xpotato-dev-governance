@@ -60,6 +60,12 @@ class McpTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         responses = [json.loads(line) for line in proc.stdout.splitlines()]
         self.assertEqual([r["id"] for r in responses], [1, 2, 3])
+        from importlib.metadata import PackageNotFoundError, version
+        try:
+            installed = version("xpotato-dev-governance")
+        except PackageNotFoundError:
+            installed = "unknown"
+        self.assertEqual(responses[0]["result"]["serverInfo"]["version"], installed)
         result = responses[1]["result"]
         self.assertFalse(result["isError"])
         self.assertIn("snapshot", result["structuredContent"])
