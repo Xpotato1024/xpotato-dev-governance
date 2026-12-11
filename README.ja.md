@@ -25,10 +25,10 @@ LinuxまたはWindows上のWSLで、Bash、Git、
 uvがXDGのPython環境を管理し、必要に応じてPython 3.12も取得します。導入にはインターネット接続が必要です。
 以下の例では、モデルのアカウントやNode.jsは不要です。
 
-[0.4.5](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.5)を指定してインストールします。
+[0.4.6](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.6)を指定してインストールします。
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.5
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.6
 export PATH="$(uv tool dir --bin):$PATH"
 xdg --help
 ```

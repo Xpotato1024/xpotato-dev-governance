@@ -19,7 +19,7 @@ uvがXDG専用の環境を管理し、必要に応じてPython 3.12も取得し�
 `xdg_demo_dir`には、新しい例題用ディレクトリのパスを保存します。
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.5
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.6
 export PATH="$(uv tool dir --bin):$PATH"
 xdg --help
 
