@@ -2,9 +2,10 @@
 
 [English](velocity.md) | [日本語](ja/velocity.md)
 
-When planning or reviewing a change, identify the promised outcome and choose
-the risk profile before execution. A CSV export must preserve every promised
-record. Further speedups can wait once the agreed time limit is met.
+Use this guide if you plan or review changes and know what the user expects.
+Start with the promised outcome and choose the risk profile before execution.
+A CSV export must preserve every record in scope. Further speedups can wait
+once the agreed time limit is met.
 
 ## Keep the completion boundary
 
@@ -37,8 +38,38 @@ input or implementation where useful. Confirm where each guarantee survives
 or who authorized its end. Inactivity alone proves little. For a remaining gap,
 identify the extra protection, recurring cost and when it can be removed.
 
-Compare the diff, context size, check time, rework, escaped faults, actual
-questions and waiting time. Separate estimates from observations. Avoid quotas.
+To claim an improvement, compare before and after under equivalent conditions.
+Use measures that matter here: diff size, context size, check time, rework,
+escaped faults, questions actually asked or waiting time. Report estimates
+separately from observed results. Avoid quotas.
+
+## Apply P01–P14 to a change
+
+Use the existing principles below to decide what to do and what evidence to
+retain. The table is a guide to applying the principles, not an extra approval
+step. Evidence refers to the actual change under review.
+
+| Principle | Apply it | Check the evidence |
+| --- | --- | --- |
+| P01 Contract First | Return to the intended outcome. Agree on what passes and fails before implementation. | A requirement links the outcome to a contract and a pass/fail condition. |
+| P02 Single Source of Truth | Record each rule in one authoritative place; link to it or generate the rest. | Links resolve to that source, or regeneration matches the derived copy. |
+| P03 Mechanical Enforcement | Let deterministic checks decide facts they can establish, not a model. | A valid case passes and a known violation fails for the expected reason. |
+| P04 Separation of Responsibility | Keep human decisions about goals and authority, AI reasoning, tool execution and independent acceptance distinct. | The role map and operation record show who decided, executed and accepted. |
+| P05 Test Strategy First | Before adding tests, choose the smallest checks that cover the required behavior and failures. Keep mandatory gates. | The test plan names its purpose, detection layer, expected result, coverage, trigger and time or resource budget. |
+| P06 Architecture First | Check the whole affected workflow before fixing one component: callers, dependencies, data and authority boundaries. | An impact map and focused integration cases or equivalent evidence show what still holds. |
+| P07 Traceability | Use stable IDs to connect requirements, decisions, components, checks and results. | Follow a requirement to its evidence and trace a failed check back to the affected requirement. |
+| P08 Evidence-Based Completion | Close work only when evidence and the required authorization cover the outcome. A worker finishing is not enough. | Every mandatory condition has evidence for the candidate; missing evidence or acceptance leaves the work open. |
+| P09 Independent Verification | Keep acceptance with someone other than the implementer; protect the checks and expected results from self-approval. | The authorized independent reviewer’s record identifies the candidate and what was actually checked. |
+| P10 Context Engineering | Load current rules for the affected scope and their dependencies. Retrieve history when it answers a specific question. | Scoped context identifies the applicable rule and version without substituting retired history. |
+| P11 Reproducibility | Record enough to repeat the check on the same candidate and conditions. | The evidence names the source, policy snapshot, environment and toolchain. |
+| P12 Policy as Code | Enforce grants, approvals and exceptions outside the implementing agent. | Policy tests allow a scoped request and reject missing authority, expired grants and invalid exceptions. |
+| P13 Resource-Aware Engineering | Choose the least costly option that meets quality and risk limits. | Use comparable before-and-after measurements such as check time, rework or questions to people; label estimates separately. |
+| P14 Continuous Codification | Reuse, simplify or remove before adding. Preserve obligations, failure detection and independence. Record open improvements for a bounded review. | Use the diff and replay normal and known failure cases to show what was removed, what still holds and what any addition uniquely provides. |
+
+A host that uses an [external norm catalog](norms.md) must review and
+reapprove the affected catalog entries and norm definitions before adopting
+changed wording. Generating the catalog grants no authority. Collect new
+independent acceptance when the previous receipt no longer matches.
 
 ## Ask once about the same pending decision
 

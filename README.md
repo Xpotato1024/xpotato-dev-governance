@@ -26,15 +26,15 @@ Use Linux or Windows through WSL, with Bash, Git and
 Python environment and downloads Python 3.12 if needed. Installation needs
 internet access; the example below needs no model account or Node.js.
 
-Install [version 0.4.6](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.6) from this repository.
+Install [version 0.4.7](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.7) from this repository.
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.6
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.7
 export PATH="$(uv tool dir --bin):$PATH"
 xdg --help
 ```
 
-`xdg` and `xdg-mcp` are now available in this terminal, including after changing
+`xdg`, `xdg-mcp` and `xdg-pre-push` are now available in this terminal, including after changing
 directories. Run `uv tool update-shell` to make the tool directory available in
 new terminals. For installation troubleshooting, see
 [Your first project](docs/getting-started.md).
@@ -115,6 +115,10 @@ It refuses to replace an existing configuration. Inspect the command in
 the expected tests. Some versions of unittest can exit successfully with
 zero tests. Review the generated diff, commit the configuration you want
 to share and rerun verification against that commit.
+
+Already configured? Do not run `init` again. [Require a current report before a
+push or CI handoff](docs/verification.md). Installing XDG alone does not enforce
+its use. The optional branch guard checks the local plan, not release approval.
 
 ## Automated execution
 

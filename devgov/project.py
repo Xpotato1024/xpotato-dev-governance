@@ -82,4 +82,7 @@ def initialize_project(root, project_id, goal, criterion, argv):
         shutil.rmtree(temporary)
     return {"status": "initialized", "project_id": project_id, "root": str(root),
             "snapshot": Registry(root).snapshot, "target_id": "product",
-            "note": "No acceptance is implied. Commit the governance and initialize the external host to begin tracked work."}
+            "agent_entry": "Run xdg context --path PATH and xdg plan --stage local before editing. "
+                           "After committing, run xdg verify --stage local and retain report_path.",
+            "note": "Initialization does not install hooks or CI. Use xdg-pre-push explicitly for a local "
+                    "guard; require independent verification at the actual publication boundary."}

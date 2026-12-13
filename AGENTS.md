@@ -6,6 +6,8 @@ Read the canonical registry and the applicable scoped context before changing a
 candidate. Set up this checkout with `uv sync --locked --extra dev --python 3.12`.
 Run `xdg validate`, `xdg context --path PATH` and `xdg plan --stage local` through
 `uv run --locked --extra dev`; run the declared `pr` or `release` plan before delivery.
+Check its report against the committed revision with `xdg verify --stage STAGE
+--check-report FILE --revision SHA` ([handoff](docs/verification.md)).
 
 Distinguish detection layer from causal layer. Never replace a mechanical check
 with model opinion, weaken an oracle to pass a candidate, or self-authorize a

@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.13.13'
@@ -23,6 +24,17 @@ jobs:
         run: uv sync --locked --extra dev
       - name: Execute the declared PR verification plan
         run: uv run --locked --extra dev xdg verify --stage pr --output "$RUNNER_TEMP/xdg-verification"
+      - name: Require this checkout's receipt and logs before handoff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          extra=()
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            extra=(--base "$BASE" --head "$HEAD_SHA")
+          fi
+          uv run --locked --extra dev xdg verify --stage pr --revision "$GITHUB_SHA" "${extra[@]}" \
+            --check-report "$RUNNER_TEMP"/xdg-verification/run-*/result.json
       - name: Preserve check receipts and logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -30,7 +42,7 @@ jobs:
           name: xdg-verification-${{ github.run_attempt }}
           path: ${{ runner.temp }}/xdg-verification/
           retention-days: 7
-          if-no-files-found: warn
+          if-no-files-found: error
       - name: Collect one usage record for PRs and main
         id: usage
         if: always() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
