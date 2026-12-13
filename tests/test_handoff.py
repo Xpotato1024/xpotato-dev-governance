@@ -98,6 +98,16 @@ class HandoffTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.check()
 
+    def test_relative_external_output_is_checked_but_directory_alias_is_not(self):
+        report = run_verification(self.registry, "local", self.root.parent / "outside")
+        path = Path(report["report_path"])
+        relative = os.path.relpath(path, self.root)
+        self.assertEqual(check_report(self.registry, "local", relative, self.merge)["status"], "pass")
+        alias = path.parent.parent / "run-alias"
+        alias.symlink_to(path.parent, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            check_report(self.registry, "local", alias / path.name, self.merge)
+
     def test_branch_guard_refuses_unsupported_updates_and_non_head_commits(self):
         report = run_verification(self.registry, "local", self.root / ".evidence")
         zeros = "0" * len(self.merge)

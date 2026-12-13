@@ -84,5 +84,5 @@ def initialize_project(root, project_id, goal, criterion, argv):
             "snapshot": Registry(root).snapshot, "target_id": "product",
             "agent_entry": "Run xdg context --path PATH and xdg plan --stage local before editing. "
                            "After committing, run xdg verify --stage local and retain report_path.",
-            "note": "Initialization does not install hooks or CI. Use xdg-pre-push explicitly for a local "
+            "note": "Initialization grants no approval and installs no hooks or CI. Use xdg-pre-push explicitly for a local "
                     "guard; require independent verification at the actual publication boundary."}

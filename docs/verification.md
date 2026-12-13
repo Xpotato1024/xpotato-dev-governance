@@ -112,21 +112,31 @@ replace a hook, shared directory or existing hook manager.
   test ! -L .git
   test ! -L .git/hooks
   if git config --get core.hooksPath >/dev/null; then exit 1; fi
-  guard=$(command -v xdg-pre-push)
-  test -x "$guard"
-  ln -sT -- "$guard" .git/hooks/pre-push
+  guard=$(type -P xdg-pre-push)
+  [[ "$guard" = /* && -x "$guard" ]]
+  hook=.git/hooks/pre-push
+  test ! -L "$hook"
+  test ! -e "$hook"
+  umask 077
+  set -C
+  printf '#!/bin/bash\nexec %q "$@"\n' "$guard" > "$hook"
+  chmod 700 "$hook"
 )
 ```
 
-After committing on an ordinary branch, use Python 3 to pass the exact
-`report_path` from a successful run to Git (remote `origin`):
+After committing on an ordinary branch, verify and pass this run's
+`report_path` to Git (remote `origin`). Use a fresh private directory outside
+the checkout: existing projects might not ignore the default `.evidence/`.
+Keep reports needed for later review before the temporary directory expires.
 
 ```sh
 (
   set -eu
-  receipt=$(xdg verify --stage local)
-  report=$(printf '%s' "$receipt" | python3 -c 'import json, sys; print(json.load(sys.stdin)["report_path"])')
-  XDG_REPORT="$report" git push origin HEAD
+  run=$(mktemp -d)
+  xdg verify --stage local --output "$run"
+  set -- "$run"/run-*/result.json
+  test "$#" -eq 1
+  XDG_REPORT="$1" git push origin HEAD
 )
 ```
 
@@ -134,7 +144,8 @@ The hook reads the receipt and logs; it does not run
 project tests. Missing or stale evidence stops the push. Commit any outstanding
 changes and verify again. Use the same Python executable for both steps; a
 receipt from another virtual environment will not match. The hook supports one branch update, not batch pushes,
-tag delivery or deletions. To undo, remove only the symlink you installed.
+tag delivery or deletions. The hook names an absolute path so
+an uninstalled tool stops the push. To undo, remove only the hook you installed.
 
 A local hook is a reminder with a stop, not a trust boundary. It is not cloned
 and cannot protect API updates. In trusted, required CI for a two-parent test
@@ -152,7 +163,7 @@ xdg verify --stage pr --revision "$TESTED_SHA" --base "$BASE_SHA" --head "$HEAD_
 An absent, extra, failed or mismatched run fails this step, even if unrelated
 checks are green. A branch-only job omits both parent options. A clean checkout
 must reproduce the committed bytes, including file modes and link text.
-Automatic line ending changes fail this comparison. A test merge with reversed
+Automatic line ending changes and filters such as Git LFS can break this comparison. A test merge with reversed
 parents or no changes against the base is refused.
 `--check-report` checks consistency, not authenticity: a writer could replace a
 report and its logs. Protect the verifier and required check independently of

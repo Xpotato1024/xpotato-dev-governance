@@ -39,9 +39,10 @@ def check_report(registry, stage, report, revision, base=None, head=None):
     path = Path(report)
     if not path.is_absolute():
         path = root / path
-    directory = path.parent
+    directory = path.parent.resolve(strict=True)
     require(path.name == "result.json" and directory.name.startswith("run-") and
-            directory.resolve(strict=True) == directory, "expected the original verification run")
+            directory == Path(os.path.abspath(path.parent)), "expected the original verification run")
+    path = directory / path.name
     _regular(path, 16 * 1024 * 1024)
     value = read_json(path)
     require(isinstance(value, dict) and path.read_bytes() == canonical(value) + b"\n",
