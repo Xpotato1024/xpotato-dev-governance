@@ -82,6 +82,13 @@ def _source_digest(root, entries):
     return result.hexdigest()
 
 
+def committed_source_digest(repo, revision):
+    """Derive the same fingerprint from a complete committed Git object."""
+    root = Path(repo).resolve()
+    require(isinstance(revision, str) and _SHA.fullmatch(revision), "full commit ID required")
+    return _source_digest(root, _tree(root, revision))
+
+
 def merge_candidate(repo, *, base_sha, head_sha, tested_sha):
     """Derive the changed paths and source digest of a two-parent test merge.
 

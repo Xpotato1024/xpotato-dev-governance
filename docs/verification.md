@@ -92,6 +92,84 @@ Commands run with the invoking user's OS permissions. This is local observation,
 not an immutable sandbox, an attestation of isolated execution or semantic
 acceptance.
 
+## Require a current report at handoff
+
+XDG can be installed and never run. In an existing project, keep the registry;
+do not repeat `init`. Before editing, use `xdg context --path PATH` and
+`xdg plan --stage local`. [Match the plan to the change](velocity.md):
+use the cheapest sufficient **declared** plan, not a shorter list chosen after a failure.
+
+For a trusted, standalone Linux or WSL checkout with the default hooks directory,
+the project owner can install the optional branch guard from the repository's
+top-level directory, as an ordinary user.
+Use the installed tool, not a candidate-supplied script. Stop on error: do not
+replace a hook, shared directory or existing hook manager.
+
+```sh
+(
+  set -eu
+  test -d .git/hooks
+  test ! -L .git
+  test ! -L .git/hooks
+  if git config --get core.hooksPath >/dev/null; then exit 1; fi
+  guard=$(type -P xdg-pre-push)
+  [[ "$guard" = /* && -x "$guard" ]]
+  hook=.git/hooks/pre-push
+  test ! -L "$hook"
+  test ! -e "$hook"
+  umask 077
+  set -C
+  printf '#!/bin/bash\nexec %q "$@"\n' "$guard" > "$hook"
+  chmod 700 "$hook"
+)
+```
+
+After committing on an ordinary branch, verify and pass this run's
+`report_path` to Git (remote `origin`). Use a fresh private directory outside
+the checkout: existing projects might not ignore the default `.evidence/`.
+Keep reports needed for later review before the temporary directory expires.
+
+```sh
+(
+  set -eu
+  run=$(mktemp -d)
+  xdg verify --stage local --output "$run"
+  set -- "$run"/run-*/result.json
+  test "$#" -eq 1
+  XDG_REPORT="$1" git push origin HEAD
+)
+```
+
+The hook reads the receipt and logs; it does not run
+project tests. Missing or stale evidence stops the push. Commit any outstanding
+changes and verify again. Use the same Python executable for both steps; a
+receipt from another virtual environment will not match. The hook supports one branch update, not batch pushes,
+tag delivery or deletions. The hook names an absolute path so
+an uninstalled tool stops the push. To undo, remove only the hook you installed.
+
+A local hook is a reminder with a stop, not a trust boundary. It is not cloned
+and cannot protect API updates. In trusted, required CI for a two-parent test
+merge, use a fresh absolute output directory and Git IDs supplied by the event,
+not the report. Fetch the merge and both parents. In the same checkout and
+Python environment, with XDG and the project dependencies already installed:
+
+```sh
+set -eu
+xdg verify --stage pr --output "$FRESH_DIR"
+xdg verify --stage pr --revision "$TESTED_SHA" --base "$BASE_SHA" --head "$HEAD_SHA" \
+  --check-report "$FRESH_DIR"/run-*/result.json
+```
+
+An absent, extra, failed or mismatched run fails this step, even if unrelated
+checks are green. A branch-only job omits both parent options. A clean checkout
+must reproduce the committed bytes, including file modes and link text.
+Automatic line ending changes and filters such as Git LFS can break this comparison. A test merge with reversed
+parents or no changes against the base is refused.
+`--check-report` checks consistency, not authenticity: a writer could replace a
+report and its logs. Protect the verifier and required check independently of
+the change. Revalidate the current base and head before publication. A workflow
+in a pull request cannot set repository protection or grant its own acceptance.
+
 ## Carry the result into review
 
 Review evidence must identify the candidate, base policy, environment, commands,

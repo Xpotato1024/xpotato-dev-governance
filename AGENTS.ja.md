@@ -2,7 +2,7 @@
 
 [English](AGENTS.md) | [日本語](AGENTS.ja.md)
 
-候補を変更する前に、正本のレジストリと、該当する範囲のコンテキストを読んでください。`uv sync --locked --extra dev --python 3.12`でこのチェックアウトを準備します。`uv run --locked --extra dev`を通して`xdg validate`、`xdg context --path PATH`、`xdg plan --stage local`を使い、納品前に宣言された`pr`または`release`の計画を実行してください。
+候補を変更する前に、正本のレジストリと、該当する範囲のコンテキストを読んでください。`uv sync --locked --extra dev --python 3.12`でこのチェックアウトを準備します。`uv run --locked --extra dev`を通して`xdg validate`、`xdg context --path PATH`、`xdg plan --stage local`を使い、納品前に宣言された`pr`または`release`の計画を実行してください。`xdg verify --stage STAGE --check-report FILE --revision SHA` で[検証記録と納品コミットを照合](docs/ja/verification.md)します。
 
 検出層と原因層を区別します。機械的なチェックをモデルの意見で置き換えたり、候補を合格させるために正解判定器を弱めたり、保護対象の変更を自分で認可したりしてはいけません。ある分岐がブロックされても、独立した作業は進めてください。認可、外部ポリシー、独立した受け入れは、モデルの能力やタスク計画と分離します。
 

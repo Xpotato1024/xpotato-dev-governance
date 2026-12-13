@@ -348,8 +348,14 @@ def _build_parser():
     sub.add_parser("plan",help="show the declared checks and time budget without executing them").add_argument("--stage",required=True,help="project stage, such as local, pr or release")
     vf=sub.add_parser("verify",help="execute the declared local check plan and save evidence")
     vf.add_argument("--stage",required=True,help="project stage whose declared checks will run")
-    vf.add_argument("--output",default=".evidence/verification",
-                    help="evidence directory, relative to --root unless absolute")
+    mode=vf.add_mutually_exclusive_group()
+    mode.add_argument("--output",default=".evidence/verification",
+                      help="evidence directory, relative to --root unless absolute")
+    mode.add_argument("--check-report",metavar="FILE",
+                      help="check an existing result.json against a clean checkout; run no checks")
+    vf.add_argument("--revision",help="full tested commit ID required with --check-report")
+    vf.add_argument("--base",help="expected base commit of a two-parent PR test merge")
+    vf.add_argument("--head",help="expected PR head commit of a two-parent PR test merge")
     rc=sub.add_parser("reconcile",help="report target obligations and next actions without authorizing completion")
     rc.add_argument("--target",required=True,help="target ID declared in the continuity contract")
     rc.add_argument("--revision",help="candidate revision (default: current Git HEAD)")
@@ -413,7 +419,13 @@ def main(argv=None):
             out=reg.route(a.detected,a.signal,a.attempts)
         elif a.cmd=="model-candidates":
             out=reg.model_candidates(a.role,a.task_class)
+        elif a.cmd=="verify" and a.check_report is not None:
+            from .handoff import check_report
+            require(a.revision, "--check-report requires the expected --revision")
+            out=check_report(reg,a.stage,a.check_report,a.revision,a.base,a.head)
         elif a.cmd=="verify":
+            require(a.revision is None and a.base is None and a.head is None,
+                    "--revision, --base and --head require --check-report")
             from .verification import run_verification
             output=Path(a.output)
             if not output.is_absolute():
@@ -439,7 +451,7 @@ def main(argv=None):
             out=reg.plan(a.stage)
         _write_result(out,a.pretty)
         return exit_code
-    except (ValueError,KeyError,TypeError,OSError) as e:
+    except (ValueError,KeyError,TypeError,OSError,RecursionError) as e:
         label = "l0_input_error: " if a.cmd == "policy-conflicts" else ""
         print(f"xdg: {label}{e}",file=sys.stderr)
         return 2

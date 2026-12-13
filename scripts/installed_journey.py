@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -20,10 +21,10 @@ CONTROL = Path(sys.argv[2]).resolve()
 XDG = str(Path(sys.executable).parent / "xdg")
 
 
-def command(argv, expected=0, cwd=ROOT):
+def command(argv, expected=0, cwd=ROOT, error_in=None):
     result = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=30,
                             env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"})
-    if result.returncode != expected:
+    if result.returncode != expected or (error_in and error_in not in result.stderr):
         raise AssertionError(f"{argv!r} returned {result.returncode}, expected {expected}: {result.stderr[-4000:]} {result.stdout[-2000:]}")
     return json.loads(result.stdout) if result.stdout.strip().startswith("{") else result.stdout
 
@@ -121,8 +122,57 @@ with LocalHost(registry, database, authority.verify_receipt, authorize_action=en
     future = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
     assert host.health("product", now=future)["status"] == "stale"
     event_count = len(host.events("product", limit=1000))
+# Use the real installed entry point and Git's normal pre-push path. Two
+# fresh, local remotes let us compare the *same* committed CSV project.
+command(["git", "add", "csv_app.py"])
+command(["git", "-c", "user.name=XDG acceptance", "-c", "user.email=fixture@localhost",
+         "commit", "-qm", "Installed consumer implements CSV round trip"])
+tip = command(["git", "rev-parse", "HEAD"]).strip()
+old_remote, guarded = CONTROL / "ordinary.git", CONTROL / "guarded.git"
+for remote in (old_remote, guarded):
+    command(["git", "init", "--bare", "-q", str(remote)])
+reference = "HEAD:refs/heads/example"
+command(["git", "push", "-q", str(old_remote), reference])
+assert command(["git", "--git-dir", str(old_remote), "rev-parse", "refs/heads/example"]).strip() == tip
+hook = ROOT / ".git" / "hooks" / "pre-push"
+# Keep the hook executable after tool removal so Git cannot skip a dangling link.
+guard = Path(XDG).with_name("xdg-pre-push")
+with hook.open("x") as script:
+    script.write('#!/bin/bash\nexec ' + shlex.quote(str(guard)) + ' "$@"\n')
+hook.chmod(0o700)
+push = ["git", "push", "-q", str(guarded), reference]
+os.environ.pop("XDG_REPORT", None)
+command(push, expected=1, error_in="first run xdg verify")
+command(["git", "--git-dir", str(guarded), "show-ref"], expected=1)
+report = command([XDG, "verify", "--stage", "local"])
+assert report["status"] == "pass" and not report["program_completion_authorized"]
+os.environ["XDG_REPORT"] = report["report_path"]
+original = (ROOT / "csv_app.py").read_bytes()
+(ROOT / "csv_app.py").write_bytes(original + b"# changed after tests\n")
+command(push, expected=1, error_in="clean checkout")
+command(["git", "--git-dir", str(guarded), "show-ref"], expected=1)
+(ROOT / "csv_app.py").write_bytes(original)
+command(push)
+assert command(["git", "--git-dir", str(guarded), "rev-parse", "refs/heads/example"]).strip() == tip
+# A clean commit after a passing run still needs a new receipt. Keep the
+# original ref intact until the replacement commit passes the same plan.
+(ROOT / "csv_app.py").write_bytes(original + b"# next committed version\n")
+command(["git", "-c", "user.name=XDG acceptance", "-c", "user.email=fixture@localhost",
+         "commit", "-qm", "New committed source", "--", "csv_app.py"])
+next_tip = command(["git", "rev-parse", "HEAD"]).strip()
+assert next_tip != tip and not command(["git", "status", "--porcelain"]).strip()
+command(push, expected=1, error_in="does not match")
+assert command(["git", "--git-dir", str(guarded), "rev-parse", "refs/heads/example"]).strip() == tip
+current = command([XDG, "verify", "--stage", "local"])
+assert current["status"] == "pass" and current["source_before"]["revision"] == next_tip
+os.environ["XDG_REPORT"] = current["report_path"]
+command(push)
+assert command(["git", "--git-dir", str(guarded), "rev-parse", "refs/heads/example"]).strip() == next_tip
+os.environ.pop("XDG_REPORT")
+
 print(json.dumps({"status":"pass","installed_module":__import__('devgov').__file__,
     "initial_missing_implementation_failed":True,"worker_exit_did_not_complete":True,
+    "unguarded_update_landed":True,"missing_dirty_and_new_commit_refused":True,"verified_update_landed":True,
     "restart_resumed_review":True,"independent_signed_review_audit_completion":True,
     "new_discovery_reopened_target":True,"watchdog_detected_stale_scheduler":True,
     "completion_observation_digest":completed_digest,"durable_event_count":event_count}))

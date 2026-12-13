@@ -25,15 +25,15 @@ LinuxまたはWindows上のWSLで、Bash、Git、
 uvがXDGのPython環境を管理し、必要に応じてPython 3.12も取得します。導入にはインターネット接続が必要です。
 以下の例では、モデルのアカウントやNode.jsは不要です。
 
-[0.4.6](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.6)を指定してインストールします。
+[0.4.7](https://github.com/Xpotato1024/xpotato-dev-governance/releases/tag/v0.4.7)を指定してインストールします。
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.6
+uv tool install --python 3.12 git+https://github.com/Xpotato1024/xpotato-dev-governance.git@v0.4.7
 export PATH="$(uv tool dir --bin):$PATH"
 xdg --help
 ```
 
-これで、このターミナルではディレクトリを移動した後も`xdg`と`xdg-mcp`を使えます。
+これで、このターミナルではディレクトリを移動した後も`xdg`、`xdg-mcp`、`xdg-pre-push`を使えます。
 新しいターミナルでも使えるようにするには、`uv tool update-shell`を実行してください。
 導入時のトラブルは、[はじめてのプロジェクト](docs/ja/getting-started.md)で説明しています。
 
@@ -106,6 +106,10 @@ xdg verify --stage local --pretty
 `plan` でコマンドを確認してから検証し、`report_path` と同じディレクトリの標準エラーログで、
 想定したテストが実際に走ったかを確認してください。テストが0件でもunittestは成功する場合があります。
 設定を共有する前に差分を確認し、設定をコミットしたら、その版でもう一度検証します。
+
+導入済みなら `init` をやり直す必要はありません。XDGをインストールしただけでは、検証しないまま変更を送れてしまいます。
+[push や CI で現在のコミットの検証記録を必須にする方法](docs/ja/verification.md)を参照してください。
+必要に応じて導入するブランチ用フックが確認するのはローカル計画であり、公開の承認ではありません。
 
 ## 作業の自動実行
 

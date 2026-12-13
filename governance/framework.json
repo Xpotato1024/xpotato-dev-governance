@@ -5,7 +5,7 @@
     {
       "id": "P01",
       "name": "Contract First",
-      "statement": "Define requirements, contracts and acceptance semantics before implementing."
+      "statement": "Start with the intended outcome. Before implementation, define the requirements, contracts and acceptance semantics for deciding whether it was met."
     },
     {
       "id": "P02",
@@ -25,12 +25,12 @@
     {
       "id": "P05",
       "name": "Test Strategy First",
-      "statement": "Define test purpose, layer, oracle, coverage, trigger and resource budget before test implementation."
+      "statement": "Before implementing tests, define their purpose, detection layer, oracle, required coverage, trigger and resource budget. Choose the smallest checks that meet that coverage without waiving mandatory gates."
     },
     {
       "id": "P06",
       "name": "Architecture First",
-      "statement": "Prioritize system-wide boundaries and invariants over local fixes."
+      "statement": "Assess end-to-end effects, including dependencies and downstream workflows. Prioritize system-wide boundaries and invariants over local fixes."
     },
     {
       "id": "P07",
