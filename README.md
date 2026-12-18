@@ -1,16 +1,12 @@
 # Xpotato Development Governance (XDG)
 
-[English](README.md) | [日本語](README.ja.md)
+![XDG connects test evidence with the change under review](docs/hero.svg)
 
-**Reviewing an AI-assisted change? XDG shows which tests ran and which version of the code they checked.**
-Run your existing tests with the Python CLI `xdg verify`. It saves the command,
-logs and a fingerprint of tracked and non-ignored untracked files, including
-uncommitted edits. You can reopen the record in the same checkout after the chat ends.
+Run your existing tests with `xdg verify` and keep the command, logs, and fingerprint of the source they checked, including uncommitted edits.
 
-With the optional local controller, `xdg host sync` invalidates a previous
-review when the reviewed files change, even if the tests still pass.
+**[Run your first check](#quick-start)** · [Installation](#installation) · [Replay a real fix](docs/development-demo.md) · [日本語](README.ja.md)
 
-[Replay a real fix](docs/development-demo.md) · [Try XDG on a sample project](#quick-start) · [Use your own tests](#use-existing-tests)
+The optional local controller can invalidate a prior review with `xdg host sync` when the reviewed files change, even if tests still pass.
 
 ## Features
 
