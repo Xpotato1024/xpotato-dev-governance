@@ -2,6 +2,8 @@
 
 ![XDG：テストの記録とレビュー対象の変更を結び付ける](docs/hero.svg)
 
+[![GitHub Actions: Bootstrap checks on main](https://github.com/xpotato-dev/xpotato-dev-governance/actions/workflows/bootstrap.yml/badge.svg?branch=main&event=push)](https://github.com/xpotato-dev/xpotato-dev-governance/actions/workflows/bootstrap.yml?query=branch%3Amain) [![Release: v0.4.7](https://img.shields.io/badge/release-v0.4.7-6d28d9)](https://github.com/xpotato-dev/xpotato-dev-governance/releases/tag/v0.4.7) [![Python requirement: 3.10 or newer](https://img.shields.io/badge/Python-3.10%2B-0369a1)](pyproject.toml) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-475569)](LICENSE)
+
 `xdg verify` で既存のテストを実行し、コマンド・ログ・検証したソースのハッシュを残せます。コミット前の変更も対象です。
 
 **[最初の検証を実行する](#最小の利用例)** · [インストール](#インストール) · [実際の修正を再現する](docs/ja/development-demo.md) · [English](README.md)

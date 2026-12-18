@@ -2,6 +2,8 @@
 
 ![XDG connects test evidence with the change under review](docs/hero.svg)
 
+[![GitHub Actions: Bootstrap checks on main](https://github.com/xpotato-dev/xpotato-dev-governance/actions/workflows/bootstrap.yml/badge.svg?branch=main&event=push)](https://github.com/xpotato-dev/xpotato-dev-governance/actions/workflows/bootstrap.yml?query=branch%3Amain) [![Release: v0.4.7](https://img.shields.io/badge/release-v0.4.7-6d28d9)](https://github.com/xpotato-dev/xpotato-dev-governance/releases/tag/v0.4.7) [![Python requirement: 3.10 or newer](https://img.shields.io/badge/Python-3.10%2B-0369a1)](pyproject.toml) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-475569)](LICENSE)
+
 Run your existing tests with `xdg verify` and keep the command, logs, and fingerprint of the source they checked, including uncommitted edits.
 
 **[Run your first check](#quick-start)** · [Installation](#installation) · [Replay a real fix](docs/development-demo.md) · [日本語](README.ja.md)
