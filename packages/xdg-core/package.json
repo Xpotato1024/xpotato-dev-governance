@@ -31,12 +31,12 @@
   "author": "Xpotato1024",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Xpotato1024/xpotato-dev-governance.git",
+    "url": "git+https://github.com/xpotato-dev/xpotato-dev-governance.git",
     "directory": "packages/xdg-core"
   },
-  "homepage": "https://github.com/Xpotato1024/xpotato-dev-governance/tree/main/packages/xdg-core#readme",
+  "homepage": "https://github.com/xpotato-dev/xpotato-dev-governance/tree/main/packages/xdg-core#readme",
   "bugs": {
-    "url": "https://github.com/Xpotato1024/xpotato-dev-governance/issues"
+    "url": "https://github.com/xpotato-dev/xpotato-dev-governance/issues"
   },
   "keywords": [
     "ai-agents",

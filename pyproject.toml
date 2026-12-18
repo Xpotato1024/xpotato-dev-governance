@@ -25,11 +25,11 @@ requires-python = ">=3.10"
 dependencies = ["jsonschema>=4.18,<5", "tiktoken>=0.9,<1"]
 
 [project.urls]
-Homepage = "https://github.com/Xpotato1024/xpotato-dev-governance"
-Documentation = "https://github.com/Xpotato1024/xpotato-dev-governance/blob/main/docs/README.md"
-"Documentation (Japanese)" = "https://github.com/Xpotato1024/xpotato-dev-governance/blob/main/docs/ja/README.md"
-Repository = "https://github.com/Xpotato1024/xpotato-dev-governance"
-Issues = "https://github.com/Xpotato1024/xpotato-dev-governance/issues"
+Homepage = "https://github.com/xpotato-dev/xpotato-dev-governance"
+Documentation = "https://github.com/xpotato-dev/xpotato-dev-governance/blob/main/docs/README.md"
+"Documentation (Japanese)" = "https://github.com/xpotato-dev/xpotato-dev-governance/blob/main/docs/ja/README.md"
+Repository = "https://github.com/xpotato-dev/xpotato-dev-governance"
+Issues = "https://github.com/xpotato-dev/xpotato-dev-governance/issues"
 
 [project.optional-dependencies]
 dev = ["pip", "setuptools>=77.0.3", "wheel", "ortools>=9.10,<10", "tokenizers>=0.21,<1"]
